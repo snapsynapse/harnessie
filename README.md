@@ -8,12 +8,12 @@ Start with a change we already have. Keep the coding tool and workflow we alread
 
 ## A recorded result
 
-From the [first-trial example](examples/verify-first-trial/README.md), recorded with Harnessie 1.5.0 installed from PyPI. A `slugify` function was meant to lowercase titles and remove punctuation; the check exercises both claims:
+From the [first-trial example](examples/verify-first-trial/README.md), recorded on 2026-11-25 with Harnessie 1.5.1 installed from PyPI (an excerpt of the report). A `slugify` function was meant to lowercase titles and remove punctuation; the check exercises both claims:
 
 ```
 # Verification report: FAILED
 - verifier model: (none — deterministic checks only)
-- harness: harnessie 1.5.0
+- harness: harnessie 1.5.1
 - checks network: denied
 - exit code: 1 (0 verified / 1 failed / 2 cannot verify, fail closed)
 
@@ -21,7 +21,7 @@ From the [first-trial example](examples/verify-first-trial/README.md), recorded 
 AssertionError: 'ready,-set:-go!' != 'ready-set-go'
 ```
 
-After the fix, the same criteria and the same check return `VERIFIED` with exit 0. With no check supplied, checks-only mode returns `CANNOT VERIFY` with exit 2. The example holds the files, the exact commands and the full recorded reports. It is a reproducible example, not an external adoption receipt or a model review.
+After the fix, the same criteria and the same check return `VERIFIED` with exit 0. With no check supplied, checks-only mode returns `CANNOT VERIFY` with exit 2. The example holds the files, the exact commands and the recorded report excerpts. It is a reproducible example, not an external adoption receipt or a model review.
 
 <a id="quick-start"></a>
 
@@ -116,7 +116,7 @@ Worked examples: [policy compliance](examples/policy-compliance/README.md) exerc
 
 - [docs/tutorial.md](docs/tutorial.md): catch a wrong change before you accept it. One recorded example, six verdicts, no model calls.
 - [docs/quickstart.md](docs/quickstart.md): the gentlest path for someone who has never cloned a repo or written YAML, assuming no git or shell fluency, with a glossary and an honest Windows/WSL2 page.
-- [docs/getting-started.md](docs/getting-started.md): the five-minute path from install to a green run and reading the evidence.
+- [docs/getting-started.md](docs/getting-started.md): the path from install to a first real run and reading the evidence.
 - [docs/GUIDE.md](docs/GUIDE.md): the complete user guide, concepts through extension, including workflow authoring, brain configuration, ownership, governance, and the halt-recovery table.
 - [docs/agent-file-ownership.md](docs/agent-file-ownership.md): Harnessie's Golden Rule for agent work, the ownership-lane mechanics beneath it, explicit boundaries, and the tests that make the claim falsifiable.
 - [docs/ringer.md](docs/ringer.md): the Ringer adoption path, including the shared exit-code contract and a recipe for verifying agent-produced changes.

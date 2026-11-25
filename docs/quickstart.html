@@ -131,9 +131,9 @@
     <p class="crumb"><a href="/">harnessie.com</a> &nbsp;/&nbsp; docs &nbsp;/&nbsp; Quickstart</p>
     <h1>Quickstart for people, not just developers</h1>
 <p>This is the gentlest path into Harnessie. It assumes you have never cloned a repository, never written YAML, and are not sure what a terminal is for. That is fine. Installing the package reaches the package index and creates local files. After installation, the guided mock run calls no AI provider and spends no model money, and the tool checks your machine before a workflow runs.</p>
-<p>If you are already comfortable in a terminal, the faster five-minute path is <a href="/getting-started.html">Getting started</a>, and the full reference is <a href="/guide.html">the user guide</a>.</p>
+<p>If you are already comfortable in a terminal, the faster path is <a href="/getting-started.html">Getting started</a>, and the full reference is <a href="/guide.html">the user guide</a>.</p>
 <h2 id="what-harnessie-is-in-one-breath">What Harnessie is, in one breath</h2>
-<p>A harness is the structure you put around an AI model so it can do real work while you stay in control. It decides what the AI is allowed to do, checks the work before moving on, and writes down everything that happened so you can read it back. Harnessie is built to be a safe first one: it runs on your own machine, and its first run costs nothing because it uses a pretend &quot;mock&quot; model instead of a paid one.</p>
+<p>A harness is the structure you put around an AI model so it can do real work while you stay in control. It decides what the AI is allowed to do, checks the work before moving on, and writes down everything that happened so you can read it back. Harnessie is built to be a safe first one: it runs on your own machine, and its first run costs nothing because it uses a pretend &quot;mock&quot; model instead of a paid one. The <a href="/threat-model.html">threat model</a> lists each safety property beside the code and the test that enforce it.</p>
 <p>New words (harness, agent, workflow, gate, brain, and so on) are collected in the <a href="#glossary">Glossary</a> at the end. You do not need to memorize them; glance down when one shows up.</p>
 <h2 id="what-you-need">What you need</h2>
 <ul><li>A computer running macOS, Linux, or Windows with WSL2 (see <a href="#running-on-windows">Running on Windows</a> below).</li><li>Python 3.11 or newer. To check, open a terminal and run <code>python3 --version</code>. If it prints 3.11 or higher, you are set. If not, install Python from python.org first.</li><li>A terminal. On macOS it is the Terminal app; on Linux it is your shell; on Windows it is the WSL2 (Ubuntu) window.</li></ul>
@@ -141,33 +141,63 @@
 <h2 id="step-1-get-harnessie">Step 1: Get Harnessie</h2>
 <p>One line installs the <code>harnessie</code> command from the Python package index:</p>
 <pre tabindex="0"><code>pip install harnessie</code></pre>
-<p>If <code>pip</code> is not found, try <code>python3 -m pip install harnessie</code>. <code>pipx install harnessie</code> and <code>uv tool install harnessie</code> install the current published package without cloning the repository. Offline observation requires 1.3.0 or later; check the installed version during release propagation. The separately maintained Homebrew formula may lag briefly during release propagation, so verify its reported version before treating the install paths as equivalent.</p>
+<p>If <code>pip</code> is not found, try <code>python3 -m pip install harnessie</code>. <code>pipx install harnessie</code> and <code>uv tool install harnessie</code> install the current published package without cloning the repository. The Homebrew formula is maintained separately, so check the version it reports before treating it as the same install.</p>
 <h2 id="step-2-let-the-tool-check-your-machine">Step 2: Let the tool check your machine</h2>
 <p>Create your own project and let Harnessie tell you whether everything is ready:</p>
 <pre tabindex="0"><code>harnessie init my-first-project</code></pre>
-<p>This scaffolds a small project (a config file, an example workflow, the agent instructions) and then runs a guided first check. You will see something like:</p>
-<pre tabindex="0"><code>Guided first run — is this machine ready?
+<p>This scaffolds a small project (a config file, an example workflow, the agent instructions) and then runs a guided first check. Recorded on macOS with Harnessie 1.5.1 (the project name differs, and your Python version and sandbox line may too):</p>
+<pre tabindex="0"><code>initialized Harnessie project at .../my-first-project
+wrote 9 file(s)
 
-  [ok  ] Python: Python 3.12 meets the 3.11+ requirement.
+Guided first run — is this machine ready?
+
+  [ok  ] Python: Python 3.15 meets the 3.11+ requirement.
   [ok  ] Sandbox: OS sandbox backend detected: seatbelt. Shell work will be confined.
-  [ok  ] API keys: No API key needed: this scaffold uses the mock brain, so your first run costs zero dollars.
+  [ok  ] API keys: No API key needed: this scaffold uses the mock brain, so your first run costs zero dollars. To use a real brain later, edit config/models.yaml and export its key as an environment variable (never store a key in the file).
   [ok  ] First run: Zero-dollar mock run: 2/2 eval baseline checks passed. Your harness works end to end and billed nothing.
 
 You are ready. Run your first workflow:
-  harnessie run workflows/build-and-verify.yaml --goal &quot;your goal here&quot;</code></pre>
+  harnessie run workflows/build-and-verify.yaml --goal &quot;your goal here&quot;
+Then read what happened in plain language:
+  harnessie report &lt;run_id&gt;</code></pre>
 <p>Read each line. If Python is too old, it says so. If your computer has no sandbox (the safety cage around any command the AI runs), it says so plainly and explains that shell work will simply be blocked until you add one, which is protection, not breakage. The last line proves the harness works, using the mock model, for zero dollars.</p>
 <h2 id="step-3-run-your-first-real-workflow">Step 3: Run your first real workflow</h2>
 <p>Move into your project and run the built-in workflow, which plans a small change, makes it, and checks it:</p>
 <pre tabindex="0"><code>cd my-first-project
 harnessie run workflows/build-and-verify.yaml --goal &quot;a to-do list saved to a text file&quot;</code></pre>
-<p>Before it starts, Harnessie prints a cost preview. Because the scaffold uses the mock model, it will say <code>MOCK (zero-dollar, nothing is billed)</code>. The built-in worker is new automation, so its first run is a maiden voyage: Harnessie makes and checks the proposed files under the ignored <code>.maiden/</code> runtime directory but does not change <code>workspace/</code>. The summary reports <code>needs_approval</code>, names the staged path, and gives the exact <code>harnessie approve-maiden &lt;run_id&gt; implement</code> command. Inspect the staged files, approve them, then resume with the same workflow and goal. Later runs of the unchanged phase contract write normally.</p>
-<p>To use a real, paid AI model later, you edit one file (<code>config/models.yaml</code>) and set the model&#x27;s key as an environment variable in your terminal. You never paste a key into a file. Harnessie refuses to start a paid run that has no spending ceiling, so you cannot accidentally run up a bill.</p>
+<p>Before it starts, Harnessie prints a cost preview. Because the scaffold uses the mock model, it says <code>MOCK (zero-dollar, nothing is billed)</code>.</p>
+<p>The mock model doesn&#x27;t plan anything: it answers every request with a fixed &quot;done&quot; and asks for no tools. So the first phase, <code>plan</code>, ends with no plan, and the run stops there instead of building on nothing. Recorded with Harnessie 1.5.1 (your run id differs):</p>
+<pre tabindex="0"><code>Pre-run cost preview
+  provider mode: MOCK (zero-dollar, nothing is billed)
+
+Run 20261124-213431-19JCF1 stopped and is waiting for you at &quot;plan&quot;. $0.0000, 0 tokens so far.
+
+  - plan: stopped and is waiting for you
+
+What to do: read the report for &quot;plan&quot; above, fix what blocked it, then resume where it stopped:
+  harnessie resume 20261124-213431-19JCF1 workflows/build-and-verify.yaml</code></pre>
+<p>That stop is the harness working: a gate with nothing to check halts rather than passing. To see a workflow plan, build and verify, point a tier at a real model (next paragraph). With a real model, the built-in worker&#x27;s first run is a maiden voyage: Harnessie makes and checks the proposed files under the ignored <code>.maiden/</code> runtime directory without changing <code>workspace/</code>, reports <code>needs_approval</code>, and gives the exact <code>harnessie approve-maiden &lt;run_id&gt; implement</code> command.</p>
+<p>To use a real, paid AI model later, you edit one file (<code>config/models.yaml</code>) and set the model&#x27;s key as an environment variable in your terminal. You never paste a key into a file. Harnessie refuses to start a paid run that has no spending ceiling (<a href="https://github.com/snapsynapse/harnessie/blob/main/tests/test_preflight.py">tested</a>), and prints a cost preview before every run. The ceiling is computed from the prices in <code>config/models.yaml</code>, so check them against your provider&#x27;s current price sheet: a wrong price makes a wrong cap.</p>
 <h2 id="step-4-read-what-happened">Step 4: Read what happened</h2>
 <p>A run never just says &quot;done&quot;. Ask for a plain-language report:</p>
 <pre tabindex="0"><code>harnessie report &lt;run_id&gt;</code></pre>
-<p>Put your run&#x27;s id in place of <code>&lt;run_id&gt;</code>. The report tells you, in ordinary sentences, which steps completed, whether the run stopped and is waiting for you, and the single next thing to do. For the complete, hash-verified trail of every action, run <code>harnessie audit &lt;run_id&gt;</code>.</p>
+<p>Put your run&#x27;s id in place of <code>&lt;run_id&gt;</code>. For the mock run above, the report reads:</p>
+<pre tabindex="0"><code>Run 20261124-213431-19JCF1  —  workflow: build-and-verify
+Goal: a CLI todo app with tests
+Harness: harnessie 1.5.1; inward manifest 44907b6c7aa69779dd879c7c0852eb49569ed972c0ec4c2e862046eccca93df1; tool set ff7a60ebaa0db482f4154ea9b2b52d3e8fbfa5139708f6908f76494528778e77
+
+Outcome: stopped and is waiting for you at &quot;plan&quot;. $0.0000 spent so far.
+
+Phases:
+  - plan: stopped and is waiting for you
+
+What to do: read the report for &quot;plan&quot; above, fix what blocked it, then resume where it stopped:
+  harnessie resume 20261124-213431-19JCF1 workflows/build-and-verify.yaml
+
+Full audit trail (every action, hash-verified): harnessie audit 20261124-213431-19JCF1</code></pre>
+<p>In general, the report tells you, in ordinary sentences, which steps completed, whether the run stopped and is waiting for you, and the single next thing to do. For the complete, hash-verified trail of every action, run <code>harnessie audit &lt;run_id&gt;</code>.</p>
 <h2 id="step-5-when-a-run-stops-and-waits-for-you">Step 5: When a run stops and waits for you</h2>
-<p>Silence is never treated as success. A run ends in a named condition, and each one names one action:</p>
+<p>Silence is never treated as success. A run ends in a named condition, and each one names one action (the full list is the <a href="/guide.html#when-a-run-halts">halt table</a>):</p>
 <ul><li>Completed: the goal was met and every check passed. Nothing to do.</li><li>Stopped and waiting for you (<code>needs_human</code>): a check did not pass. Read the report, fix what it points at, and run the <code>harnessie resume ...</code> command it gives you.</li><li>Verified maiden output needs approval (<code>needs_approval</code>): inspect the <code>.maiden/</code> path named in the report, run the reported <code>approve-maiden</code> command, then resume.</li><li>A contested decision needs your call (<code>needs_arbitration</code>): the agents disagreed and did not paper over it. The report names the exact decision file to edit; record your decision there, then resume.</li></ul>
 <p>Re-running is safe: a resume only re-does the steps that did not already pass.</p>
 <h2 id="running-on-windows">Running on Windows</h2>
@@ -176,7 +206,7 @@ harnessie run workflows/build-and-verify.yaml --goal &quot;a to-do list saved to
 <ol><li>Open PowerShell as Administrator and run <code>wsl --install</code>. Restart when asked.</li><li>Launch the installed Ubuntu app and finish its first-time setup.</li><li>Inside that Ubuntu window, follow this quickstart from <a href="#step-1-get-harnessie">Step 1</a>. It is now a Linux machine, and the Linux sandbox (bubblewrap) applies.</li></ol>
 <p>Everything mock and offline works on bare Windows too (the checks, the eval baseline, reading reports), because none of it runs a sandboxed shell command. It is only shell-using workflow steps that require WSL2. If you are only exploring, you can start on bare Windows and move to WSL2 when you want to run a real workflow.</p>
 <h2 id="glossary">Glossary</h2>
-<p>Terms in the order a newcomer meets them, each in one plain sentence.</p>
+<p>Terms in the order a newcomer meets them, each in one plain sentence. The hard properties below (sandbox, ownership, consent, arbitration, budgets and the audit log) each have a row in the <a href="/threat-model.html">threat model</a> naming the code that enforces it and the test that proves it.</p>
 <ul><li>Harness: the structure around an AI model that decides what it may do, checks its work, and records what happened.</li><li>Brain / model: the AI itself. Harnessie can use different ones without code changes; you pick in a config file.</li><li>Mock brain: a pretend model that follows a fixed script, used so your first runs are free and predictable.</li><li>Tier: a named slot for a model (for example <code>cheap</code>, <code>mid</code>, <code>frontier</code>), so a workflow can ask for &quot;a capable model&quot; without naming a specific vendor.</li><li>Agent: one AI doing one job within a run. The three kinds below are all agents.</li><li>Orchestrator: the agent that breaks your goal into small tasks and hands them out. It cannot change files itself.</li><li>Worker: an agent that does one scoped task inside a walled-off folder and reports what it did.</li><li>Verifier: an independent agent that checks a worker&#x27;s result against the rules before the run moves on. It is deliberately not shown the worker&#x27;s reasoning.</li><li>Workflow: the ordered list of steps for a job, written in a small YAML file.</li><li>Phase / step: one entry in a workflow, handled by one agent.</li><li>Gate: the check at the end of a phase. If it fails, the run stops instead of building on unverified work.</li><li>Workspace: the walled-off folder agents may write in. They cannot reach outside it.</li><li>Sandbox: the operating-system cage around any command an agent runs, so it cannot touch your files or the network unless you allow it.</li><li>Ceiling / budget: the maximum tokens and dollars a run may spend. A paid run refuses to start without one.</li><li>Consent: a worker must accept a task before it is allowed to change anything; a task is an offer, not an order.</li><li>Ownership lane: a rule about which agent (or you) owns which files, so agents cannot overwrite each other&#x27;s work or yours.</li><li>Arbitration: when agents disagree, a human (you) makes the call. The tool never averages a disagreement into a fake consensus.</li><li>Refusal: a structured &quot;no&quot; from the harness that always says what was refused, which boundary applied, and why.</li><li>Audit: the tamper-evident log of every action in a run, which <code>harnessie audit</code> re-verifies link by link. It catches edits to earlier events; an edited last event or a cut-off tail needs a separately kept copy of the final entry to notice.</li></ul>
 <h2 id="where-to-next">Where to next</h2>
 <ul><li><a href="/getting-started.html">Getting started</a>: the same path, faster, for a terminal-comfortable reader.</li><li><a href="/guide.html">User guide</a>: the complete guide, from concepts to extending the harness.</li><li><a href="https://github.com/snapsynapse/harnessie/blob/main/GOVERNANCE.md">GOVERNANCE.md</a>: how consent, ownership, contested decisions, and the audit trail work.</li><li><a href="https://github.com/snapsynapse/harnessie/blob/main/SECURITY.md">SECURITY.md</a>: the prompt-injection and secret-handling model, and the sandbox backends.</li></ul>

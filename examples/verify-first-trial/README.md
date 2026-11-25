@@ -34,7 +34,18 @@ Each run writes `report.md`, `events.jsonl` and `proofs/` (the captured check ou
 
 ## Recorded result
 
-Recorded 2026-11-18 with Harnessie 1.5.0 installed from PyPI into a fresh virtual environment on macOS (Seatbelt). Absolute paths are shortened to `.../`; nothing else is changed. `criteria_sha256` matches `claims.md` in this directory.
+Recorded 2026-11-25 with Harnessie 1.5.1 installed from PyPI by `pipx` into an isolated environment, on macOS (Seatbelt), Python 3.15, using the commands above. Each report is an excerpt: the `generated`, `workspace`, `criteria`, `inward manifest sha256` and `tool set sha256` header lines are left out, and absolute paths are shortened to `.../`. Everything shown is otherwise exactly as written. `criteria_sha256` matches `claims.md` in this directory. The 1.5.0 recording of 2026-11-18 returned the same verdicts, exit codes, criteria hash and assertion line.
+
+Terminal output of the three runs:
+
+```
+FAILED: .../reports/1-defect/report.md
+exit=1
+VERIFIED: .../reports/2-corrected/report.md
+exit=0
+CANNOT VERIFY: .../reports/3-no-check/report.md
+exit=2
+```
 
 Defect run, exit 1:
 
@@ -43,7 +54,7 @@ Defect run, exit 1:
 
 - criteria_sha256: b0cd649f830fb73ff86bb8a3cc7584992f9ec305fe46283b7a48e4dc4d13618d
 - verifier model: (none — deterministic checks only)
-- harness: harnessie 1.5.0
+- harness: harnessie 1.5.1
 - checks network: denied
 - exit code: 1 (0 verified / 1 failed / 2 cannot verify, fail closed)
 
@@ -51,11 +62,22 @@ Defect run, exit 1:
 
 ### [FAIL] check-1
 
+======================================================================
 FAIL: test_punctuation_removed (test_slug.SlugTest.test_punctuation_removed)
-  File ".../ws/test_slug.py", line 9, in test_punctuation_removed
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".../workspace/test_slug.py", line 9, in test_punctuation_removed
     self.assertEqual(slugify("Ready, set: go!"), "ready-set-go")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: 'ready,-set:-go!' != 'ready-set-go'
-Ran 2 tests in 0.000s
+- ready,-set:-go!
+?      -    -   -
++ ready-set-go
+
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
 FAILED (failures=1)
 
 ## Verifier judgment
@@ -70,20 +92,34 @@ Corrected run with the same criteria and check, exit 0:
 
 - criteria_sha256: b0cd649f830fb73ff86bb8a3cc7584992f9ec305fe46283b7a48e4dc4d13618d
 - verifier model: (none — deterministic checks only)
-- harness: harnessie 1.5.0
+- harness: harnessie 1.5.1
 - checks network: denied
 - exit code: 0 (0 verified / 1 failed / 2 cannot verify, fail closed)
 
+## Deterministic checks
+
 ### [PASS] check-1
 
+----------------------------------------------------------------------
 Ran 2 tests in 0.000s
+
 OK
+
+## Verifier judgment
+
+(skipped by --no-verifier; verdict rests on the checks above)
 ```
 
 No check supplied, exit 2:
 
 ```
 # Verification report: CANNOT VERIFY
+
+- criteria_sha256: b0cd649f830fb73ff86bb8a3cc7584992f9ec305fe46283b7a48e4dc4d13618d
+- verifier model: (none — deterministic checks only)
+- harness: harnessie 1.5.1
+- checks network: denied
+- exit code: 2 (0 verified / 1 failed / 2 cannot verify, fail closed)
 
 ## Deterministic checks
 

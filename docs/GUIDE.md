@@ -413,7 +413,7 @@ How do I make an agent stop overwriting another agent's files? Declare lanes in 
 
 ## See also
 
-- [Getting started](getting-started.md): the five-minute path.
+- [Getting started](getting-started.md): from install to a first real run.
 - [ARCHITECTURE.md](../ARCHITECTURE.md): the design rationale and source-to-decision map.
 - [GOVERNANCE.md](../GOVERNANCE.md): consent, ownership, contests, and audit in full.
 - [SECURITY.md](../SECURITY.md): the threat model and sandbox backends.

@@ -2,11 +2,11 @@
 
 This is the gentlest path into Harnessie. It assumes you have never cloned a repository, never written YAML, and are not sure what a terminal is for. That is fine. Installing the package reaches the package index and creates local files. After installation, the guided mock run calls no AI provider and spends no model money, and the tool checks your machine before a workflow runs.
 
-If you are already comfortable in a terminal, the faster five-minute path is [Getting started](getting-started.md), and the full reference is [the user guide](GUIDE.md).
+If you are already comfortable in a terminal, the faster path is [Getting started](getting-started.md), and the full reference is [the user guide](GUIDE.md).
 
 ## What Harnessie is, in one breath
 
-A harness is the structure you put around an AI model so it can do real work while you stay in control. It decides what the AI is allowed to do, checks the work before moving on, and writes down everything that happened so you can read it back. Harnessie is built to be a safe first one: it runs on your own machine, and its first run costs nothing because it uses a pretend "mock" model instead of a paid one.
+A harness is the structure you put around an AI model so it can do real work while you stay in control. It decides what the AI is allowed to do, checks the work before moving on, and writes down everything that happened so you can read it back. Harnessie is built to be a safe first one: it runs on your own machine, and its first run costs nothing because it uses a pretend "mock" model instead of a paid one. The [threat model](threat-model.md) lists each safety property beside the code and the test that enforce it.
 
 New words (harness, agent, workflow, gate, brain, and so on) are collected in the [Glossary](#glossary) at the end. You do not need to memorize them; glance down when one shows up.
 
@@ -26,7 +26,7 @@ One line installs the `harnessie` command from the Python package index:
 pip install harnessie
 ```
 
-If `pip` is not found, try `python3 -m pip install harnessie`. `pipx install harnessie` and `uv tool install harnessie` install the current published package without cloning the repository. Offline observation requires 1.3.0 or later; check the installed version during release propagation. The separately maintained Homebrew formula may lag briefly during release propagation, so verify its reported version before treating the install paths as equivalent.
+If `pip` is not found, try `python3 -m pip install harnessie`. `pipx install harnessie` and `uv tool install harnessie` install the current published package without cloning the repository. The Homebrew formula is maintained separately, so check the version it reports before treating it as the same install.
 
 ## Step 2: Let the tool check your machine
 
@@ -36,18 +36,23 @@ Create your own project and let Harnessie tell you whether everything is ready:
 harnessie init my-first-project
 ```
 
-This scaffolds a small project (a config file, an example workflow, the agent instructions) and then runs a guided first check. You will see something like:
+This scaffolds a small project (a config file, an example workflow, the agent instructions) and then runs a guided first check. Recorded on macOS with Harnessie 1.5.1 (the project name differs, and your Python version and sandbox line may too):
 
-```
+```text
+initialized Harnessie project at .../my-first-project
+wrote 9 file(s)
+
 Guided first run — is this machine ready?
 
-  [ok  ] Python: Python 3.12 meets the 3.11+ requirement.
+  [ok  ] Python: Python 3.15 meets the 3.11+ requirement.
   [ok  ] Sandbox: OS sandbox backend detected: seatbelt. Shell work will be confined.
-  [ok  ] API keys: No API key needed: this scaffold uses the mock brain, so your first run costs zero dollars.
+  [ok  ] API keys: No API key needed: this scaffold uses the mock brain, so your first run costs zero dollars. To use a real brain later, edit config/models.yaml and export its key as an environment variable (never store a key in the file).
   [ok  ] First run: Zero-dollar mock run: 2/2 eval baseline checks passed. Your harness works end to end and billed nothing.
 
 You are ready. Run your first workflow:
   harnessie run workflows/build-and-verify.yaml --goal "your goal here"
+Then read what happened in plain language:
+  harnessie report <run_id>
 ```
 
 Read each line. If Python is too old, it says so. If your computer has no sandbox (the safety cage around any command the AI runs), it says so plainly and explains that shell work will simply be blocked until you add one, which is protection, not breakage. The last line proves the harness works, using the mock model, for zero dollars.
@@ -61,9 +66,25 @@ cd my-first-project
 harnessie run workflows/build-and-verify.yaml --goal "a to-do list saved to a text file"
 ```
 
-Before it starts, Harnessie prints a cost preview. Because the scaffold uses the mock model, it will say `MOCK (zero-dollar, nothing is billed)`. The built-in worker is new automation, so its first run is a maiden voyage: Harnessie makes and checks the proposed files under the ignored `.maiden/` runtime directory but does not change `workspace/`. The summary reports `needs_approval`, names the staged path, and gives the exact `harnessie approve-maiden <run_id> implement` command. Inspect the staged files, approve them, then resume with the same workflow and goal. Later runs of the unchanged phase contract write normally.
+Before it starts, Harnessie prints a cost preview. Because the scaffold uses the mock model, it says `MOCK (zero-dollar, nothing is billed)`.
 
-To use a real, paid AI model later, you edit one file (`config/models.yaml`) and set the model's key as an environment variable in your terminal. You never paste a key into a file. Harnessie refuses to start a paid run that has no spending ceiling, so you cannot accidentally run up a bill.
+The mock model doesn't plan anything: it answers every request with a fixed "done" and asks for no tools. So the first phase, `plan`, ends with no plan, and the run stops there instead of building on nothing. Recorded with Harnessie 1.5.1 (your run id differs):
+
+```text
+Pre-run cost preview
+  provider mode: MOCK (zero-dollar, nothing is billed)
+
+Run 20261124-213431-19JCF1 stopped and is waiting for you at "plan". $0.0000, 0 tokens so far.
+
+  - plan: stopped and is waiting for you
+
+What to do: read the report for "plan" above, fix what blocked it, then resume where it stopped:
+  harnessie resume 20261124-213431-19JCF1 workflows/build-and-verify.yaml
+```
+
+That stop is the harness working: a gate with nothing to check halts rather than passing. To see a workflow plan, build and verify, point a tier at a real model (next paragraph). With a real model, the built-in worker's first run is a maiden voyage: Harnessie makes and checks the proposed files under the ignored `.maiden/` runtime directory without changing `workspace/`, reports `needs_approval`, and gives the exact `harnessie approve-maiden <run_id> implement` command.
+
+To use a real, paid AI model later, you edit one file (`config/models.yaml`) and set the model's key as an environment variable in your terminal. You never paste a key into a file. Harnessie refuses to start a paid run that has no spending ceiling ([tested](../tests/test_preflight.py)), and prints a cost preview before every run. The ceiling is computed from the prices in `config/models.yaml`, so check them against your provider's current price sheet: a wrong price makes a wrong cap.
 
 ## Step 4: Read what happened
 
@@ -73,11 +94,29 @@ A run never just says "done". Ask for a plain-language report:
 harnessie report <run_id>
 ```
 
-Put your run's id in place of `<run_id>`. The report tells you, in ordinary sentences, which steps completed, whether the run stopped and is waiting for you, and the single next thing to do. For the complete, hash-verified trail of every action, run `harnessie audit <run_id>`.
+Put your run's id in place of `<run_id>`. For the mock run above, the report reads:
+
+```text
+Run 20261124-213431-19JCF1  —  workflow: build-and-verify
+Goal: a CLI todo app with tests
+Harness: harnessie 1.5.1; inward manifest 44907b6c7aa69779dd879c7c0852eb49569ed972c0ec4c2e862046eccca93df1; tool set ff7a60ebaa0db482f4154ea9b2b52d3e8fbfa5139708f6908f76494528778e77
+
+Outcome: stopped and is waiting for you at "plan". $0.0000 spent so far.
+
+Phases:
+  - plan: stopped and is waiting for you
+
+What to do: read the report for "plan" above, fix what blocked it, then resume where it stopped:
+  harnessie resume 20261124-213431-19JCF1 workflows/build-and-verify.yaml
+
+Full audit trail (every action, hash-verified): harnessie audit 20261124-213431-19JCF1
+```
+
+In general, the report tells you, in ordinary sentences, which steps completed, whether the run stopped and is waiting for you, and the single next thing to do. For the complete, hash-verified trail of every action, run `harnessie audit <run_id>`.
 
 ## Step 5: When a run stops and waits for you
 
-Silence is never treated as success. A run ends in a named condition, and each one names one action:
+Silence is never treated as success. A run ends in a named condition, and each one names one action (the full list is the [halt table](GUIDE.md#when-a-run-halts)):
 
 - Completed: the goal was met and every check passed. Nothing to do.
 - Stopped and waiting for you (`needs_human`): a check did not pass. Read the report, fix what it points at, and run the `harnessie resume ...` command it gives you.
@@ -100,7 +139,7 @@ Everything mock and offline works on bare Windows too (the checks, the eval base
 
 ## Glossary
 
-Terms in the order a newcomer meets them, each in one plain sentence.
+Terms in the order a newcomer meets them, each in one plain sentence. The hard properties below (sandbox, ownership, consent, arbitration, budgets and the audit log) each have a row in the [threat model](threat-model.md) naming the code that enforces it and the test that proves it.
 
 - Harness: the structure around an AI model that decides what it may do, checks its work, and records what happened.
 - Brain / model: the AI itself. Harnessie can use different ones without code changes; you pick in a config file.

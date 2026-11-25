@@ -41,7 +41,7 @@ PAGES = {
         "with a glossary and an honest Windows/WSL2 page."),
     "getting-started.md": (
         "getting-started.html", "Getting started",
-        "The five-minute path: install Harnessie, prove it works offline, "
+        "From install to a first real run: install Harnessie, prove it works offline, "
         "point it at a model, run a real job, and read the record it leaves."),
     "ladder.md": (
         "ladder.html", "Modes",
