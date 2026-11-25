@@ -87,15 +87,11 @@ pip install harnessie                # or: pipx install / uv tool install
 harnessie init my-project            # scaffold + guided readiness check + zero-dollar mock run
 ```
 
-The previous core release, Harnessie 1.5.0, was published on [GitHub](https://github.com/snapsynapse/harnessie/releases/tag/v1.5.0) from the signed tag `v1.5.0` and includes the harness identity, tool-contract metrics, ATIF export and Harbor examples described below. PyPI distributions, publisher attestations and a fresh public-index installed consumer are verified; see [audits/release-1.5.0.md](audits/release-1.5.0.md). At the 1.5.0 closeout, Homebrew served 1.5.0, and Verify Action 0.2.3 and stable `v0` pinned that core version; see the [downstream closeout receipt](audits/release-1.5.0/downstream-closeout-2026-10-11.json). [NEXT.md](NEXT.md) records remaining work.
-
-Harnessie 1.5.1 is published on [GitHub](https://github.com/snapsynapse/harnessie/releases/tag/v1.5.1) and PyPI from the signed tag. Its wheel and source distribution match the original-build assets, carry verified publisher attestations, and passed a fresh public-index install. See the [release execution](audits/release-1.5.1.md) and [release notes](RELEASE_NOTES-1.5.1.md).
-
-Fresh consumer checks passed for Homebrew 1.5.1 and Verify Action v0.2.4. [Downstream verification receipt](audits/release-1.5.1.md#downstream-acceptance)
+Releases, with notes and verified build assets: https://github.com/snapsynapse/harnessie/releases
 
 To gate pull requests on claim-by-claim verification without installing anything locally, the standalone verifier also ships as a GitHub Action: [Harnessie Verify on the Marketplace](https://github.com/marketplace/actions/harnessie-verify). Harnessie 1.2.0 accepts raw criteria or a v1 evidence bundle that binds stable claim IDs to an exact Git state, content-addressed proofs, and recorded deterministic checks. Its structured verdicts distinguish reproduced, refuted, and not-verifiable claims before the exit code gates the merge. The Action's separately released pin is reported in [NEXT.md](NEXT.md).
 
-Developing on the harness itself, install from source:
+Developing on the harness itself, install from source. The `read -rs` line waits silently: paste the API key, which is not shown, and press Return. Reading it this way keeps the key out of shell history.
 ```bash
 pip install -e ".[dev]"
 python3 -m pytest -q                 # mock brain, no network
@@ -103,7 +99,7 @@ python3 -m harness.cli eval          # deterministic eval scorecard
 python3 -m harness.cli validate      # schemas + cross-document references, no run
 python3 -m harness.cli verify-manifest
 python3 -m harness.cli verify-inward-manifest
-export ANTHROPIC_API_KEY=sk-ant-...  # or point tiers at a local endpoint
+read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY   # or point tiers at a local endpoint
 python3 -m harness.cli run workflows/build-and-verify.yaml --goal "a CLI todo app with tests"
 python3 -m harness.cli report <run_id>
 python3 -m harness.cli audit <run_id>   # verify the hash chain + governance timeline
@@ -154,7 +150,7 @@ tests/              the done-tests for every subsystem
 docs/               the live served tree (harnessie.com via GitHub Pages): landing page, generated
                     HTML docs, public machine handoffs, and the .well-known/ trust files
 *.md at root        ARCHITECTURE, GOVERNANCE, SECURITY, ROADMAP, IMPLEMENTATION_PLAN, PROMPTS, EVALS, NEXT,
-                    session-url-log, plus INTENT (9-section standard), CHANGELOG, README,
+                    plus INTENT (9-section standard), CHANGELOG, README,
                     LICENSE (Apache-2.0) + NOTICE; source-verification.json is the build provenance data
 ```
 

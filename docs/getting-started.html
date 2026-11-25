@@ -150,8 +150,9 @@ python3 -m harness.cli verify-manifest</code></pre>
 <p>You should see the suite pass and the eval print one <code>PASS</code> line per scenario. Nothing here calls a provider or touches the network.</p>
 <h2 id="3-point-it-at-a-brain">3. Point it at a brain</h2>
 <p>Models live in <code>config/models.yaml</code> as named tiers. Out of the box the <code>frontier</code>, <code>mid</code>, and <code>cheap</code> tiers are Anthropic models and read their key from an environment variable; the <code>local</code> tier is any OpenAI-compatible endpoint (Ollama, vLLM, llama.cpp, and similar).</p>
-<p>Pick one:</p>
-<pre tabindex="0"><code>export ANTHROPIC_API_KEY=...    # use the Anthropic tiers</code></pre>
+<p>Pick one. To use the Anthropic tiers, run the command below. After it starts, the shell waits silently: paste the API key, which is not shown, and press Return. Reading it this way keeps the key out of shell history.</p>
+<p>Literal</p>
+<pre tabindex="0"><code>read -rs ANTHROPIC_API_KEY &amp;&amp; export ANTHROPIC_API_KEY</code></pre>
 <p>Or run entirely local by leaving the key unset and routing task classes at the <code>local</code> tier in <code>config/models.yaml</code> (it already points at <code>http://localhost:11434/v1</code>). You never put a key in the file; the file names the environment variable, the harness reads it at run time.</p>
 <p>To smoke-test real providers before a workflow, opt in explicitly:</p>
 <pre tabindex="0"><code>HARNESSIE_LIVE=1 \

@@ -558,7 +558,8 @@
         <pre>harnessie init my-project   <span class="c"># readiness check</span>
 cd my-project               <span class="c"># + $0 mock run</span>
 
-export ANTHROPIC_API_KEY=...  <span class="c"># or local</span>
+read -rs ANTHROPIC_API_KEY  <span class="c"># paste key, Return</span>
+export ANTHROPIC_API_KEY     <span class="c"># or go local</span>
 harnessie run \
   workflows/build-and-verify.yaml \
   --goal "a CLI todo app with tests"

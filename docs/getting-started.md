@@ -42,10 +42,11 @@ You should see the suite pass and the eval print one `PASS` line per scenario. N
 
 Models live in `config/models.yaml` as named tiers. Out of the box the `frontier`, `mid`, and `cheap` tiers are Anthropic models and read their key from an environment variable; the `local` tier is any OpenAI-compatible endpoint (Ollama, vLLM, llama.cpp, and similar).
 
-Pick one:
+Pick one. To use the Anthropic tiers, run the command below. After it starts, the shell waits silently: paste the API key, which is not shown, and press Return. Reading it this way keeps the key out of shell history.
 
+Literal
 ```bash
-export ANTHROPIC_API_KEY=...    # use the Anthropic tiers
+read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY
 ```
 
 Or run entirely local by leaving the key unset and routing task classes at the `local` tier in `config/models.yaml` (it already points at `http://localhost:11434/v1`). You never put a key in the file; the file names the environment variable, the harness reads it at run time.
