@@ -78,7 +78,7 @@ To gate pull requests on claim-by-claim verification without installing anything
 
 When the work needs more than a verifier, Harnessie is a brain-agnostic multi-agent harness. It adds swappable workers, consent, kernel-enforced file ownership for child processes, human-arbitrated decisions, cost routing, memory provenance, and one hash-chained operator-and-agent audit timeline.
 
-Harnessie is built to be the safest and easiest first AI harness for people. "Safest" is not a slogan here; it is a set of checkable properties: guarantees live in code, not prompts ([GOVERNANCE.md](GOVERNANCE.md)); every control that cannot be enforced fails closed instead of running unenforced; nothing ships on an agent's say-so (independent fresh-context verifiers gate every side-effecting phase); an OS sandbox confines shell work; an eight-layer prompt-injection defense with a written threat model ([SECURITY.md](SECURITY.md)) covers the rest; and a hash-chained audit log records every agent and operator action in one timeline where an edited, deleted or reordered interior event breaks the chain (the final event and suffix truncation need an externally held digest; see [SECURITY.md](SECURITY.md)). If you find a way to break any of these claims, that is a bug report we want. "Easiest" means the person running it does not need to be a developer: runs carry declared token and dollar ceilings, every halt is a named condition with one plain operator action, and disagreement between agents becomes a human decision, never a silent merge.
+Harnessie is built to be the safest and easiest first AI harness for people. "Safest" is not a slogan here; it is a set of checkable properties, each listed in the [threat model](docs/threat-model.md) beside the code that enforces it and the test that proves it: guarantees live in code, not prompts ([GOVERNANCE.md](GOVERNANCE.md)); every control that cannot be enforced fails closed instead of running unenforced; nothing ships on an agent's say-so (independent fresh-context verifiers gate every side-effecting phase); an OS sandbox confines shell work; an eight-layer prompt-injection defense with a written threat model ([SECURITY.md](SECURITY.md)) covers the rest; and a hash-chained audit log records every agent and operator action in one timeline where an edited, deleted or reordered interior event breaks the chain (the final event and suffix truncation need an externally held digest; see [SECURITY.md](SECURITY.md)). If you find a way to break any of these claims, that is a bug report we want. "Easiest" means the person running it does not need to be a developer: runs carry declared token and dollar ceilings, every halt is a named condition with one plain operator action, and disagreement between agents becomes a human decision, never a silent merge.
 
 The operating thesis: the harness structure carries the quality floor, the model carries the ceiling. Run it with Claude Fable 5 as the orchestrator and it exploits effort dials, long autonomous turns, and verifier subagents. Swap the workers (or everything) for Haiku, GLM, Qwen, or any OpenAI-compatible local endpoint by editing one YAML file, and the gates, jails, budgets, and retry ladders keep output honest.
 
@@ -95,6 +95,10 @@ Beneath that thesis sit five engineering habits, each proven separately in the a
 ## Develop on Harnessie itself
 
 Developing on the harness itself, install from source. The `read -rs` line waits silently: paste the API key, which is not shown, and press Return. Reading it this way keeps the key out of shell history.
+
+Replace: RUN_ID -> the run id that the `run` command prints.
+
+Customize
 ```bash
 pip install -e ".[dev]"
 python3 -m pytest -q                 # mock brain, no network
@@ -104,8 +108,8 @@ python3 -m harness.cli verify-manifest
 python3 -m harness.cli verify-inward-manifest
 read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY   # or point tiers at a local endpoint
 python3 -m harness.cli run workflows/build-and-verify.yaml --goal "a CLI todo app with tests"
-python3 -m harness.cli report <run_id>
-python3 -m harness.cli audit <run_id>   # verify the hash chain + governance timeline
+python3 -m harness.cli report RUN_ID
+python3 -m harness.cli audit RUN_ID     # verify the hash chain + governance timeline
 ```
 
 The shipped worker declares `phase_type: artifact-builder`. Its first exact contract runs and verifies in an ignored `.maiden/` staged clone, then stops before changing the target. Inspect the path named in the report, approve with `harnessie approve-maiden <run_id> implement`, and resume the original workflow. Any later contract change triggers another maiden voyage.
@@ -114,16 +118,29 @@ Worked examples: [policy compliance](examples/policy-compliance/README.md) exerc
 
 ## Documentation
 
+Grouped by what each page is for: tutorials teach by doing, how-to guides solve one task, reference pages are for looking things up, and explanations say why.
+
+Tutorials
 - [docs/tutorial.md](docs/tutorial.md): catch a wrong change before you accept it. One recorded example, six verdicts, no model calls.
 - [docs/quickstart.md](docs/quickstart.md): the gentlest path for someone who has never cloned a repo or written YAML, assuming no git or shell fluency, with a glossary and an honest Windows/WSL2 page.
 - [docs/getting-started.md](docs/getting-started.md): the path from install to a first real run and reading the evidence.
-- [docs/GUIDE.md](docs/GUIDE.md): the complete user guide, concepts through extension, including workflow authoring, brain configuration, ownership, governance, and the halt-recovery table.
-- [docs/agent-file-ownership.md](docs/agent-file-ownership.md): Harnessie's Golden Rule for agent work, the ownership-lane mechanics beneath it, explicit boundaries, and the tests that make the claim falsifiable.
+
+How-to guides
 - [docs/ringer.md](docs/ringer.md): the Ringer adoption path, including the shared exit-code contract and a recipe for verifying agent-produced changes.
+
+Reference
+- [docs/GUIDE.md](docs/GUIDE.md): the complete user guide, concepts through extension, including workflow authoring, brain configuration, ownership, governance, and the halt-recovery table.
 - [PLUGIN_CONTRACT.md](PLUGIN_CONTRACT.md): the versioned, opt-in tool extension contract and its explicit in-process trust boundary.
-- [docs/brains.md](docs/brains.md): the brain-agnostic receipt, the models actually run under the harness with a link to the record that proves each.
+- [SCHEMA_COMPATIBILITY.md](SCHEMA_COMPATIBILITY.md): the six operator-authored contracts frozen at schema version 1, and how they may change.
 - [assistant-guide.txt](assistant-guide.txt): a bounded, human-verifiable guide for an assistant reviewing a Harnessie checkout before you authorize a run or export. The 1.5.1 guide earned [hosted Level 3 under profile 2.0.0](audits/release-1.5.1/guidecheck-prepublication.json) with zero blockers. Its served bytes, sidecar, DNS and signed tag matched in separate checks; the hosted verifier reports those anchors as unverified and does not award Level 4. The prior 1.5.0 guide earned [hosted Level 4 under profile 2.0.0](audits/release-1.5.0/guidecheck-prepublication.json) on 2026-10-06 with zero blocking findings and a qualifying DNS anchor; that receipt covers only the earlier bytes. The [1.4.1 receipt](audits/release-1.4.1/guidecheck-prepublication.json) and the [1.3.1 receipt](audits/release-1.3.1/guidecheck-prepublication.json) are historical evidence for their own bytes. Conformance does not establish software safety.
 - [docs/agents.json](docs/agents.json), [docs/api/v1/index.json](docs/api/v1/index.json), [docs/changelog.json](docs/changelog.json), and [docs/.well-known/security.txt](docs/.well-known/security.txt): machine-readable capability, local CLI, release-history, and private security-report handoffs. The declarations explicitly do not advertise a hosted API, service, or MCP server.
+
+Explanation
+- [docs/agent-file-ownership.md](docs/agent-file-ownership.md): Harnessie's Golden Rule for agent work, the ownership-lane mechanics beneath it, explicit boundaries, and the tests that make the claim falsifiable.
+- [docs/ladder.md](docs/ladder.md): the operating-mode ladder, with shipped, partial, unshipped and experimental states kept apart.
+- [docs/threat-model.md](docs/threat-model.md): each safety property beside the failure mode it addresses, the code that enforces it and the test that proves it.
+- [docs/compare.md](docs/compare.md): where Harnessie fits among agent frameworks and guardrail tools, and when to use something else.
+- [docs/brains.md](docs/brains.md): the brain-agnostic receipt, the models actually run under the harness with a link to the record that proves each.
 
 The engineering references below (ARCHITECTURE, GOVERNANCE, SECURITY, ROADMAP) sit at the repo root; the user-facing guides live under `docs/`.
 
@@ -160,23 +177,19 @@ docs/               the live served tree (harnessie.com via GitHub Pages): landi
 
 Dogfooding this repo under Claude Code uses a local `.claude/` (subagent defs, a `/run-workflow` command, a pytest hook). Per repo convention `.claude/` is gitignored, so it does not ship; the canonical role prompts it wraps live in `agents/`, and the CLI is the primary interface.
 
-## Offline run observation
+## More capabilities
 
-Harnessie 1.3.1 adds `harnessie observe RUN_ID` for an existing local run. It verifies a journal snapshot and writes cited JSON and Markdown summaries without calling models, changing the source journal, or resuming the runner. Exit 0 means observation succeeded, not that the run passed. See [OBSERVER.md](OBSERVER.md) for input limits, refusal behavior, output paths, and upcoming separately gated capabilities.
-
-## Harbor and OpenEnv interoperability
-
-Harnessie 1.5.0 names the harness on every result: `harnessie verify` reports, `harnessie report` and a `harness_identity` event carry the installed version, the inward-manifest digest and a digest of the registered tool surface beside the brain's identity. `harness/trace_eval.py` counts tool-contract breaks (registry refusals with `action_unsupported`, `malformed_arguments` or `bad_arguments`) and tool calls per completed task; the live scorecard's `tool_contract` row publishes the count per brain in [docs/brains.md](docs/brains.md), with the first measured local brains recorded in [audits/live-scorecard-2026-10-05/](audits/live-scorecard-2026-10-05/README.md). `harnessie atif RUN_ID_OR_DIR [--out PATH] [--force]` exports a run's or verify report's hash-chained event log as an ATIF-v1.7 `trajectory.json`, Harbor's trajectory format, with no model calls; it refuses a broken chain, an unfinished loop or a step gap and reports fields the log does not hold as absent rather than inventing them ([acceptance](audits/atif-export-acceptance-2026-10-05.md)). The [Harbor verifier example](examples/harbor-verifier/README.md) maps exit 0 to reward 1, exit 1 to reward 0 and exit 2 to no reward file, so cannot-verify stays unscorable rather than scored wrong ([acceptance](audits/harbor-verifier-acceptance-2026-10-05.md)); the [Harbor agent example](examples/harbor-agent/README.md) runs Harnessie's loop host side with the builtin worker policy unchanged and tool effects landing in the Harbor environment ([acceptance](audits/harbor-agent-acceptance-2026-10-05.md)). These are contract and plumbing results on one backend and one local model, not evidence about any brain; token-level ATIF agreement needs a token-returning engine such as vLLM or SGLang.
-
-## Offline AIDR export
-
-Harnessie 1.4.1 added `harnessie export-aidr RUN_ID PHASE --output decisions/AIDR-NNNN-short-slug.md --arbiter HUMAN_HANDLE` to export a supported open phase decision without model calls or runner changes. It is an operator-issued file write outside the runner's ownership and consent controls. It preserves recorded dissent, binds consumed source and evidence hashes, and leaves Arbitration empty. See [AIDR_EXPORT.md](AIDR_EXPORT.md) for invocation, strict source limits, refusals, and provenance qualifications. The [executable example](examples/aidr-export/README.md) demonstrates a mock run through installed CLI export and pinned-reference lint while preserving the source and its arbitration halt.
+- Offline run observation: `harnessie observe RUN_ID` writes cited summaries of an existing run without model calls. See [OBSERVER.md](OBSERVER.md).
+- Harbor and OpenEnv interoperability: harness identity on every result, tool-contract metrics, ATIF-v1.7 export with `harnessie atif`, and Harnessie on either side of a Harbor trial. See [the user guide](docs/GUIDE.md#harbor-and-openenv-interoperability).
+- Offline AIDR export: `harnessie export-aidr` writes an open contested decision as an AIDR record without model calls. See [AIDR_EXPORT.md](AIDR_EXPORT.md).
 
 ## Requirements
 
 Python 3.11+, PyYAML, and the Python JSON Schema validator are installed automatically by any install path above. The model adapters remain stdlib-only and need no vendor SDK. The OS sandbox uses native macOS `sandbox-exec` when it can actually apply a Seatbelt profile; on Linux it uses bubblewrap, firejail, or docker (in that order of preference). Every backend is admitted only after a startup smoke test proves it can confine here; a present-but-unusable backend, and any platform with none (Windows), fails closed so shell-using workflows are blocked rather than run unconfined (see [SECURITY.md](SECURITY.md)).
 
-Live provider scorecards are opt-in and never part of the default no-network suite. With credentials and a local endpoint configured, run:
+Live provider scorecards are opt-in and never part of the default no-network suite. With credentials and a local OpenAI-compatible endpoint on port 11434 (Ollama's default) configured, run:
+
+Literal
 ```bash
 HARNESSIE_LIVE=1 \
 HARNESSIE_OPENAI_COMPAT_BASE_URL=http://localhost:11434/v1 \
@@ -188,7 +201,11 @@ Without `HARNESSIE_LIVE=1` or provider configuration, the live scorecard reports
 
 Goal enters, orchestrator (frontier, high effort) decomposes it into task packets with acceptance criteria and out-of-scope fences; task packets are offers, and workers consent (or decline with a counter-proposal) before side-effecting tools unlock; workers (cheap tiers) execute inside a jailed workspace with allowlisted tools, owning the files they create and never each other's; every worker phase exits through a gate that runs deterministic checks first, then an independent fresh-context verifier that never sees the worker's reasoning and fails closed; contested decisions fan out to an adversarial panel whose positions, objections, and dissent land in a decision record only a human may arbitrate; failures reformulate the task with evidence and escalate effort-then-tier before halting for a human; everything is journaled, budgeted, resumable, hash-chain audited, and leaves proof artifacts on disk.
 
-For long runs, approval-gated tools can be authorized by a small headless policy file:
+For long runs, approval-gated tools can be authorized by a small headless policy file, for example `approvals.yaml`:
+
+Replace: expire_fact, triage and deploy -> the tool and phase names from your own workflow.
+
+Customize
 ```yaml
 allow:
   - tool: expire_fact
