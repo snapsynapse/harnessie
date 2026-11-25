@@ -30,6 +30,11 @@ GITHUB = "https://github.com/snapsynapse/harnessie/blob/main"
 
 # source markdown -> (output name, nav label, meta description)
 PAGES = {
+    "tutorial.md": (
+        "tutorial.html", "Tutorial",
+        "Catch a wrong change before you accept it: a check fails, the fix "
+        "passes the same check, a missing check fails closed, and a passing "
+        "check sits beside an untested claim. Recorded, no model calls."),
     "quickstart.md": (
         "quickstart.html", "Quickstart",
         "The gentlest path into Harnessie: no git or shell fluency assumed, "

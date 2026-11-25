@@ -94,6 +94,10 @@ No check supplied, exit 2:
 (--no-verifier with no checks supplied: nothing was verified, failing closed)
 ```
 
+## Going further: a green check beside an untested claim
+
+`untested-claim/` holds a third claim (accented letters become plain letters), a test for it, and a fix. Run without the new test, the original check still returns `VERIFIED`: the verdict covers what the checks exercise, and nothing tested the new claim. With the test added, the check fails until the fix lands. [docs/tutorial.md](../../docs/tutorial.md) walks through all six runs, and [tutorial-run-2026-11-25.md](tutorial-run-2026-11-25.md) is their recorded transcript.
+
 ## What the verdict does and does not mean
 
 With `--no-verifier`, Harnessie reads and fingerprints the criteria but does not interpret or verify each written claim. The verdict rests only on the supplied checks. Here the check happens to exercise both claims; in general a green check can coexist with claims nothing tested. Model-backed verification (drop `--no-verifier` and configure a verifier endpoint) is a separate step with its own requirements; see [docs/GUIDE.md](../../docs/GUIDE.md).
