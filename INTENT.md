@@ -1,5 +1,7 @@
 # Harnessie INTENT
 
+Project status: Active (repostatus.org), as of 2026-12-10.
+
 Tier: public tool under Snap Synapse LLC (launched 2026-07-07: repo public, site live, 0.6.0 on PyPI).
 Canonical home: https://harnessie.com/
 

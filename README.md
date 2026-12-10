@@ -1,5 +1,7 @@
 # Harnessie
 
+[![Project Status: Active – The project has reached a stable, usable state and is being actively developed.](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
+
 An AI agent says a change is ready. Harnessie checks what can be reproduced before we accept it.
 
 Run our own checks against the finished workspace and keep the report. Add a separate verifier model when the remaining claims need artifact inspection. The result tells us whether to proceed, fix a failed check, or obtain evidence the verifier couldn't establish.
