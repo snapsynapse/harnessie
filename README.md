@@ -8,6 +8,30 @@ Run our own checks against the finished workspace and keep the report. Add a sep
 
 Start with a change we already have. Keep the coding tool and workflow we already use.
 
+[Try the interactive Café example](docs/try.html) to see how two passing tests can miss a bug. The replay uses recorded outcomes and requires no model or installation.
+
+## Did the fix change the result?
+
+In this source checkout (unreleased), run the same reviewed commands against two separate prepared directories. Use disposable copies with matching tests and dependencies. Each command runs inside its workspace and can change files there. The sandbox denies network access. No model runs.
+
+Replace: BEFORE_PATH -> path to the original workspace.
+Replace: AFTER_PATH -> path to the proposed workspace.
+Replace: TEST_COMMAND -> the same reviewed regression test command for both workspaces.
+Replace: RECEIPT_PATH -> a new report directory outside both workspaces.
+Customize
+```bash
+python3 -m harness.cli compare --before "BEFORE_PATH" --after "AFTER_PATH" --check "TEST_COMMAND" --report-dir "RECEIPT_PATH"
+```
+Repeat `--check` for independent checks. Optionally supply one public `--label` per command in order. Inspect the original failure, test contents and environment before concluding the fix worked. A missing dependency can also produce a failing command.
+
+| Exit | Comparison outcome |
+|---|---|
+| 0 | At least one command failed before and all passed after, with complete results |
+| 1 | A command failed after the change, including timeouts and resource failures |
+| 2 | No demonstrated transition, incomplete comparison or invalid inputs |
+
+Share only reviewed `receipt.md` or `receipt.json`. They include labels and outcomes. Keep the before and after folders private because they contain commands and output. The receipt is an unsigned summary. Its digest lets a reader compare the JSON with the Markdown. It does not establish authorship or approve a change.
+
 ## A recorded result
 
 From the [first-trial example](examples/verify-first-trial/README.md), recorded on 2026-11-25 with Harnessie 1.5.1 installed from PyPI (an excerpt of the report). A `slugify` function was meant to lowercase titles and remove punctuation; the check exercises both claims:
@@ -23,7 +47,7 @@ From the [first-trial example](examples/verify-first-trial/README.md), recorded 
 AssertionError: 'ready,-set:-go!' != 'ready-set-go'
 ```
 
-After the fix, the same criteria and the same check return `VERIFIED` with exit 0. With no check supplied, checks-only mode returns `CANNOT VERIFY` with exit 2. The example holds the files, the exact commands and the recorded report excerpts. It is a reproducible example, not an external adoption receipt or a model review.
+In the recorded release, after the fix, the same criteria and the same check return `VERIFIED` with exit 0. With no check supplied, checks-only mode returns `CANNOT VERIFY` with exit 2. The example holds the files, the exact commands and the recorded report excerpts. It is a reproducible example, not an external adoption receipt or a model review.
 
 <a id="quick-start"></a>
 

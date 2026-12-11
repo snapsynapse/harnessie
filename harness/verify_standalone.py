@@ -188,10 +188,8 @@ def _render_report(*, workspace: Path, criteria_path: Path,
                    fingerprint: dict[str, str], model_line: str,
                    identity: dict[str, str],
                    check_results: list[CheckResult], verifier_section: str,
-                   exit_code: int, generated: str,
+                   exit_code: int, generated: str, verdict_word: str,
                    allow_network: bool = False) -> str:
-    verdict_word = {EXIT_VERIFIED: "VERIFIED", EXIT_FAILED: "FAILED",
-                    EXIT_CANNOT_VERIFY: "CANNOT VERIFY"}[exit_code]
     lines = [
         f"# Verification report: {verdict_word}",
         "",
@@ -318,7 +316,12 @@ def run_standalone_verify(req: VerifyRequest) -> VerifyOutcome:
             fingerprint["evidence_bundle_sha256"] = evidence_bundle.source_sha256
         identity = harness_identity(_project_root(req), registry)
         events.emit("harness_identity", **identity)
+        checks_only_pass = req.no_verifier and exit_code == EXIT_VERIFIED
+        word = {0: "VERIFIED", 1: "FAILED", 2: "CANNOT VERIFY"}[exit_code]
+        if checks_only_pass:
+            word = "All supplied checks passed. Written claims were not assessed."
         report = _render_report(
+            verdict_word=word,
             workspace=workspace, criteria_path=criteria_path,
             fingerprint=fingerprint,
             model_line=model_line, identity=identity,
@@ -337,8 +340,8 @@ def run_standalone_verify(req: VerifyRequest) -> VerifyOutcome:
                                 claim_ids=expected_claims)
         proofs.save("trace-metrics.json",
                     json.dumps(metrics, indent=2, sort_keys=True) + "\n")
-        word = {0: "VERIFIED", 1: "FAILED", 2: "CANNOT VERIFY"}[exit_code]
-        return VerifyOutcome(exit_code, path, f"{word}: {path}")
+        return VerifyOutcome(exit_code, path, f"{word}\n{path}" if checks_only_pass
+                             else f"{word}: {path}")
 
     # An observed failure is evidence about the artifact and outranks a
     # blocked sibling, which only means some evidence is missing.

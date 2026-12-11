@@ -36,7 +36,7 @@ files:
   - path: docs/schemas/v1/workflow.schema.json
     sha256: 0797501a99b1b4d1086ddca1987fb674775eb3f6975905f4d863bb3f08966a76
   - path: docs/sitemap.xml
-    sha256: dece8a1fa73287312666847a122902a8fbb421eb5d07625afd1b2f11c253030e
+    sha256: 4b7d73b6564fab7acf58a27d8086a4b2263c6cb2d8266ca9e58e447c6e56c140
   - path: docs/CNAME
     sha256: 6dc81288045a60be46e3eaf407380328466b8ce98c769fe1e637f69c97d5a97a
   - path: docs/site.webmanifest
