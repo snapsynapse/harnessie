@@ -656,3 +656,285 @@ def test_d02_empty_success_is_not_a_report(tmp_path):
     assert obj["exit_code"] == 2
     obs = obj["checks"][0]["base"][0]
     assert obs["native_exit"] == 0 and obs["reason"] == "missing_report"
+
+
+@pytest.mark.parametrize(
+    "edit,reason",
+    [
+        ("weaken", "test_changed"),
+        ("delete", "test_missing_or_ignored"),
+        ("remove_function", "test_changed"),
+    ],
+)
+def test_d06_changed_test(tmp_path, edit, reason):
+    root = project(tmp_path)
+    test = root / "tests/test_slug.py"
+    git(root, "add", "tests/test_slug.py")
+    git(root, "commit", "-qm", "Reviewed original test")
+    if edit == "delete":
+        test.unlink()
+    elif edit == "weaken":
+        test.write_text(CHECK.replace("== 'cafe'", "is not None"))
+    else:
+        test.write_text(CHECK.replace("test_accents", "removed"))
+    obj = invoke(root)
+    assert obj["exit_code"] == 2 and obj["operational"]["errors"] == [reason]
+    assert obj["checks"] == [] and not obj["receipt_persisted"]
+    assert obj["next_action"] == "check_selection"
+
+
+@needs_runner
+@pytest.mark.parametrize(
+    "action,reason,phase",
+    [
+        ("pytest.skip('CANARY_skip')", "skipped", "call"),
+        ("pytest.xfail('CANARY_expected')", "expected_failure", "call"),
+        ("return", "assertion_not_reached", "call"),
+    ],
+)
+def test_d06_candidate_bypasses_assertion(tmp_path, action, reason, phase):
+    root = project(tmp_path, BAD, "def slug(s): return 'still wrong'\n")
+    test = root / "tests/test_slug.py"
+    test.write_text(
+        CHECK.replace(
+            "    print('CANARY_log')",
+            f"    import pytest\n    if slug.slug('Café') == 'still wrong':\n        {action}",
+        )
+    )
+    obj = invoke(root)
+    assert obj["exit_code"] == 2 and obj["gate"]["status"] == "inconclusive"
+    row = obj["checks"][0]
+    assert row["base"][0]["outcome"] == "assertion"
+    candidate = row["candidate"][0]
+    assert candidate["native_exit"] == 0 and candidate["phase"] == phase
+    assert candidate["reason"] == reason and reason in obj["operational"]["errors"]
+    assert len(row["candidate"]) == len(row["base"]) == 1
+
+
+@needs_runner
+@pytest.mark.parametrize(
+    "marker,reason",
+    [
+        ("skip(reason='CANARY_marker')", "skipped"),
+        ("xfail(reason='CANARY_marker')", "unexpected_pass"),
+        ("xfail(strict=True, reason='CANARY_marker')", "unexpected_pass"),
+    ],
+)
+def test_d06_marker(tmp_path, marker, reason):
+    root = project(tmp_path)
+    test = root / "tests/test_slug.py"
+    test.write_text(
+        "import pytest\n"
+        + CHECK.replace("def test_accents", f"@pytest.mark.{marker}\ndef test_accents")
+    )
+    obj = invoke(root)
+    assert obj["exit_code"] == 2
+    row = obj["checks"][0]
+    assert row["candidate"][0]["reason"] == reason
+    assert row["base"][0]["outcome"] == row["candidate"][0]["outcome"] == "unknown"
+
+
+@needs_runner
+def test_d06_deselection(tmp_path):
+    root = project(tmp_path)
+    shared_hook(
+        root,
+        """def pytest_collection_modifyitems(config, items):
+    config.hook.pytest_deselected(items=items[:])
+    items.clear()
+""",
+    )
+    obj = invoke(root)
+    assert obj["exit_code"] == 2 and obj["operational"]["errors"] == ["deselected"]
+    assert obj["checks"][0]["candidate"][0]["native_exit"] == 5
+
+
+@needs_runner
+def test_d06_skipped_guard_is_not_retried(tmp_path):
+    root = project(tmp_path)
+    test = root / "tests/test_slug.py"
+    test.write_text(
+        CHECK + "\ndef test_optional():\n    import pytest\n    pytest.skip('CANARY_guard')\n"
+    )
+    obj = invoke(root, "--guard", "tests/test_slug.py::test_optional")
+    assert obj["exit_code"] == 2 and obj["checks"][0]["reason"] == "transition"
+    guard = obj["checks"][1]
+    assert guard["reason"] == "incomplete"
+    assert len(guard["base"]) == len(guard["candidate"]) == 1
+    assert "skipped" in obj["operational"]["errors"]
+
+
+def proof_runs(tmp_path):
+    return json.loads((tmp_path / "out/private/evidence.json").read_text())["runs"]
+
+
+@needs_runner
+@pytest.mark.parametrize("limit", ["timeout", "truncated"])
+def test_d11_stop_at_limit(tmp_path, limit):
+    root = project(tmp_path)
+    # A real per-process deadline shortened only inside this test launcher.
+    launcher = """
+from harness import compare_runner
+from harness.cli import main
+run = compare_runner._run_bounded
+def short(*args,**kwargs):
+    kwargs["timeout"]=2
+    return run(*args,**kwargs)
+compare_runner._run_bounded=short
+raise SystemExit(main())
+"""
+    test = root / "tests/test_slug.py"
+    code = "import time; time.sleep(8)" if limit == "timeout" else "print('x'*60000)"
+    test.write_text(CHECK.replace("print('CANARY_log')", code))
+    obj = invoke(root, launcher=launcher)
+    assert obj["exit_code"] == 2 and obj["operational"]["errors"] == [limit]
+    assert obj["next_action"] == "review_limits"
+    row = obj["checks"][0]
+    assert len(row["base"]) == 1 and not row["candidate"]
+    runs = proof_runs(tmp_path)
+    assert len(runs) == 1 and not Path(runs[0]["workspace"]).exists()
+    assert row["base"][0]["reason"] == limit
+    if limit == "timeout":
+        assert row["base"][0]["signal"] == 9
+    else:
+        assert len(runs[0]["stdout"].encode()) <= 50000
+
+
+@needs_runner
+def test_d11_cancel_active_child(tmp_path):
+    root = project(tmp_path)
+    launcher = """
+from harness import verify
+from harness.cli import main
+import os,signal
+def cancel(proc):
+    global child
+    child=proc
+    os.kill(os.getpid(),signal.SIGINT)
+verify._exited_unreaped=cancel
+result=main()
+assert child.returncode is not None
+raise SystemExit(result)
+"""
+    obj = invoke(root, launcher=launcher)
+    assert obj["exit_code"] == 2 and obj["operational"]["errors"] == ["cancelled"]
+    assert obj["next_action"] == "review_stop"
+    runs = proof_runs(tmp_path)
+    assert len(runs) == 1 and not Path(runs[0]["workspace"]).exists()
+    assert obj["checks"][0]["base"][0]["reason"] == "cancelled"
+    assert not obj["checks"][0]["candidate"]
+
+
+@needs_runner
+@pytest.mark.parametrize("at,new,expected", [(1, GOOD, 2), (4, GOOD, 2), (4, BAD, 1)])
+def test_d11_snapshot_cleanup_failure(tmp_path, at, new, expected):
+    root = project(tmp_path, BAD, new)
+    # Fault injection after removing the real tree keeps the fixture self-cleaning.
+    launcher = f"""
+import tempfile
+from pathlib import Path
+from harness.cli import main
+normal=tempfile.TemporaryDirectory.cleanup
+count=0
+def fail(self):
+    global count
+    normal(self)
+    if Path(self.name).name.startswith("harnessie-compare-"):
+        count+=1
+        if count=={at}:
+            raise OSError("CANARY_cleanup")
+tempfile.TemporaryDirectory.cleanup=fail
+raise SystemExit(main())
+"""
+    obj = invoke(root, launcher=launcher)
+    assert obj["exit_code"] == expected and obj["receipt_persisted"]
+    assert obj["operational"]["errors"] == ["cleanup_failed"]
+    assert obj["next_action"] == "inspect_cleanup"
+    row = obj["checks"][0]
+    assert len(row["base"] + row["candidate"]) == at
+    runs = proof_runs(tmp_path)
+    assert len(runs) == at and "CANARY_cleanup" in runs[-1]["cleanup_error"]
+    assert all(not Path(run["workspace"]).exists() for run in runs)
+
+
+@needs_runner
+def test_d06_guard_returns_before_its_assertion(tmp_path):
+    root = project(tmp_path)
+    test = root / "tests/test_slug.py"
+    test.write_text(
+        CHECK
+        + """
+def test_guard():
+    if slug.slug('Café') == 'cafe':
+        return
+    assert slug.slug('Thé') == 'caf'
+"""
+    )
+    obj = invoke(root, "--guard", "tests/test_slug.py::test_guard")
+    target, guard = obj["checks"]
+    assert obj["exit_code"] == 2 and target["reason"] == "transition"
+    assert guard["candidate"][0]["reason"] == "assertion_not_reached"
+    assert len(guard["candidate"]) == 1
+
+
+@needs_runner
+def test_d06_trace_conflict(tmp_path):
+    root = project(tmp_path)
+    shared_hook(
+        root,
+        """import sys
+def pytest_runtest_call():
+    sys.settrace(lambda *args: None)
+""",
+    )
+    obj = invoke(root)
+    assert obj["exit_code"] == 2 and "trace_unavailable" in obj["operational"]["errors"]
+
+
+@needs_runner
+def test_d06_guard_skipped_but_target_rejected(tmp_path):
+    root = project(tmp_path, BAD, BAD)
+    test = root / "tests/test_slug.py"
+    test.write_text(
+        CHECK + "\ndef test_guard():\n    import pytest\n    pytest.skip('CANARY_skip')\n"
+    )
+    obj = invoke(root, "--guard", "tests/test_slug.py::test_guard")
+    assert obj["exit_code"] == 1 and obj["operational"]["status"] == "failed"
+    assert obj["checks"][0]["reason"] == "existing_failure"
+    assert len(obj["checks"][1]["base"]) == 1 and len(obj["checks"][1]["candidate"]) == 1
+
+
+@needs_runner
+@pytest.mark.parametrize("new,expected", [(GOOD, 2), (BAD, 1)])
+def test_d11_cancel_receipt_publication(tmp_path, new, expected):
+    root = project(tmp_path, BAD, new)
+    launcher = """
+from pathlib import Path
+from harness.cli import main
+def interrupt(self,dest):
+    raise KeyboardInterrupt
+Path.rename=interrupt
+raise SystemExit(main())
+"""
+    obj = invoke(root, launcher=launcher)
+    assert obj["exit_code"] == expected and not obj["receipt_persisted"]
+    assert obj["operational"]["errors"] == ["cancelled", "publication_failed"]
+    assert not (tmp_path / "out").exists() and not list(tmp_path.glob(".compare-*"))
+
+
+@needs_runner
+def test_d11_candidate_output_limit_after_baseline(tmp_path):
+    root = project(tmp_path)
+    test = root / "tests/test_slug.py"
+    test.write_text(
+        CHECK.replace(
+            "    print('CANARY_log')",
+            "    import sys\n    if slug.slug('Café') == 'cafe':\n        sys.stderr.write('x'*50001)",
+        )
+    )
+    obj = invoke(root)
+    row = obj["checks"][0]
+    assert obj["exit_code"] == 2 and obj["gate"]["status"] == "inconclusive"
+    assert row["candidate"][0]["native_exit"] == 0 and row["candidate"][0]["reason"] == "truncated"
+    runs = proof_runs(tmp_path)
+    assert len(runs) == 2 and runs[-1]["stderr_over"] and not runs[-1]["stdout_over"]

@@ -11,21 +11,32 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
-from . import __version__, sandbox
-from .compare_runner import attempt
+from . import __version__
+from .compare_runner import ATTEMPT_TIMEOUT, attempt
 from .compare_sources import Refusal, capture, fingerprint
 from .quarantine import find_secrets
+from .verify import CHECK_OUTPUT_LIMIT_BYTES
 
 REJECTIONS = {"existing_failure", "regression", "candidate_failure"}
 TERMINAL = {
     "pytest_unavailable",
     "sandbox_unavailable",
     "escaped",
-    "cleanup_failed",
+    "cancelled",
+    "timeout",
+    "truncated",
+    "signal",
+    "interrupted",
     "launch_failed",
 }
 SCOPE = "Only the selected examples were checked. Generalization is unassessed."
-POLICY = {"adapter": "pytest-2", "repeat": "symmetric", "network": False, "timeout": 30}
+POLICY = {
+    "adapter": "pytest-3",
+    "repeat": "symmetric",
+    "network": False,
+    "timeout": ATTEMPT_TIMEOUT,
+    "stream_bytes": CHECK_OUTPUT_LIMIT_BYTES,
+}
 
 
 def classify(row):
@@ -61,34 +72,48 @@ def _run(nodes, python, inputs, copies, checks, private, errors):
                 "reason": "incomplete",
             }
         )
-    for side in ("base", "candidate", "candidate", "base"):
+    baseline_sites = {}
+    for index, side in enumerate(("base", "candidate", "candidate", "base")):
         for node, row in zip(nodes, checks):
+            # Only the first pair decides eligibility. Never retry a blocked check
+            # just because a different check requires confirmation.
+            if index >= 2 and any(row[k][0]["outcome"] == "unknown" for k in ("base", "candidate")):
+                continue
             modules = inputs["tests"][node.split("::")[0]]["modules"]
             proof = {"side": side, "check": row["id"]}
             private["runs"].append(proof)
-            try:
-                obs = attempt(python, copies[side], node, modules, private["root"], proof)
-            except Refusal:
-                raise
-            except (OSError, sandbox.SandboxUnavailable) as exc:
-                proof["error"] = str(exc)
-                errors.append("launch_failed")
-                return
+            obs = attempt(python, copies[side], node, modules, private["root"], proof)
+            if obs["outcome"] in ("assertion", "passed"):
+                sites = set(proof["report"]["assertions"])
+                if index == 0:
+                    baseline_sites[row["id"]] = sites
+                elif obs["outcome"] == "passed" and not sites.issuperset(
+                    baseline_sites.get(row["id"], set())
+                ):
+                    obs.update(outcome="unknown", reason="assertion_not_reached")
             row[side].append(obs)
             if obs["outcome"] == "unknown":
                 errors.append(obs["reason"])
                 if obs["reason"] == "warning_limit":
                     errors.append("warning_policy_changed")
-                if obs["reason"] in TERMINAL:
-                    return
-        if side == "candidate" and len(checks[0]["candidate"]) == 1 and not _repeat(checks):
+            if "cleanup_error" in proof:
+                if proof.get("cleanup_cancelled"):
+                    errors.append("cancelled")
+                errors.append("cleanup_failed")
+                return
+            if obs["reason"] in TERMINAL:
+                return
+        if index == 1 and not _repeat(checks):
             return
 
 
 def _repeat(checks):
     # Confirm independent rejections too. Guards repeat with the target.
     target = checks[0]
-    return any(r["candidate"][0]["outcome"] == "assertion" for r in checks) or (
+    return any(
+        r["base"][0]["outcome"] != "unknown" and r["candidate"][0]["outcome"] == "assertion"
+        for r in checks
+    ) or (
         target["base"][0]["outcome"] == "assertion"
         and target["candidate"][0]["outcome"] == "passed"
     )
@@ -114,6 +139,25 @@ def _decide(record, errors, persisted):
         action = "investigate_repeats"
     if {"wrong_import", "unknown_import", "no_project_import"} & set(errors):
         action = "check_import_path"
+    if not rejected and set(errors) & {
+        "test_changed",
+        "test_missing_or_ignored",
+        "skipped",
+        "no_tests",
+        "deselected",
+        "expected_failure",
+        "unexpected_pass",
+        "assertion_not_reached",
+        "unverified_assertion",
+        "trace_unavailable",
+    }:
+        action = "check_selection"
+    if set(errors) & {"timeout", "truncated", "snapshot_limit", "escaped"}:
+        action = "review_limits"
+    if set(errors) & {"cancelled", "interrupted", "signal"}:
+        action = "review_stop"
+    if "cleanup_failed" in errors:
+        action = "inspect_cleanup"
     if "publication_failed" in errors:
         action = "choose_new_destination"
     record.update(
@@ -143,6 +187,10 @@ ACTIONS = {
     "investigate_repeats": "Check fixtures and state that can change between runs.",
     "check_import_path": "Use a direct import from a flat or src layout and remove external path overrides.",
     "choose_new_destination": "Choose a new directory under a writable parent outside the project.",
+    "check_selection": "Use the same enabled test on both sides. Put its assertion on a separate line and check for early returns.",
+    "review_limits": "Inspect the bounded output and running time before deciding whether to run again.",
+    "review_stop": "Check why execution stopped before starting another comparison.",
+    "inspect_cleanup": "Inspect the private evidence for the temporary directory and verify its cleanup.",
     "check_setup": "Check the project interpreter, pytest installation, selected test and fixtures.",
 }
 
@@ -257,6 +305,8 @@ def compare(args):
             raise Refusal("runner_drift")
         if capture(root, args.base, args.candidate, nodes)[0] != inputs:
             raise Refusal("source_drift")
+    except KeyboardInterrupt:
+        errors.append("cancelled")
     except Exception as exc:  # noqa: BLE001 - return a closed terminal record on unexpected errors
         error = str(exc) if isinstance(exc, Refusal) else "comparison_failed"
         errors.append(error)
@@ -272,7 +322,9 @@ def compare(args):
     if destination is not None:
         try:
             publish(destination, record, private)
-        except OSError:
+        except (OSError, KeyboardInterrupt) as exc:
+            if isinstance(exc, KeyboardInterrupt):
+                errors.append("cancelled")
             errors.append("publication_failed")
             _decide(record, errors, False)
     if not record["receipt_persisted"]:

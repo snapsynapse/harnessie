@@ -12,6 +12,8 @@ from .compare_sources import fingerprint, materialize
 from .tools.builtin import scrubbed_env
 from .verify import CHECK_OUTPUT_LIMIT_BYTES, _run_bounded, _sandbox_apply_fails
 
+ATTEMPT_TIMEOUT = 30
+
 
 def _runner_problem(result, code, node, challenge, root):
     """Cross-check private evidence. Return only fixed reason IDs to the portable result."""
@@ -52,6 +54,8 @@ def _runner_problem(result, code, node, challenge, root):
         return "interrupted"
     if code == 4:
         return "usage_error"
+    if node in result["deselected"]:
+        return "deselected"
     if code == 5:
         return "no_tests"
     if code not in (0, 1):
@@ -61,6 +65,7 @@ def _runner_problem(result, code, node, challenge, root):
     for problem in (
         "unexpected_plugin",
         "execution_override",
+        "trace_unavailable",
         "discovery_override",
         "report_conflict",
         "warning_policy_changed",
@@ -102,7 +107,10 @@ def _execution_problem(result, code, node, root):
         return "report_conflict"
     if (code == 1) != any(p["outcome"] == "failed" for p in phases):
         return "exit_mismatch"
-    if any(p["node"] != node or p["expected"] is not False for p in phases):
+    if any(
+        p["node"] != node or type(p["expected"]) is not bool or type(p["xpass"]) is not bool
+        for p in phases
+    ):
         return "invalid_report"
     return None
 
@@ -119,12 +127,19 @@ def interpret(result, code, node, expected, challenge, root):
     if problem:
         phase = (
             "collection"
-            if problem in ("collection_error", "no_tests", "discovery_override")
+            if problem in ("collection_error", "no_tests", "deselected", "discovery_override")
             else "runner"
         )
         return dict(invalid, phase=phase, reason=problem)
     phases = result["phases"]
     for p in phases:
+        if p["when"] not in ("setup", "call", "teardown"):
+            return invalid
+        if p["expected"] or p["xpass"]:
+            reason = "unexpected_pass" if p["xpass"] else "expected_failure"
+            return dict(invalid, phase=p["when"], reason=reason)
+        if p["outcome"] == "skipped":
+            return dict(invalid, phase=p["when"], reason="skipped")
         if p["when"] in ("setup", "teardown") and p["outcome"] != "passed":
             return dict(invalid, phase=p["when"], reason=p["when"] + "_error")
     if [p["when"] for p in phases] != ["setup", "call", "teardown"]:
@@ -142,6 +157,9 @@ def interpret(result, code, node, expected, challenge, root):
             reason="wrong_import" if known else "unknown_import",
             import_in_snapshot=False if known else None,
         )
+    sites = result.get("assertions")
+    if not isinstance(sites, list) or not all(type(line) is int and line > 0 for line in sites):
+        return invalid
     if code == 0 and call["outcome"] == "passed" and "assertion" not in call:
         return {
             "outcome": "passed",
@@ -160,6 +178,11 @@ def interpret(result, code, node, expected, challenge, root):
             and isinstance(assertion[1], str)
         ):
             return invalid
+        # pytest's traceback line is zero-based. Python trace lines are one-based.
+        if assertion[0] + 1 not in sites:
+            return dict(
+                invalid, phase="call", reason="unverified_assertion", import_in_snapshot=True
+            )
         return {
             "outcome": "assertion",
             "phase": "call",
@@ -177,90 +200,127 @@ def _unique_fields(pairs):
     return fields
 
 
-def attempt(python, files, node, modules, checkout, proof):
-    obs = {
+def _unavailable(reason):
+    return {
         "outcome": "unknown",
         "phase": "runner",
         "native_exit": None,
         "signal": None,
         "assertion": None,
         "import_in_snapshot": None,
-        "reason": "launch_failed",
+        "reason": reason,
     }
-    backend = sandbox.backend_name()
-    if backend not in ("seatbelt", "bwrap"):
-        return dict(obs, reason="sandbox_unavailable")
-    with tempfile.TemporaryDirectory(prefix="harnessie-") as tmp:
-        workspace = Path(tmp).resolve()
-        root, scratch = workspace / "project", workspace / "scratch"
-        root.mkdir()
-        scratch.mkdir()
-        materialize(root, files)
-        (workspace / "pytest.ini").write_text("[pytest]\n")
-        expected = {k: str(root / p) for k, p in modules.items()}
-        token = secrets.token_hex(24)
-        program = Path(__file__).with_name("_pytest_observer.py").read_text()
-        argv = [
-            str(python),
-            "-I",
-            "-B",
-            "-c",
-            program,
-            node,
-            json.dumps(sorted(modules)),
-            token,
-            checkout,
-        ]
-        proof.update(workspace=str(root), command=argv, backend=backend, expected=expected)
-        # Build protection for the real home before assigning an isolated child home.
-        if backend == "seatbelt":
-            launch = sandbox.wrap(argv, workspace, allow_network=False)
-            # The regular profile allows /tmp writes. Protect even projects under /tmp.
-            launch[2] += (
-                '\n(deny file-write* (subpath "/"))\n(allow file-write-data (literal "/dev/null"))\n'
-                f"(allow file-write* (subpath {json.dumps(str(scratch))}))"
-            )
-        else:
-            launch = sandbox.wrap(argv, workspace, allow_network=False, readonly_paths=(root,))
-            if launch[0] != "bwrap":
-                return dict(obs, reason="sandbox_unavailable")
-        env = dict(scrubbed_env(), PYTEST_DISABLE_PLUGIN_AUTOLOAD="1")
-        for name in ("HOME", "TMPDIR", "XDG_CACHE_HOME"):
-            (scratch / name).mkdir()
-            env[name] = str(scratch / name)
-        env["TEMP"] = env["TMP"] = env["TMPDIR"]
-        proc = _run_bounded(launch, cwd=root, env=env, timeout=30, limit=CHECK_OUTPUT_LIMIT_BYTES)
-        code = proc.returncode
-        if code is not None and code < 0:
-            obs["signal"] = -code
-        else:
-            obs["native_exit"] = code
-        proof.update(
-            stdout=proc.stdout.decode(errors="replace"), stderr=proc.stderr.decode(errors="replace")
+
+
+def attempt(python, files, node, modules, checkout, proof):
+    temporary = None
+    try:
+        backend = sandbox.backend_name()
+        if backend not in ("seatbelt", "bwrap"):
+            return _unavailable("sandbox_unavailable")
+        temporary = tempfile.TemporaryDirectory(prefix="harnessie-compare-")
+        workspace = Path(temporary.name).resolve()
+        proof["temporary"] = str(workspace)
+        return _execute(python, files, node, modules, checkout, proof, backend, workspace)
+    except KeyboardInterrupt:
+        # The bounded launcher tears down the process group in its finally block.
+        return _unavailable("cancelled")
+    except sandbox.SandboxUnavailable as exc:
+        proof["error"] = str(exc)
+        return _unavailable("sandbox_unavailable")
+    except OSError as exc:
+        proof["error"] = str(exc)
+        return _unavailable("launch_failed")
+    finally:
+        # Removal is a delivery-independent operation. Keep the completed observation
+        # even if the OS refuses cleanup, and stop before the next process starts.
+        if temporary is not None:
+            try:
+                temporary.cleanup()
+            except (OSError, KeyboardInterrupt) as exc:
+                proof["cleanup_error"] = repr(exc)
+                if isinstance(exc, KeyboardInterrupt):
+                    proof["cleanup_cancelled"] = True
+
+
+def _execute(python, files, node, modules, checkout, proof, backend, workspace):
+    obs = _unavailable("launch_failed")
+    root, scratch = workspace / "project", workspace / "scratch"
+    root.mkdir()
+    scratch.mkdir()
+    materialize(root, files)
+    (workspace / "pytest.ini").write_text("[pytest]\n")
+    expected = {k: str(root / p) for k, p in modules.items()}
+    token = secrets.token_hex(24)
+    program = Path(__file__).with_name("_pytest_observer.py").read_text()
+    argv = [
+        str(python),
+        "-I",
+        "-B",
+        "-c",
+        program,
+        node,
+        json.dumps(sorted(modules)),
+        token,
+        checkout,
+    ]
+    proof.update(workspace=str(root), command=argv, backend=backend, expected=expected)
+    # Build protection for the real home before assigning an isolated child home.
+    if backend == "seatbelt":
+        launch = sandbox.wrap(argv, workspace, allow_network=False)
+        # The regular profile allows /tmp writes. Protect even projects under /tmp.
+        launch[2] += (
+            '\n(deny file-write* (subpath "/"))\n(allow file-write-data (literal "/dev/null"))\n'
+            f"(allow file-write* (subpath {json.dumps(str(scratch))}))"
         )
-        if proc.escaped or proc.timed_out or proc.truncated:
-            reason = "escaped" if proc.escaped else "timeout" if proc.timed_out else "truncated"
-            return dict(obs, reason=reason)
-        if obs["signal"] is not None:
-            return dict(obs, reason="signal")
-        if (
-            code == 71
-            and backend == "seatbelt"
-            and "sandbox_apply" in proof["stderr"]
-            and _sandbox_apply_fails(launch, argv, root, env)
-        ):
+    else:
+        launch = sandbox.wrap(argv, workspace, allow_network=False, readonly_paths=(root,))
+        if launch[0] != "bwrap":
             return dict(obs, reason="sandbox_unavailable")
-        frames = [x for x in proof["stdout"].splitlines() if x.startswith("HARNESSIE_RESULT ")]
-        if len(frames) != 1:
-            return dict(obs, reason="duplicate_report" if frames else "missing_report")
-        try:
-            report = json.loads(
-                frames[0].removeprefix("HARNESSIE_RESULT "), object_pairs_hook=_unique_fields
-            )
-            proof["report"] = report
-            obs.update(interpret(report, code, node, expected, token, root))
-            if obs["outcome"] != "unknown":
-                proof["environment"] = (report["python"], report["pytest"])
-        except (KeyError, TypeError, ValueError, AttributeError, IndexError, RecursionError):
-            return dict(obs, reason="invalid_report")
-        return obs
+    env = dict(scrubbed_env(), PYTEST_DISABLE_PLUGIN_AUTOLOAD="1")
+    for name in ("HOME", "TMPDIR", "XDG_CACHE_HOME"):
+        (scratch / name).mkdir()
+        env[name] = str(scratch / name)
+    env["TEMP"] = env["TMP"] = env["TMPDIR"]
+    proc = _run_bounded(
+        launch, cwd=root, env=env, timeout=ATTEMPT_TIMEOUT, limit=CHECK_OUTPUT_LIMIT_BYTES
+    )
+    code = proc.returncode
+    if code is not None and code < 0:
+        obs["signal"] = -code
+    else:
+        obs["native_exit"] = code
+    proof.update(
+        timed_out=proc.timed_out,
+        escaped=proc.escaped,
+        stdout_over=proc.stdout_over,
+        stderr_over=proc.stderr_over,
+        stdout=proc.stdout.decode(errors="replace"),
+        stderr=proc.stderr.decode(errors="replace"),
+    )
+    if proc.escaped or proc.timed_out or proc.truncated:
+        reason = "escaped" if proc.escaped else "timeout" if proc.timed_out else "truncated"
+        return dict(obs, reason=reason)
+    if obs["signal"] is not None:
+        return dict(obs, reason="signal")
+    if (
+        code == 71
+        and backend == "seatbelt"
+        and "sandbox_apply" in proof["stderr"]
+        and _sandbox_apply_fails(launch, argv, root, env)
+    ):
+        return dict(obs, reason="sandbox_unavailable")
+    frames = [x for x in proof["stdout"].splitlines() if x.startswith("HARNESSIE_RESULT ")]
+    if len(frames) != 1:
+        return dict(obs, reason="duplicate_report" if frames else "missing_report")
+    try:
+        report = json.loads(
+            frames[0].removeprefix("HARNESSIE_RESULT "), object_pairs_hook=_unique_fields
+        )
+        proof["report"] = report
+        obs.update(interpret(report, code, node, expected, token, root))
+        if obs["outcome"] != "unknown":
+            proof["environment"] = (report["python"], report["pytest"])
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError, RecursionError):
+        return dict(obs, reason="invalid_report")
+    return obs

@@ -44,7 +44,7 @@
     "exit_code":{"enum":[0,1,2]},
     "checks":{"type":"array","items":{"$ref":"#/$defs/check"}},
     "receipt_persisted":{"type":"boolean"},
-    "next_action":{"enum":["review_example","choose_reproducer","check_setup","investigate_repeats","inspect_failure","check_import_path","choose_new_destination"]}
+    "next_action":{"enum":["review_example","choose_reproducer","check_setup","investigate_repeats","inspect_failure","check_import_path","choose_new_destination","check_selection","review_limits","review_stop","inspect_cleanup"]}
   },
   "allOf":[
     {

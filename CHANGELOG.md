@@ -4,6 +4,7 @@ All notable changes to Harnessie are recorded here. Format loosely follows Keep 
 
 ## Unreleased
 
+- Check that a passing pytest candidate reached the original assertion lines. Report skipped or expected outcomes and stop further launches after limits, cancellation or cleanup failure without losing independent rejections.
 - Distinguish pytest interruption, runner error, usage error, empty collection, warning limits, custom exits and signals. Withhold comparison verdicts from runs with conflicting reports, unexpected plugins or substituted tests.
 - Add an experimental named pytest comparison for small Git projects with isolated working snapshots, import checks, symmetric repeats and portable results. See the [example and limitations](examples/compare-pytest/README.md).
 - Add offline `harnessie compare` for two prepared workspaces, with Markdown and JSON receipts and separate proof files.

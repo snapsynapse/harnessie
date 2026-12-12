@@ -1,5 +1,6 @@
 """Standalone child program. Executed with project Python -I -B inside the sandbox."""
 
+import ast
 import inspect
 import json
 import sys
@@ -23,6 +24,7 @@ def main():
         "python": sys.version,
         "node": node,
         "collected": [],
+        "deselected": [],
         "phases": [],
         "logged": [],
         "plugins": [],
@@ -126,6 +128,36 @@ def main():
         def pytest_runtest_call(self, item):
             check_identity(item)
 
+        def pytest_deselected(self, items):
+            report["deselected"].extend(i.nodeid for i in items)
+
+        @pytest.hookimpl(hookwrapper=True, tryfirst=True)
+        def pytest_pyfunc_call(self, pyfuncitem):
+            # Only watch the selected function, inside this disposable process.
+            # An existing debugger or coverage tracer keeps ownership of its hook.
+            if sys.gettrace() is not None or not inspect.isfunction(pyfuncitem.obj):
+                errors.append("trace_unavailable")
+                yield
+                return
+            code = pyfuncitem.obj.__code__
+            reached = set()
+
+            def trace(frame, event, arg):
+                if frame.f_code is not code:
+                    return None
+                if event == "line":
+                    reached.add(frame.f_lineno)
+                return trace
+
+            sys.settrace(trace)
+            try:
+                yield
+            finally:
+                if sys.gettrace() is not trace:
+                    errors.append("trace_unavailable")
+                sys.settrace(None)
+            report["assertions"] = sorted(reached & assertion_lines)
+
         def pytest_collectreport(self, report):
             if report.failed:
                 errors.append("collection_error")
@@ -155,18 +187,22 @@ def main():
             # Capture the call before other reporting hooks can rewrite it.
             when, exception = call.when, call.excinfo
             result = (yield).get_result()
+            marked = item.get_closest_marker("xfail") is not None
+            strict_xpass = marked and when == "call" and exception is None and result.failed
             if (
                 result.nodeid != item.nodeid
                 or result.when != when
-                or (not result.skipped and (exception is None) != result.passed)
+                or (
+                    not strict_xpass and not result.skipped and (exception is None) != result.passed
+                )
             ):
                 errors.append("report_conflict")
             phase = {
                 "node": item.nodeid,
                 "when": when,
                 "outcome": result.outcome,
-                "expected": hasattr(result, "wasxfail")
-                or item.get_closest_marker("xfail") is not None,
+                "expected": hasattr(result, "wasxfail") or strict_xpass,
+                "xpass": strict_xpass or (hasattr(result, "wasxfail") and result.passed),
             }
             if when == "call":
                 phase["origins"] = origins()
@@ -177,6 +213,17 @@ def main():
                     phase["assertion"] = [frame.lineno, str(exception.value)]
             report["phases"].append(phase)
 
+    # An inline branch or multiple statements on one line make a line event
+    # ambiguous. Count only assertions starting a line of their own.
+    source = (root / test_file).read_bytes()
+    lines = source.splitlines()
+    assertion_lines = {
+        stmt.lineno
+        for stmt in ast.walk(ast.parse(source))
+        if isinstance(stmt, ast.Assert)
+        and not lines[stmt.lineno - 1][: stmt.col_offset].strip()
+        and not lines[stmt.end_lineno - 1][stmt.end_col_offset :].strip().startswith(b";")
+    }
     logged = report["logged"]
     code = pytest.main(
         [
