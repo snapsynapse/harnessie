@@ -1,5 +1,9 @@
 # Current state and next work
 
+## Experimental 1.6 source checkout, 2026-12-12
+
+The [named pytest comparison](examples/compare-pytest/README.md) and [recorded Café replay](docs/try.html) are local development work. The [first-run checks](audits/compare-first-run-2026-12-12.md) cover synthetic projects. The [Harbor controls](audits/d01-consumers-2026-12-12.md) require complete evidence before scoring. A rejection with a blocked check or missing final proof still blocks CI and earns no reward. Browser acceptance remains open, as do trials with developers and receipt recipients. The release evidence below covers the published versions.
+
 ## Security repair release, 2026-11-19
 
 Sam's confirmed direction is active development with a verified security repair release before another pilot attempt. Security PR #46, adoption PR #47 and release-preparation PR #48 are merged. Harnessie 1.5.1 is published on GitHub and PyPI with verified original-build assets and a fresh public-index consumer. Installed 1.5.0 consumers must upgrade to receive the repairs. The [release execution record](audits/release-1.5.1.md) tracks the exact tag, packages and downstream acceptance.
@@ -58,7 +62,7 @@ The 1.5.0 feature evidence is four dated acceptance records: [ATIF export](audit
 - Harness identity on every result: `harnessie verify` reports and `harnessie report` print the installed version, inward-manifest digest and tool-surface digest beside the brain, and both the standalone verifier and the workflow runner emit a `harness_identity` event (`harness/identity.py`). These are reported identities, not authorship proof.
 - Tool-contract metrics: `trace_eval` adds `refusals_by_error`, `tool_contract_breaks`, `completed_tasks` and `tool_calls_per_completed_task`; the live scorecard's `tool_contract` row and the table in [docs/brains.md](docs/brains.md) publish the count per brain; `evals/tool-contract.yaml` proves the counting. Counts are per bundle and local-only so far.
 - `harnessie atif RUN_ID_OR_DIR [--out PATH] [--force]` exports a hash-chained event log as an ATIF-v1.7 trajectory with no model calls, refusing a broken chain, an unfinished loop, a step gap or an existing output without `--force`, and reporting absent fields rather than inventing them. `model_turn` events carry `input_tokens`, `output_tokens`, `tool_call_ids`, `model`, `provider` and `effort`; `tool_result` events carry `call_id`.
-- [Harbor verifier](examples/harbor-verifier/README.md) and [Harbor agent](examples/harbor-agent/README.md) examples: exit 0 maps to reward 1, exit 1 to reward 0, exit 2 to no reward file, so cannot-verify stays unscorable; the agent runs Harnessie's loop host side with the builtin worker policy unchanged and Harbor's timeout recorded as a `model_error` stop. Plumbing results on one backend, not brain evidence.
+- [Harbor verifier](examples/harbor-verifier/README.md) and [Harbor agent](examples/harbor-agent/README.md) examples shipped in 1.5.0. That verifier used exit-only scoring. The agent runs Harnessie's loop host side with the builtin worker policy unchanged and Harbor's timeout recorded as a `model_error` stop. Plumbing results on one backend, not brain evidence.
 - Maintenance: the 2026-10-05 dependency lock refresh (urllib3 2.8.0 resolving the three open Dependabot alerts, plus patch updates), the Dependabot `exclude-paths` note, CodeQL subactions aligned to 4.38.2, the default `local` tier pointed at the installed `qwen3.8:latest`, and Linux portability for two pilot tests.
 - Retained unchanged from earlier releases: the [open-record AIDR exporter](AIDR_EXPORT.md) with its [installed mock example](examples/aidr-export/README.md), and the [offline observer](OBSERVER.md) as the conservative shipped outcome of [AIDR-0009](decisions/AIDR-0009-bid-rounds-and-run-observer.md). Exit 0 from the observer means observation succeeded, not that the observed run passed.
 
@@ -100,7 +104,7 @@ The [controlled-review pilot](audits/controlled-review-pilot-2026-09-09.md) rema
 
 ## Adoption direction
 
-The lead adoption surface is `harnessie verify` as a fail-closed intake gate for agent-produced changes. Ringer composes through its process-exit contract, and the [Harbor verifier example](examples/harbor-verifier/README.md) composes the same contract with Harbor's reward interface while keeping cannot-verify unscorable. The [Harbor agent example](examples/harbor-agent/README.md) shows the governed loop running as an external agent with its policy unchanged and its ATIF trajectory reconcilable against an independent capture. The full harness supplies consent, ownership, containment, human arbitration and tamper-evident audit. Component authority and release ordering live in [ECOSYSTEM.md](ECOSYSTEM.md).
+The lead adoption surface is `harnessie verify` as a fail-closed intake gate for agent-produced changes. Ringer composes through its process-exit contract, and the [Harbor verifier example](examples/harbor-verifier/README.md) checks the process exit and current evidence before writing a reward. The [Harbor agent example](examples/harbor-agent/README.md) shows the governed loop running as an external agent with its policy unchanged and its ATIF trajectory reconcilable against an independent capture. The full harness supplies consent, ownership, containment, human arbitration and tamper-evident audit. Component authority and release ordering live in [ECOSYSTEM.md](ECOSYSTEM.md).
 
 ## External and optional checks
 

@@ -8,9 +8,11 @@ Run our own checks against the finished workspace and keep the report. Add a sep
 
 Start with a change we already have. Keep the coding tool and workflow we already use.
 
-[Try the interactive Café example](docs/try.html) to see how two passing tests can miss a bug. The replay uses recorded outcomes and requires no model or installation.
+[Try the interactive Café example](docs/try.html) to see which test caught the bug and which guarded existing behavior. The 1.6 experiment replays [recorded outcomes](examples/compare-pytest/receipt.md) without a model or installation.
 
 ## Did the fix change the result?
+
+For a local Python change, try the [experimental named pytest comparison](examples/compare-pytest/README.md) in this source checkout. It compares the working files against a Git baseline and checks what code the selected example actually imported. The separate command comparison below reports command outcomes only.
 
 In this source checkout (unreleased), run the same reviewed commands against two separate prepared directories. Use disposable copies with matching tests and dependencies. Each command runs inside its workspace and can change files there. The sandbox denies network access. No model runs.
 

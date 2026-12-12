@@ -152,12 +152,24 @@ def main(argv: list[str] | None = None) -> int:
     p_maiden.add_argument("run_id")
     p_maiden.add_argument("phase")
 
-    compare = sub.add_parser("compare", help="run the same checks in two workspaces without a model")
-    compare.add_argument("--before", type=Path, required=True)
-    compare.add_argument("--after", type=Path, required=True)
-    compare.add_argument("--check", action="append", required=True, help="reviewed command (repeatable)")
+    compare = sub.add_parser(
+        "compare", help="compare a named pytest case or prepared workspaces offline",
+        epilog="From the Git root, try harnessie compare --base HEAD -- pytest "
+               "tests/test_slug.py::test_accents. By default pytest runs with Harnessie's Python. "
+               "Put --python before the separator to select your project's trusted interpreter. "
+               "No packages are installed.")
+    compare.add_argument("--before", type=Path)
+    compare.add_argument("--after", type=Path)
+    compare.add_argument("--check", action="append", help="reviewed command (repeatable)")
     compare.add_argument("--label", action="append", help="public description per check, in order")
-    compare.add_argument("--report-dir", type=Path, required=True, help="new directory outside both workspaces")
+    compare.add_argument("--report-dir", type=Path, help="new directory outside both workspaces")
+    compare.add_argument("--base", help="Git baseline for a named pytest test")
+    compare.add_argument("--candidate", help="committed alternative to working files")
+    compare.add_argument("--guard", action="append", help="required pytest node ID")
+    compare.add_argument("--python", type=Path, help="trusted project Python with pytest")
+    compare.add_argument("--nonce", help="public caller challenge")
+    compare.add_argument("--json", action="store_true", help="emit one experimental terminal record")
+    compare.add_argument("selection", nargs=argparse.REMAINDER, help="-- pytest FILE::TEST")
 
     p_verify = sub.add_parser(
         "verify", help="standalone verification of a workspace against a "
@@ -205,6 +217,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.cmd == "compare":
+        if (args.base or args.candidate or args.guard or args.python or args.json or
+                args.nonce is not None or args.selection):
+            from .pytest_compare import compare
+            return compare(args)
+        if not (args.before and args.after and args.check and args.report_dir):
+            parser.error("prepared comparisons require --before, --after, --check and --report-dir")
         from .comparison import compare_workspaces
         try:
             code, summary = compare_workspaces(
