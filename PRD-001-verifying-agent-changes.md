@@ -1,275 +1,181 @@
 # PRD-001 | How do we know the AI fixed it?
 
-Harnessie 2.0 • Draft 3 for Sam Rogers, Snap Synapse LLC • 2026-12-11 • Approval pending
+Harnessie 1.6 experimental • Draft 5 • 2026-12-11 • Sam Rogers, Snap Synapse LLC
 
-## Direction and remaining decision
+**Approved by Sam Rogers on 2026-12-11.**
 
-A maintainer receiving a patch should be able to answer three questions. Did the intended test run? Could it catch the reported defect? What still needs a person's judgment?
+## Decision in one page
 
-Sam confirmed the staged migration on December 11. Start with verify and compare. Prioritize clear migration guidance over maintaining old behavior. Strongly recommend stating the expected failure up front, while keeping the first comparison accessible without it. The assisted approach below is a proposal for review. The interoperability profile stays inside Harnessie. This draft authorizes no inference, publication, downstream change or release.
+**For 1.6 only**, design the first five minutes for an individual developer checking an AI coding agent's local, often uncommitted change. The developer chooses a test and asks whether it would have caught the original problem. A maintainer, teammate or client can inspect the resulting receipt without installing Harnessie.
 
-| Decision for review | Proposed default |
-|---|---|
-| What earns a successful fix comparison? | Accept a reviewed expectation supplied up front or confirmed from the baseline before the proposed result is visible. Allow an immediate comparison without either. Report its limits explicitly. |
-| How far does 2.0 reach? | Change the verification family first. Inventory and document every CLI command before release. Keep unrelated commands on their documented contracts until separately migrated. |
-| How do existing integrations migrate? | Publish the mapping and tested version pairs. Pin older integrations to compatible 1.x releases. No compatibility switch in 2.0. |
-| What justifies an independent profile? | Actual external reuse, a second implementation outside our control, and a concrete maintenance problem that separation would solve. |
+This choice governs the 1.6 CLI defaults, tutorial, recruitment and pilot metrics. It leaves [Harnessie's broader product positioning](INTENT.md) intact, including the on-ramp for non-developers and governed multi-agent work. Revisit the first adopter when planning the next release. Evidence from this developer cohort cannot establish what other audiences need.
 
-## Problem and product promise
+**What ships.** An experimental local pytest comparison, a readable receipt, a portable JSON result, and a worked example. Keep the native 0/1/2 exit codes. No account, model, written acceptance criteria or migration to Harnessie's orchestrator is required.
 
-A developer receiving work from multiple coding agents can already run tests. The expensive part is deciding whether a green run answers the question someone asked. A reviewer who spots a missing test today should be able to reuse it on the next change. A recipient without the development environment should understand the remaining uncertainty.
+**What earns success.** A selected test fails at the same assertion twice on the original and passes twice on the proposed version. All required regression checks hold. The receipt states the observed behavior and what remains unknown. A person decides whether that behavior satisfies the requirement.
 
-**Run a reviewed check on both versions, challenge what it proves, and keep a receipt another person can question.** The user's existing editor, agent and CI remain in place. Start locally without a model or account. Full orchestration is optional.
+**What we learn first.** Distribution is the primary constraint Sam identified. Test whether developers we reach can obtain a useful result on a real change and choose to repeat it. Start with a no-install example and a supervised pilot. Measure setup separately from value.
 
-[proofcheck](https://github.com/bhaskargurram-ai/proofcheck) already compares PR tests and replays issue examples. [Ringer](https://github.com/NateBJones-Projects/ringer) runs baseline and worker checks. [DiffCI](https://github.com/DiffCI/core) records executed and skipped checks. The hypothesis to test is whether Harnessie helps reviewers catch misleading successes faster and carry that learning into later work. A trusted regression test in ordinary CI may already be sufficient.
+**What runs alongside it.** Jev, SubQ Snap and Savant experiments have their own near-term plan and budget. Their results cannot change a comparison verdict or block 1.6. Interoperability remains a core requirement even if no model or external profile is ever adopted.
 
 ## The first experience
 
-Recommend “What would we have seen if the agent had done nothing?” Let someone start with an existing test and two prepared workspaces, without a criteria file, model or new configuration. Explain how to use temporary copies. Show the commands, scope and data destination before execution. A visitor with no prepared workspaces can use the recorded replay immediately.
+A developer asks an agent to preserve accented letters in article URLs. The suite passes. Would those same tests have passed yesterday? The developer selects the example they care about and compares the working change with HEAD.
 
-In the [recorded Café exercise](examples/verify-first-trial/tutorial-run-2026-11-25.md), the original two passing tests missed an accented character. Invite the visitor to predict the outcome before revealing the third test.
-
-| Reviewed example | Original | Proposed | Conclusion |
+| Selected check | Original | Working change | Interpretation |
 |---|---|---|---|
-| Basic formatting | Pass | Pass | These examples still work. |
-| Keep the e in Café | `caf-au-lait` | `cafe-au-lait` | The named defect was reproduced and the example now passes. |
-| Other writing systems | No check supplied | No check supplied | The broader claim remains open. |
+| Keep the e in Café | Got `caf-au-lait` twice | Got `cafe-au-lait` twice | This test caught a change. |
+| Basic formatting | Passed twice | Passed twice | Existing examples still pass. |
 
-The last row is a human observation. A classifier may suggest a gap. Only an actual run supplies an executed result.
+> The accent test failed twice before the change and passed twice afterward. The formatting checks passed on both versions. Other words and languages were not assessed.
 
-## R0. Make execution and evidence interoperable
+This is the proposed 1.6 demonstration. The [recorded 1.5.1 tutorial](examples/verify-first-trial/tutorial-run-2026-11-25.md) uses unittest and a different sequence. Keep that evidence labeled. Provide a pytest example for the live demonstration and the [recorded replay](docs/try.html) for someone without a project.
 
-### R0.1 Breaking change and command scope
+A useful result can also be “This test already passed on the original. Try an input that reproduced the problem.” Track when that observation changes a developer's next action.
 
-**BREAKING in Harnessie 2.0. Exit 1 no longer means a confirmed rejection. Exit 2 no longer means cannot verify. Exit 3 means inconclusive.** These are proposed defaults for `verify` and `compare` in both human and machine modes. The local comparison prototype is unreleased. Existing 1.x installations retain their behavior.
+## R1. Start where the developer works
 
-Keep product major version, contract identity and result schema version separate. Reuse the experimental `posix-json-v1` pilot conventions. A product major release does not promote the pilot to a universal standard. Use a Harnessie-specific schema that embeds the common fields. Do not claim that another producer's strict schema accepts Harnessie records.
+1. The proposed invocation is `harnessie compare --base HEAD -- pytest tests/test_slug.py::test_accents`. One target test is enough. Optional guards protect existing behavior. Default to the working change. Support an explicit committed candidate and retain the prepared-directory path for controlled trials.
+2. Preview the resolved sources, selected tests, interpreter, temporary writes, data destination and exclusions. Compare the actual working files, including tracked edits and deletions. Explain that an unstaged edit supersedes staged content at the same path. Include an untracked test only when explicitly selected. Never silently add ignored files, credentials or unrelated untracked files.
+3. Create fresh disposable snapshots without checking out branches, modifying the index, stashing or installing dependencies. Verify the snapshot matches the reviewed inputs. Stop on source drift, unsafe aliases or unsupported inputs that affect the test. Name what the user can do next.
+4. If the test exists only in the candidate, offer the same reviewed test on both sides. Label its source. Identify changed fixtures, discovery settings and plugins. Never copy the proposed implementation to the baseline as part of the test. If the test cannot be separated, request an independent example.
+5. Start with pure-Python flat and `src/` layouts. Allow an explicit project interpreter. Verify pytest availability there. A pipx installation of Harnessie alone does not supply the project's test environment. For editable installs, try a scoped, offline snapshot import path first. Verify the actual loaded target modules on every attempt. Refuse an external or unknown origin with a private diagnostic and a remedy. Document unsupported layouts before claiming support.
+6. Keep network access denied and use the existing admitted sandbox. Isolate home, temporary files and caches per attempt without weakening protection of the real home directory. Do not inherit user pytest options. Headless runs never wait for prompts. Keep evidence outside disposable copies.
 
-| 2.0 exit | Operational status | Gate status | Meaning and action |
-|---|---|---|---|
-| 0 | complete | accepted | The requested gate earned its stated result. Check its scope. |
-| 0 | complete | not_requested | Help or explicitly diagnostic reporting only. Never use this as acceptance. |
-| 1 | failed | not_evaluated | Unclassified operational failure. Inspect retained diagnostics. |
-| 2 | complete | rejected | The requested policy was violated. Inspect the failing evidence. |
-| 3 | complete | inconclusive | The run completed but evidence was insufficient. Obtain the missing evidence. |
-| 64 | failed | not_evaluated | Invalid invocation or option combination |
-| 65 | failed | not_evaluated | Invalid input data or unsupported input schema |
-| 66 | failed | not_evaluated | Required input missing |
-| 69 | failed | not_evaluated | Required capability or dependency unavailable, including an unavailable sandbox |
-| 70 | failed | not_evaluated | Internal software error |
-| 73 | failed | not_evaluated | Cannot create required output |
-| 74 | failed | not_evaluated | Evidence read or write failure |
-| 75 | failed | not_evaluated | Confirmed temporary failure |
-| 76 | failed | not_evaluated | Invalid upstream protocol or inconsistent producer response |
-| 77 | failed | not_evaluated | Permission or authorization denied |
-| 78 | failed | not_evaluated | Invalid configuration |
+**Pilot question.** Can someone with an existing project environment get a useful answer in five minutes? Measure from the first instruction, including setup. This is a design target until observed.
 
-The 64–78 subset follows [BSD sysexits conventions](https://man7.org/linux/man-pages/man3/sysexits.h.3head.html). Use the narrowest supported reason. Preserve termination by signal separately. Reserve 126, 127 and shell signal statuses. Never classify from the integer alone across tools.
+## R2. Decide what the evidence supports
 
-### R0.2 Migration by meaning
+Run each side once. If the first pair suggests a qualifying transition, repeat both sides from fresh snapshots before awarding success. Repeat the guards with the target. Record actual attempt counts. Stop early on terminal containment or cleanup failure. Matching repeats reduce uncertainty and do not establish that a test is deterministic.
 
-| Source and observed meaning | Old exit | 2.0 exit |
+| Original | Proposed | Result for the selected predicate |
 |---|---|---|
-| 1.x verify, valid scoped pass | 0 | 0 for the same gate and sufficient evidence |
-| 1.x verify, refuted required claim or confirmed check failure | 1 | 2 |
-| 1.x verify, child setup error previously flattened to failure | 1 | Specific operational code if established, otherwise 1 |
-| 1.x verify, completed evaluation without sufficient evidence | 2 | 3 |
-| 1.x verify, missing criteria, unavailable sandbox or invalid invocation | 2 | 66, 69 or 64 respectively |
-| Local compare, failing command becomes passing | 0 | 0 only when R2 is met. Otherwise 3 or an evidenced operational failure. |
-| Local compare, confirmed final regression | 1 | 2 |
-| Local compare, both pass without reproducing a defect | 2 | 3 for the fix gate |
-| Local compare, invalid paths or blocked launch | 2 | Applicable operational code |
+| Same call-phase assertion failure twice | Same target passes twice | Transition demonstrated, subject to every required guard |
+| Pass | Pass | Guard preserved. For a target, no improvement demonstrated. |
+| Any valid baseline | A required assertion reliably fails, including the same failure as before | Rejected |
+| Setup, import or fixture failure | Pass | No demonstrated transition. Identify the setup problem. |
+| Repeats disagree on either side | Any | Inconclusive for the affected test. Keep every observation. |
+| Collected cleanly | Candidate breaks collection | Reject only a demonstrated candidate regression. Otherwise record the unresolved cause. |
+| Any | Missing, skipped, deselected, expected failure or incomplete execution | No qualifying pass. Report any independently proved policy violation. |
+| One or both sides time out | No usable behavioral result | Inconclusive for behavior. A separately declared and proven limit violation can reject that policy. |
 
-A historical number alone cannot recover a lost cause. Preserve its source version and raw value. Mark unknown meaning explicitly. In 2.0, `legacy_exit_code` is informational and nullable. Populate it only where a released 1.x behavior is established for the same inputs. Compare has no released 1.x equivalent. Consumers must ignore this field for routing.
+A generic command pair can show command outcomes only. Keep the existing `verify` checks-only scope. No guided click, model judgment or inference from a command name can upgrade an old receipt. Saved expectations and stronger requirement-level claims are later work.
 
-- AC0.1 Publish a command inventory covering defaults, help, parser errors, consumers and examples. Tag each as migrated, unchanged or new. Include run, resume, audit, eval, validate, manifest checks, ownership and exports. Snapshot unchanged commands against the last released 1.x behavior.
-- AC0.2 Document a tested 1.x pin and rollback path for older consumers. Show how to migrate a shell check and a CI job. Reject unknown contract selectors before side effects. Maintain historical fixtures without shipping a second runtime behavior.
-- AC0.3 Put the breaking-change notice and mapping in CLI help, README, migration guide, release notes, package documentation and the Action compatibility table. Include both a real rejection and a no-tests example. Label recorded 1.5.1 outputs by version.
-- AC0.4 Test the existing Action's advisory branch, which can convert legacy 2 to job success. Prevent an old adapter from interpreting a 2.0 rejection as advisory. Pin compatible pairs or refuse unsupported combinations before execution. In 2.0 advisory mode only a validated inconclusive record may soften a job, with the original exit and verdict visible. Never soften rejection, operational failure or missing evidence. A shell consumer that checks only zero must invoke a gate command.
+### How multiple results combine
 
-### R0.3 Terminal result and classifier extension
+Apply these rules in order. Keep the operational result and the evidence decision separate.
 
-Human-readable output remains the display default. `--json` or explicit `--contract posix-json-v1` selects one terminal JSON object on stdout. Send diagnostics to stderr. Require a valid terminal object on every handled path, including help and parser errors after selection. Consumers reject missing, duplicate, malformed, stale or contradictory records even when the process exits zero. A killed process may leave no record. Never synthesize completion.
+1. Discard observations whose evidence is compromised. A runner-level crash invalidates that process's apparent results. A separate completed process survives only if it did not share the compromised dependency or evidence channel. Preserve invalidated observations as diagnostics.
+2. A surviving confirmed rejection returns 1, even when an independent sibling is blocked or receipt delivery fails. Record both facts. A rejection with an operational error must never be softened to advisory success.
+3. Otherwise return 2 for any required operational failure, missing receipt, untrusted observation, instability or insufficient evidence. Use `not_evaluated` when no admissible evaluation occurred and `inconclusive` when some evidence exists.
+4. Return 0 only for a complete, persisted comparison where every selected target demonstrates its transition and every required guard passes. Passing guards cannot compensate for an unproved target. A guard already failing on the original cannot demonstrate preservation. Distinguish an existing failure from a new regression.
 
-Proposed machine-readable example for an explicitly requested pytest gate under 2.0, with no collected tests. The legacy value models a launched nonzero child under 1.x.
-```json
-{
-  "schema_version": 1,
-  "contract": {"name": "posix-json-v1", "version": 1, "experimental": true},
-  "producer": {"name": "harnessie", "version": "2.0.0", "command": "verify"},
-  "terminal": true,
-  "operational": {"status": "complete", "error": null},
-  "gate": {"mode": "pytest", "status": "inconclusive"},
-  "exit_code": 3,
-  "legacy_exit_code": 1,
-  "evidence": [
-    {
-      "check_id": "check-1",
-      "tool": "pytest",
-      "tool_version": "9.1.1",
-      "native_exit_code": 5,
-      "signal": null,
-      "reason_code": "tests.no_tests_collected",
-      "classification_source": "deterministic",
-      "tests_executed": 0
-    }
-  ],
-  "remediation": {"action": "inspect_test_discovery", "retryable": false, "safe_to_repeat": false}
-}
-```
-- AC0.5 Ship versioned JSON Schema, valid and invalid examples, and cross-field validation. The actual process exit, terminal exit, operational status, gate and error must agree. A consumer checks the expected command, requested mode, input identity and fresh invocation as well as the schema. A successful help response cannot satisfy a gate.
-- AC0.6 Preserve each native exit or null, signal or null, runner and adapter versions, launch state, check ID, phase, duration, outcome, truncation and private evidence references. Use null for unknown counts. Preserve original observations when later interpretations change. Do not infer a pytest invocation from arbitrary shell text.
-- AC0.7 Operational errors carry a stable id, exit code, message, retryability and repeat safety. Include the applicable rule, responsible actor and next action in remediation. A temporary error does not authorize another attempt. Unknown side effects block automatic repetition.
-- AC0.8 Keep deterministic observations, model suggestions, human confirmations and unknowns distinguishable. Use separate append-only interpretation records with source, evidence references, scope and timestamp. Never overwrite native evidence or let a model assign a process exit.
+### Assurance boundary
 
-### R0.4 Pytest adapter
+The adapter checks test identity, configuration, import origin, collection, phase, runner exit and a fresh structured report. It targets ordinary mistakes and misleading automation. Candidate-controlled Python can influence its own process. Neither a sandbox nor an internally consistent report authenticates arbitrary hostile code. A hard-coded Café answer may satisfy this example. Always label generalization as unassessed. For stronger assurance, the recipient controls the test environment and independently chosen checks.
 
-Map the [documented pytest exit codes](https://docs.pytest.org/en/stable/reference/exit-codes.html) for a trusted direct invocation. The table describes a required final check. Baseline interpretation follows R2. Record the actual version and validate fresh structured test results when the gate requires test identity.
+## R3. Make the evidence portable
 
-| pytest | Meaning | Harnessie 2.0 default | Qualification |
-|---|---|---|---|
-| 0 | Runner succeeded | 0 | Require expected tests to have run and passed. Missing, skipped, deselected or only expected failures cannot satisfy required execution. Use 3 when evidence is insufficient. |
-| 1 | Failures reported | 2 | Require evidence of a relevant test failure. Distinguish setup, teardown and fixture errors. Use an operational category for an established infrastructure cause and 3 for unresolved attribution after valid evaluation. |
-| 2 | Interrupted execution | 1 | Preserve interruption or collection evidence. Do not infer user intent or retry. Use a narrower operational reason only with evidence. |
-| 3 | Internal or plugin error | 70 | Preserve the runner failure, even if earlier tests passed. |
-| 4 | Usage or configuration problem | 64 | Prefer 66, 69 or 78 for independently established missing input, dependency or configuration faults. |
-| 5 | No tests collected | 3 | No behavior established. An explicitly requested nonempty discovery rule can separately reject with 2. |
-| 6 | Warning limit exceeded | 2 | A warning policy failed. Do not report a failed assertion. [Added in pytest 9.1](https://docs.pytest.org/en/stable/how-to/capture-warnings.html). |
-| Other | Unknown or customized status | 1 | Preserve the value and request an adapter. A contradictory promised report is a protocol error, 76. |
+Keep native `verify` semantics. For `compare`, 0 means the stated transition was demonstrated, 1 means confirmed rejection and 2 means unable to establish the requested result. Preserve the original runner status separately. No exit code authorizes human acceptance, merge or deployment.
 
-An explicitly selected generic exit-only check can establish only its documented process predicate. Keep it out of behavioral reproduction claims. For pytest, test both the installed 9.1.1 enum and a supported pre-9.1 version. A custom plugin redefining 5 as 0 cannot manufacture evidence that a required test ran.
+### Two views of one result
 
-## R1. Explain what passed
+The **portable result** is a small versioned JSON object readable without Harnessie. Generate the readable receipt from the same observations. In opt-in JSON mode emit one terminal object on stdout for every handled path where output is available. Send diagnostics to stderr. A consumer rejects missing, duplicate, incompatible, stale or contradictory output.
 
-- AC1.1 The [standalone verifier](harness/verify_standalone.py) names the gate and its limits in the terminal and receipt. Checks-only success never implies that written claims were assessed. Show what would resolve an inconclusive outcome. No supplied checks in checks-only mode yields 3.
-- AC1.2 Reach the [Café replay](docs/try.html) and [tutorial](docs/tutorial.md) from the homepage. Require keyboard operation, visible focus, narrow layout, a text alternative and no inference or account. Distinguish recorded results from live execution.
-- AC1.3 Before a proposed check, explain which evidence is needed, which workspace it can change, where data would travel and what blocks it. Detect missing inputs, invalid policy and unavailable containment before spending model tokens.
-
-## R2. Challenge the check
-
-Use separate disposable workspaces, a fresh external report directory, the existing sandbox and network restrictions. Start with a reviewer-controlled pytest test. The same command can run different tests.
-
-| Path | What the user supplies | What the result can establish |
-|---|---|---|
-| Start now | Existing command and workspaces | Show both outcomes. If a failure becomes a pass without a matched expectation, return 3 and explain how to strengthen the evidence. |
-| Confirm the baseline | In an explicitly guided run, select a captured assertion and confirm that it is the intended bug before the proposed version runs | A matched result may satisfy the fix gate. No prose entry required. |
-| Repeat in CI | A previously reviewed expected failure and test identity | Evaluate without prompts. Refuse missing or changed evidence. |
-
-Example baseline prompt for the Café test
-
-> The original returned `caf-au-lait`. The test expected `cafe-au-lait`. Is the missing e the bug you wanted to check?
->
-> Confirm this example · Compare without confirming · Stop
-
-The default selection never confirms. The receipt distinguishes an expectation specified in advance from one selected after observing the baseline. A guided selection can introduce bias. The pilot must test whether this shortcut changes acceptance errors.
-
-- AC2.1 For a fix claim, bind the named test, reviewed definition, input, expected wrong observation and desired result before running the proposed version. A trusted adapter may extract a candidate from structured assertion evidence. Require explicit selection without a preselected answer. A reviewer can instead supply a predeclared expectation. Allow an expected missing API only when predeclared and matched. Never offer setup errors, empty discovery or arbitrary log text as confirming evidence.
-- AC2.2 A complete fix gate accepts only when the expected defect appears before, the same test passes after, and all required final checks pass. A confirmed final regression rejects. Passing twice leaves the fix inconclusive. Missing evidence, unreviewed test drift or a different failure before leaves it inconclusive unless an operational error prevents evaluation.
-- AC2.3 Define precedence in code. If the evidence channel, sandbox integrity or required receipt write fails, fail operationally and preserve partial observations privately. Otherwise a qualified final rejection outranks an inconclusive sibling. An independent required runner failure without a qualified rejection returns its operational code. Remaining missing evidence yields 3. For multiple operational errors choose the first in declared check order within the highest-priority category. Preserve every observed reason.
-- AC2.4 Keep launched timeouts and resource violations blocking. Reject a demonstrated violation of a declared execution limit. A failed launcher or broken containment is operational. A timeout can never serve as the expected baseline assertion. Stop on terminal cleanup failures.
-- AC2.5 A plain `compare` requests the fix gate. No comparison returns 0 just because both commands completed. An unconfirmed improvement reports “The command now passes. We could not establish what it fixed.” Show any final rejection or operational failure under AC2.3. Keep general no-gate reporting separate. Never modify source branches or silently create worktrees.
-- AC2.6 Only explicitly guided interactive sessions may prompt. Headless runs never wait for input. Skipping confirmation preserves observations. A stop request cancels before the proposed run and cannot succeed. After viewing the proposed result, a user may save an expectation for a fresh run. Never upgrade the old receipt retroactively. Any change to the reviewed test, inputs or policy invalidates the saved binding.
-- AC2.7 State the trust boundary. A patch can influence test discovery, plugins and reports. Record who controls the runner, test definitions and result channel. Require independently controlled evidence for a fix claim. When the adapter cannot distinguish a genuine run from a workspace-supplied report, limit the result to an observation and explain the missing assurance. Do not claim that a sandbox alone authenticates a test.
-
-## R3. Give recipients a receipt they can challenge
-
-- AC3.1 Derive Markdown and JSON from the same result. Show what ran, what changed, what remains open, and the next responsible actor. Map stable check IDs to private evidence. Label any withheld details. Keep author-provided labels visible as such.
-- AC3.2 Record revision, dirty state, check and artifact digests, scope, runner and policy identity where observable. A digest checks consistency. It cannot establish authorship, execution or human approval. A changed test requires renewed review.
-- AC3.3 Exclude commands, logs, machine paths and secrets from public summaries by default. Preview public labels. Export a separate replay package only by explicit choice. A second reviewer should reproduce the fixture from approved inputs without the original conversation.
-- AC3.4 Preserve objections, proposed remedies and human decisions separately. Use an open AIDR for contested decisions where appropriate. A model cannot author arbitration. No exit code grants merge, deployment or publication authority.
-
-## R4. Deterministic release checks and human evaluation
-
-Run the following without a hosted model. Each blocking condition needs a failing fixture and a corrected counterpart. Assert actual subprocess status, stdout, stderr, validated terminal record, private evidence and public receipt together. Keep golden 1.x fixtures independent of the 2.0 implementation.
-
-| ID | Scenario | Required observation |
-|---|---|---|
-| D01 | Frozen 1.x outputs, 2.0, old and new Action, strict and advisory jobs | No rejected or failed case turns green through remapping. Unsupported pairs stop. A pinned 1.x example still works. |
-| D02 | All pytest exits, unknown exits, signal, missing executable, wrapper, plugin override, warnings plus failing tests | Preserve raw status and cause. A pytest 1 with warning overflow still reports the test failure. |
-| D03 | Empty, duplicate, stale, truncated or malformed terminal records, JSON mixed with progress, wrong schema or mismatched exit | Consumer refuses acceptance. Producer death cannot be rescued by a previous artifact. |
-| D04 | Café defect, unrelated missing dependency, changed assertion, all skipped, xfail, strict and non-strict xpass, deselection and zero collection | Only the expected before failure and actual required after pass qualify. Unexpected passes require explicit policy. |
-| D05 | Add an unrelated passing check, shuffle result arrival, repeat on equivalent copies, vary locale and path | Same verdict and normalized evidence after excluding documented run-specific fields. Adding a pass cannot erase a failure. |
-| D06 | Deliberately weaken the test, substitute an empty artifact, remove the required assertion, simulate a passing wrapper around a failed child | No false acceptance. A check incapable of detecting the relevant defect is identified as insufficient. |
-| D07 | Run an isolated empty-input workflow twice with outward effects disabled | Record produced output separately from reported success. Silent success fails the signal test. Explicit correct no-work results are valid. Preserve inconsistent results for investigation. |
-| D08 | Known final failure plus blocked sibling, runner failure plus inconclusive sibling, interrupted cleanup and failed receipt write | R2 precedence holds. Preserve minority and partial evidence. Never present an incomplete receipt as final. |
-| D09 | Overlapping workspaces, aliases, reused report directories, changed evidence after admission, stale files, denied sandbox | Refuse unsafe execution or publication. Preserve the original evidence and existing files. |
-| D10 | Synthetic sensitive values in output, command, exception, labels and classifier inputs | No unintended public or provider disclosure. Public labels require review. No provider request on a reserved or disallowed task. |
-| D11 | Temporary failure after an unknown side effect, repeated invocation and exhausted budget | No automatic repeat without both safety and permission. Preserve unknown cost and incomplete action state. |
-| D12 | Confident incorrect suggestion, empty model response, duplicate family, missing provider, conflicting reviewers and a provider-free run | Deterministic verdict remains invariant. Preserve dissent and provider health. No automatic approval or unauthorized fallback. |
-| D13 | Validate the same fixtures with a second language and a consumer that has no Harnessie installation | Identical interpretation of common fields. Unknown major versions fail closed. Tool-specific details remain available. |
-| D14 | Reuse one resolved objection against a later, independently prepared regression | Saved check catches recurrence, retains provenance and does not silently suppress a new failure. |
-| D15 | Compare without criteria, skip or cancel, run headless, attempt late confirmation, or swap the test between runs | No unintended approval, blocking prompt in CI or retroactive upgrade. A correctly confirmed example and its predeclared counterpart produce the same scoped verdict with different provenance. |
-| D16 | Candidate supplies its own passing report, shadows the intended test, or loads a plugin that suppresses required execution | Fail closed when independent evidence is absent. A genuine controlled run passes the positive control. |
-
-**Release bar.** D01–D10 and D15–D16 cover the 2.0 core. Apply D11 to every retry path before enabling it, D12 before any classifier pilot, D13 before independent extraction and D14 before shipping reusable checks. Require zero false acceptances in the fixed negative cases, zero dropped required observations, zero unsafe retries or unintended exports. Record a supported platform and adapter matrix before testing. A skip cannot qualify a required combination. Run the repository suite, offline evals, both manifests, docs and fresh-package CLI checks. Keep native sandbox evidence separate by backend. Publish the case list and known gaps with any result claims.
-
-**Human pilot.** Recruit five developers with real changes. Counterbalance plain CI and Harnessie on comparable tasks. Include proofcheck where applicable. Record setup time, wrong accepts, unnecessary blocks, minutes to identify the missing fact and decisions changed. Ask a recipient to interpret a receipt independently. Follow up on a different change within 14 days.
-
-| Proposed target | If missed |
+| Required group | Consumer needs |
 |---|---|
-| 3 of 5 complete a comparison within 15 minutes unaided, including setup | Record time spent preparing workspaces separately. Fix the largest obstacle before requiring additional input. |
-| Each participant tries guided and predeclared expectations on matched examples in alternating order. At least 4 of 5 can identify the intended failure unaided and nobody confirms a setup error. | Treat the shortcut as diagnostic only until corrected. Investigate confirmation bias before broadening its authority. |
-| 4 of 5 correctly explain passing twice and nobody accepts blocked evidence | Revise the wording and repeat the ambiguous cases. |
-| 2 of 5 voluntarily reuse the tool within 14 days | Investigate whether the benefit survives the first demonstration. |
+| Identity | Schema and producer versions, command, invocation ID, finish time and caller nonce when supplied |
+| Request | Baseline, candidate, reviewed test and policy digests, dirty state and test source |
+| Decision | Actual process exit, operational status and stable error IDs, gate predicate, status and scope, generalization flag |
+| Checks | Opaque ID, target or guard role, per-side attempts, phase, outcome, native exit or signal, reason, import origin within snapshot as true, false or unknown |
+| Delivery | Whether the required receipt persisted and a stable next-action code when attention is needed |
 
-Use opt-in observation and redacted examples. No default telemetry. Report raw results, including cases where CI alone was sufficient. This pilot informs design and cannot establish population performance.
+The **private evidence** retains raw paths, detailed errors, runner and adapter versions, loaded-module identities, command details, input manifest, proof references and original logs. Exclude these from shared output by default. Review public labels. Explain limitations in human prose. Never require consumers to parse that prose.
 
-## R5. Evaluate the arrangement before adding inference
+Publish a schema and valid and invalid examples alongside the experiment. Validate process exit against the record, expected predicate, required IDs, caller challenge and input identities. Without a caller challenge, freshness against replay is unestablished. A digest checks consistency only.
 
-Freeze 30 offline cases across genuine repairs, irrelevant passing checks, regressions, setup failures and missing evidence. Six per group, with two per group held out. Include ambiguous failures and empty runs. Have a human label the acceptable evidence and reason before evaluation. Keep the tutorial in development. The deterministic release matrix remains mandatory regardless of model scores.
+Write required receipt files in a fresh staging directory and publish the complete set as one unit. On failure, expose no partial final set. Report `receipt_persisted=false` through the terminal channel if available. A lost pass returns 2. A surviving rejection returns 1. Never reuse a previous result.
 
-| Arrangement | Task | Comparison |
+**Consumer policy.** A strict CI consumer blocks both 1 and 2. Keep the legacy Action's advisory behavior outside required acceptance evidence. For Harbor, a clean rejection scores zero. An operationally incomplete trial remains unscored even when CI blocks on a surviving rejection. This distinction requires structured evidence. A legacy exit-only consumer cannot distinguish the mixed case. Clear prior reward state before each attempt and test reused directories.
+
+### Pytest interpretation
+
+Use [pytest's exit reference](https://docs.pytest.org/en/stable/reference/exit-codes.html) to cross-check structured results. Classify each attempt by the phase and evidence. The table applies before R2 combines attempts.
+
+| Native exit | Treatment |
+|---|---|
+| 0 | Verify the required IDs actually ran and passed. |
+| 1 | Distinguish call assertion failures from setup, teardown and fixture errors. |
+| 2 | Inspect interruption and collection evidence. Do not infer user cancellation. |
+| 3 | Runner or plugin error. Invalidate the affected process. |
+| 4 | Identify invocation, configuration or dependency problems where supported. |
+| 5 | No tests collected. No behavior established. |
+| 6 | Warning limit exceeded on supporting versions. Check whether the policy changed. |
+| Other or signal | Preserve the native observation. Withhold acceptance. |
+
+Use the local pytest 9.1.1 environment for the first controlled probe. Test the supported 8.x floor and 9.2 series before claiming that range. Publish the combinations actually exercised.
+
+## R4. Measure distribution before expanding scope
+
+Use one primary channel for the first cohort. Through approved, opt-in developer contacts, reach people who recently used a coding agent on a Python bug fix. Offer the no-install Café comparison first, then invite a run on their own change. Ask what they would have done with ordinary CI and whether this result changed that action. Record the alternative they actually use, including an existing tool such as proofcheck. No default telemetry.
+
+| Measure | Proposed signal | Response |
 |---|---|---|
-| Deterministic adapters alone | Resolve documented outcomes and abstain on unknown causes | Baseline for every case |
-| Rules plus Jev or SubQ Snap, evaluated separately | Suggest a reason from a closed list, associate a check with a claim, or abstain | Deterministic rules, explicit mappings and test-name matching |
-| Optional Savant inspection | Locate relevant evidence in larger approved inputs with precise references | Existing authorized verifier evidence on the same inputs |
-| Independent challenge | Identify the strongest counterexample before seeing others' conclusions | Single reviewer, then human disposition and a second change |
+| Reach | 25 qualified offers, at least 5 acknowledged within 10 days | If lower, change the channel or message. Record unknown exposure separately. |
+| Interest | Requests to try the tool divided by acknowledgments | If fewer than 2 of 10 want a trial, revisit the example and value proposition. |
+| Activation | At least 5 real comparisons completed unaided within 15 minutes. Record the five-minute rate separately. | If fewer than half of at least 8 interested developers complete, address setup first. |
+| Immediate value | At least 3 of the first 5 completers identify something useful beyond their usual checks | Record the specific discovery, review time and any incorrect acceptance. |
+| Repeat use | At least 2 of the first 5 use it voluntarily on another change within 14 days of activation | If nobody repeats, investigate the substitute and pause expansion pending Sam's review. |
 
-- AC5.1 No inference for a documented deterministic answer. Allow an advisory classifier to return a reason, evidence references, confidence if available and an abstention. Code validates identifiers and source scope. Missing or contradictory evidence stays unresolved. No model may omit required checks, override failure, select its own authority or change the gate.
-- AC5.2 Reserve human work first. Enforce containment before capability and cost. Use dated representative local trials where permitted, then decomposition, approved private or justified external routes. Stop or reduce scope when no permitted route qualifies. Standalone verification must demonstrate its own boundary before any external trial.
-- AC5.3 Track model family, endpoint, versions, input scope, usage, spend, retries, latency, reviewer minutes, missed evidence, unsupported suggestions and abstentions. Preserve minority findings. A second endpoint for the same family does not earn an independent vote. No fixed quorum applies across all tasks.
-- AC5.4 Before live work, present exact payload class, endpoint, case count, estimated cost, cap and stop conditions for approval. Start with public fixtures in shadow mode. Stop on unauthorized egress, unknown spend or a confidence-backed false acceptance. Advance only on fewer missed relevant checks or lower reviewer time without increased unsupported recommendations on held-out cases. Ten held-out examples can justify further trials only.
+Hold an initial checkpoint on day 21 from the first approved offer. Give every participant their own full 14-day follow-up window. Mark incomplete windows as pending. Record whether a second relevant change arose. At 90 days review sustained use and channel performance. These are small-sample decisions, not statistical validation. Dates trigger no automatic work or retirement.
 
-## R6. Distribution and independent profile roadmap
+Ask a recipient to interpret a shared receipt separately. Track invitations generated by receipts as a second distribution hypothesis. The recipient is not counted as a developer activation. Developer interest in model experiments is a separate cohort.
 
-**Give maintainers a useful diagnostic on their first run.** Start with “Could your CI approve a fix when no test ran?” Let a maintainer replay known-bad outcomes locally, see which are treated as success, and take away a corrected workflow example. No account, provider, standards declaration or replacement of their existing runner should be required.
+## R5. Parallel research and interoperability
 
-1. Package the fixture set, expected outcomes, schema and a small offline consumer check under Harnessie. Let a team bring a redacted result from its own tool. Show the exact mismatch and a suggested correction. Include a deliberately broken example so a green report can itself be challenged.
-2. Deliver pytest first. Validate a T3 Code project action and a Ringer consumer example that retain receipts outside disposable worktrees. Verify retry handling for nonzero results. Keep Ringer adoption pull-based. Publish no compatibility claims until exercised.
-3. Test a portable assistant skill with two assistants. Return the original status and evidence. Let a human save a resolved objection as a reusable check. Prioritize the shortest path to a second use.
-4. Invite external maintainers to contribute one real failure fixture before asking them to implement a profile. Measure first useful diagnosis, time to correction, repeat CI execution, independent implementation effort and changes required to support another language. Count external use separately from first-party demonstrations, downloads and stars.
+The companion experiment brief owns Jev, SubQ Snap and Savant preparation, bounded execution and scoring. Begin with inexpensive local controls and separate smoke inputs. Retain developer-facing examples even when deterministic rules win. No classifier may change an acceptance result. Research progress is independent of release readiness.
 
-### R6.1 Keep extraction possible
+Keep the portable schema, reason definitions and fixtures usable without runtime imports or a mandatory provider. Compare them with existing POSIX/JSON pilots without claiming universal compatibility. Consider an independent profile only after two unrelated teams return on different changes, an unaffiliated consumer or implementation works independently, and a concrete compatibility problem warrants separate stewardship. Require a successful extraction test, an owner and Sam's decision.
 
-Plan a self-contained directory within Harnessie holding the common schema, version rules, reason registry, migration tables, language-neutral fixtures, expected results, consumer instructions and license notices. Separate Harnessie, pytest and other producer-specific schemas and adapters. Use relative paths and stable identifiers. Prove the common package works from an isolated copy with no Harnessie imports, credentials or service. Test with Python and a second language. Maintain a change log and reject incompatible schema changes without a version decision.
+## R6. What must pass
 
-Use the existing A11y Audit, GuideCheck and portfolio-project pilots as compatibility fixtures with their own schemas. Preserve their opt-in behavior. Learn from [Bowtie](https://docs.bowtie.report/en/stable/) and the [JSON Schema Test Suite](https://github.com/json-schema-org/JSON-Schema-Test-Suite) by making implementation comparison and executable examples useful independently of the specification.
+Before a supervised real-project pilot, exercise the following with synthetic fixtures. Use one declared supported environment. Require a failing control and a corrected case. Check the actual process exit, machine result and visible receipt together.
 
-### R6.2 Decision to spin off
-
-Keep the profile in Harnessie until all proposed conditions are met.
-
-- Two unrelated external teams have used the fixtures on real work and returned on another change within 30 days.
-- At least one external maintainer has implemented a producer or consumer without Harnessie runtime dependencies and supplied reproducible evidence.
-- A documented cross-project compatibility or governance problem would be easier to solve with independent versioning or stewardship.
-- The extraction test passes, a maintainer accepts responsibility, and Sam approves the scope, ownership and release plan.
-
-If people reuse only the diagnostic, continue shipping it as a Harnessie feature. If adoption stalls, interview users about the first unresolved task before adding more specification. No automatic spin-off, new repository, domain or conformance badge follows from a date or download count.
-
-## Delivery and evidence
-
-| Milestone | Current evidence | Next decision |
+| ID | Control | Required observation |
 |---|---|---|
-| M0. Contract | Three external-to-Harnessie portfolio pilots and existing native behavior | Approve the migration, freeze legacy fixtures and document the compatibility matrix. |
-| M1. Local verification | [Command comparison](harness/comparison.py), [tests](tests/test_comparison.py), replay and unsigned summaries exist. The previous candidate recorded 2,328 passes, 4 skips and 28 expected failures. | Meet R0–R3 and the applicable deterministic matrix. Previous results do not qualify 2.0. |
-| M2. Adoption experiment | Recorded tutorial and local Café run | Test real reviewer decisions, diagnostic reuse and one integration at a time. |
-| M3. Optional intelligence | Proposed evaluation design | Establish the offline baseline and decide whether a bounded trial is justified. |
-| M4. Independent profile | Roadmap only | Review R6.2 evidence when available. |
+| D04 | Café transition, both pass, both fail, setup error then pass | Correct scope and next action in all four cases |
+| D05 | Flaky original, flaky candidate, reversed order, shared caches | Repeat both sides on improvement. Disclose inconsistent evidence. |
+| D07 | Editable install resolves both attempts to the live checkout | Prove distinct loaded sources on supported layouts or refuse the claim. |
+| D08 | Independent blocked sibling, same-runner crash, interrupted receipt publication | Preserve independent rejection, invalidate contaminated evidence, prevent stale success. |
+| D09 | Dirty checkout, untracked test, overlapping paths, unexpected links | Capture only the reviewed inputs or stop. Preserve the source checkout. |
+| D10 | Sensitive values in labels, errors and logs | Keep raw evidence private. No unapproved transfer. |
+| D15 | Hard-coded answer passes the selected test but fails another input | Receipt explicitly limits the observation to the selected example. |
 
-The first release excludes mandatory inference, a hosted dashboard, automatic merge, automatic Git preparation and external agent enforcement. Keep [INTENT](INTENT.md), [the standalone verifier decision](decisions/AIDR-0006-standalone-verifier-surface-for-agent-produced-prs.md) and [governance](GOVERNANCE.md) authoritative. Record the approved 2.0 change to the existing decision contract before release. Preserve the existing controlled-review pilot sequence. Core, Action and Homebrew have separate delivery evidence.
+Before experimental release, add these checks on the declared support matrix.
 
-## Open for independent review
+| ID | Control | Required observation |
+|---|---|---|
+| D01 | Pinned Action, strict and advisory exits, Harbor success followed by an unscored run, mixed failure | Rejection never goes green. Incomplete trials have no current or stale reward. |
+| D02 | Pytest 0 through 6, signals, malformed launch, unknown and customized exits | Preserve native cause and prevent unsupported verdicts. |
+| D03 | Wrong nonce, stale digest, extra stdout, conflicting exit, help response | An independent consumer refuses each invalid record. |
+| D06 | Changed assertion, deleted test, empty collection, skip, deselection or expected failure | Missing required execution never satisfies a transition. |
+| D11 | Timeout, resource limit, cancellation or cleanup failure | No false pass, unapproved retry or escalation. |
+| D13 | Consumer in a second language with no Harnessie installation | Interpret target versus guard, persistence, input identity and import checks consistently. |
+| D16 | Discovery override, unexpected plugin, conflicting runner and report | Surface detectable interference and disclose residual limits. |
 
-The central decision is whether guided confirmation earns the same narrow fix verdict as a predeclared expectation. Keep both provenance labels. If the implementation cannot control the evidence channel or the pilot exposes false confirmation, retain the easy comparison and require predeclared expectations for acceptance.
+D12 belongs to the model experiment before live calls. D14 tests recurrence before any future saved-expectation feature. Neither gates the core 1.6 release.
 
-Reviewers should identify the smallest credible 2.0 scope, challenge the result precedence with concrete counterexamples and flag any claim the proposed evidence cannot support. Record disagreements in plain language for Sam to resolve. Overall approval remains pending.
+Require zero false acceptances in the fixed negative set, no dropped required observations and no unintended exports. A skipped required combination cannot qualify. Run the repository suite, offline evals, manifests, docs checks and fresh installation. Record core, Action and Homebrew delivery separately. Report pilot findings and unresolved limits to Sam before any publication decision.
+
+## Delivery and owner approval
+
+| Stage | Scope |
+|---|---|
+| Now | Supervised comparison controls, distribution discovery and independent model experiments in parallel |
+| Experimental 1.6 | Selected pytest transition, supported snapshots, receipts, portable JSON and worked example |
+| Possible 1.7 | Saved expectations, guided setup, additional adapters or assistant integrations based on observed friction |
+| Future 2.0 decision | Reconsider breaking changes when a demonstrated need exceeds the current contract |
+
+The [existing prototype](harness/comparison.py) compares command outcomes in prepared directories. Its [tests](tests/test_comparison.py) do not establish these release criteria. Preserve [the existing verifier decision](decisions/AIDR-0006-standalone-verifier-surface-for-agent-produced-prs.md), [human authority](GOVERNANCE.md) and the separate controlled-review program. No automatic merge, hosted dashboard or new provider dependency is included.
+
+Sam approved Draft 5 on 2026-12-11, covering the 1.6 implementation scope, evidence rules and pilot design. Pilot outreach, live provider spending, publication and downstream changes remain separate decisions. The individual developer focus applies only to 1.6.
