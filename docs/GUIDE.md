@@ -396,7 +396,20 @@ Adding a workflow. Write a new YAML file under `workflows/` following the schema
 
 ## Harbor and OpenEnv interoperability
 
-Harnessie 1.5.0 names the harness on every result: `harnessie verify` reports, `harnessie report` and a `harness_identity` event carry the installed version, the inward-manifest digest and a digest of the registered tool surface beside the brain's identity. `harness/trace_eval.py` counts tool-contract breaks (registry refusals with `action_unsupported`, `malformed_arguments` or `bad_arguments`) and tool calls per completed task; the live scorecard's `tool_contract` row publishes the count per brain in [docs/brains.md](brains.md), with the first measured local brains recorded in [audits/live-scorecard-2026-10-05/](../audits/live-scorecard-2026-10-05/README.md). `harnessie atif RUN_ID_OR_DIR [--out PATH] [--force]` exports a run's or verify report's hash-chained event log as an ATIF-v1.7 `trajectory.json`, Harbor's trajectory format, with no model calls; it refuses a broken chain, an unfinished loop or a step gap and reports fields the log does not hold as absent rather than inventing them ([acceptance](../audits/atif-export-acceptance-2026-10-05.md)). The [Harbor verifier example](../examples/harbor-verifier/README.md) maps exit 0 to reward 1, exit 1 to reward 0 and exit 2 to no reward file, so cannot-verify stays unscorable rather than scored wrong ([acceptance](../audits/harbor-verifier-acceptance-2026-10-05.md)); the [Harbor agent example](../examples/harbor-agent/README.md) runs Harnessie's loop host side with the builtin worker policy unchanged and tool effects landing in the Harbor environment ([acceptance](../audits/harbor-agent-acceptance-2026-10-05.md)). These are contract and plumbing results on one backend and one local model, not evidence about any brain; token-level ATIF agreement needs a token-returning engine such as vLLM or SGLang.
+Harnessie 1.5.0 names the harness on every result: `harnessie verify` reports, `harnessie report` and a `harness_identity` event carry the installed version, the inward-manifest digest and a digest of the registered tool surface beside the brain's identity. `harness/trace_eval.py` counts tool-contract breaks (registry refusals with `action_unsupported`, `malformed_arguments` or `bad_arguments`) and tool calls per completed task; the live scorecard's `tool_contract` row publishes the count per brain in [docs/brains.md](brains.md), with the first measured local brains recorded in [audits/live-scorecard-2026-10-05/](../audits/live-scorecard-2026-10-05/README.md). `harnessie atif RUN_ID_OR_DIR [--out PATH] [--force]` exports a run's or verify report's hash-chained event log as an ATIF-v1.7 `trajectory.json`, Harbor's trajectory format, with no model calls; it refuses a broken chain, an unfinished loop or a step gap and reports fields the log does not hold as absent rather than inventing them ([acceptance](../audits/atif-export-acceptance-2026-10-05.md)).
+
+The [Harbor verifier example](../examples/harbor-verifier/README.md) runs deterministic checks. The [original Docker trials](../audits/harbor-verifier-acceptance-2026-10-05.md) exercised the 1.5.0 example. The [1.6 source experiment](../audits/d01-consumers-2026-12-12.md) also checks the current report, ordered check events and final proof before scoring.
+
+| Verification result | Strict exit check | Harbor reward in the 1.6 example |
+|---|---|---|
+| All checks passed with complete evidence, exit 0 | Pass | 1 |
+| All checks completed, at least one failed and the proof arrived, exit 1 | Block | 0 |
+| A rejection survived a blocked check or incomplete proof delivery, exit 1 | Block | No score |
+| Cannot verify, exit 2 | Block | No score |
+
+A strict CI check blocks both exits 1 and 2. The example clears previous rewards before each attempt. A missing or inconsistent report also leaves the trial unscored, even if the process returned zero.
+
+The [Harbor agent example](../examples/harbor-agent/README.md) runs Harnessie's loop on the host with the builtin worker policy unchanged and applies tool effects in the Harbor environment. The [recorded agent trials](../audits/harbor-agent-acceptance-2026-10-05.md) cover one backend and one local model. Token-level ATIF agreement requires an engine that returns token counts.
 
 ## Evaluation
 

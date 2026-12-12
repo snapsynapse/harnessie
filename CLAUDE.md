@@ -107,8 +107,9 @@ PyPI promotion and live-provider calls are deliberate operator acts, never headl
   tool-contract metrics, ATIF-v1.7 export, Harbor examples, AIDR export and the
   offline observer. Their dated acceptance records cover their tested versions.
 - `examples/harbor-verifier/` and `examples/harbor-agent/` run Harnessie on either side
-  of a Harbor trial; exit 0 is reward 1, exit 1 is reward 0, exit 2 is no reward file
-  (cannot-verify stays unscorable). Dated acceptance audits are under `audits/`
+  of a Harbor trial. The 1.6 source example scores complete success as 1 and
+  complete rejection as 0. Incomplete evidence leaves no reward, even on exit 1.
+  See `audits/d01-consumers-2026-12-12.md`. Earlier acceptance audits are under `audits/`
   (`atif-export-acceptance-2026-10-05.md`, `harbor-verifier-acceptance-2026-10-05.md`,
   `harbor-agent-acceptance-2026-10-05.md`, `live-scorecard-2026-10-05/`). They are
   plumbing results on one backend and one local model, not brain evidence; token-level
@@ -135,7 +136,7 @@ PyPI promotion and live-provider calls are deliberate operator acts, never headl
   Test counts are dated observations, not contracts.
 - The lead adoption surface remains `harnessie verify` for agent-produced changes.
   Ringer composes through its existing process-exit contract; the Harbor verifier
-  example composes the same contract with Harbor's reward interface. The Qwen
+  example also checks current evidence before scoring. The Qwen
   controlled-review pilot remains the active tranche and is unchanged by this release.
   Bidding, commentary, follow mode, automatic runner observation and bid-driven model
   selection are an evidence-gated capability sequence; AIDR-0009 remains historical
