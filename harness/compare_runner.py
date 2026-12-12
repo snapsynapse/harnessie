@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import secrets
+import sys
 import tempfile
 from pathlib import Path
 
@@ -13,6 +14,31 @@ from .tools.builtin import scrubbed_env
 from .verify import CHECK_OUTPUT_LIMIT_BYTES, _run_bounded, _sandbox_apply_fails
 
 ATTEMPT_TIMEOUT = 30
+
+# Bubblewrap reports both SIGTERM and a normal exit 143 as 143. Observe the
+# direct child inside the existing sandbox before the launcher folds its status.
+_WAIT = r"""
+import subprocess, sys
+status = subprocess.call(sys.argv[2:])
+print("\nHARNESSIE_WAIT", sys.argv[1], status, file=sys.stderr, flush=True)
+sys.exit(status if status >= 0 else 128 - status)
+"""
+
+
+def _child_status(stderr, token, outer):
+    frames = [line for line in stderr.splitlines() if line.startswith("HARNESSIE_WAIT ")]
+    if len(frames) != 1:
+        return None
+    fields = frames[0].split()
+    if len(fields) != 3 or fields[1] != token:
+        return None
+    try:
+        status = int(fields[2])
+    except ValueError:
+        return None
+    if not -127 <= status <= 255 or outer != (status if status >= 0 else 128 - status):
+        return None
+    return status
 
 
 def _runner_problem(result, code, node, challenge, root):
@@ -274,9 +300,12 @@ def _execute(python, files, node, modules, checkout, proof, backend, workspace):
             f"(allow file-write* (subpath {json.dumps(str(scratch))}))"
         )
     else:
-        launch = sandbox.wrap(argv, workspace, allow_network=False, readonly_paths=(root,))
+        supervisor = [sys.executable, "-I", "-S", "-B", "-c", _WAIT, token, *argv]
+        launch = sandbox.wrap(supervisor, workspace, allow_network=False, readonly_paths=(root,))
         if launch[0] != "bwrap":
             return dict(obs, reason="sandbox_unavailable")
+        # Terminating the namespace reaper also terminates the supervised child.
+        launch.insert(1, "--unshare-pid")
     env = dict(scrubbed_env(), PYTEST_DISABLE_PLUGIN_AUTOLOAD="1")
     for name in ("HOME", "TMPDIR", "XDG_CACHE_HOME"):
         (scratch / name).mkdir()
@@ -301,6 +330,13 @@ def _execute(python, files, node, modules, checkout, proof, backend, workspace):
     if proc.escaped or proc.timed_out or proc.truncated:
         reason = "escaped" if proc.escaped else "timeout" if proc.timed_out else "truncated"
         return dict(obs, reason=reason)
+    if backend == "bwrap" and obs["signal"] is None:
+        proof["launcher_exit"] = code
+        status = _child_status(proof["stderr"], token, code)
+        if status is None:
+            return dict(obs, reason="exit_mismatch")
+        if status < 0:
+            obs.update(native_exit=None, signal=-status)
     if obs["signal"] is not None:
         return dict(obs, reason="signal")
     if (

@@ -2,6 +2,8 @@
 import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 
+import { parseTerminal } from "./interpret.mjs";
+
 const expected = JSON.parse(readFileSync(new URL("./valid.json", import.meta.url), "utf8"));
 
 export function acceptCafe(stdout, processExit, challenge) {
@@ -9,7 +11,7 @@ export function acceptCafe(stdout, processExit, challenge) {
       typeof challenge !== "string") return false;
   let record;
   try {
-    record = JSON.parse(stdout);
+    record = parseTerminal(stdout);
   } catch {
     return false;
   }

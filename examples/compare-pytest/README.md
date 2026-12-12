@@ -35,10 +35,21 @@ Share only reviewed `receipt.md` and `receipt.json`. Keep standard error and the
 | 1 | A required candidate assertion repeatedly failed under admissible conditions. An independent operational failure can coexist. |
 | 2 | No demonstrated transition, incomplete evidence or delivery failure without an independent rejection |
 Use `--json` for a single terminal record. Send a fresh, nonsecret challenge using `--nonce` and verify it, the process exit, expected checks, input digests, predicate and persistence. Absence of a challenge leaves replay unresolved. The gate reports behavioral evidence separately from receipt delivery. A lost pass returns 2. A surviving rejection returns 1. Strict consumers block either. An operationally failed run is unscored even when it contains a rejection. The legacy command comparison and verifier remain separate.
-The [JSON Schema](result.schema.json) checks structure. The [Node consumer](consumer.mjs) admits only the exact reviewed Café success fixture, with caller-supplied challenge and observed exit. Its fixture pins the producer and assertion fingerprint. A different environment may require review. It is an illustrative consistency check, with no authority to merge or deploy. The [invalid example](invalid.json) claims success without a persisted receipt. Run the portable controls without installing Harnessie.
+## Read the result from Node
+The [JSON Schema](result.schema.json) checks structure. The [Café consumer](consumer.mjs) admits only the exact reviewed Café success fixture, with caller-supplied challenge and observed exit. Its fixture pins the producer and assertion fingerprint. A different environment may require review. The [invalid example](invalid.json) claims success without a persisted receipt.
+For other reviewed comparisons, copy [interpret.mjs](interpret.mjs) and [result.schema.json](result.schema.json) together. Call `interpretComparison(stdout, exit, expected)` with the entire stdout string and the actual process exit. Prepare `expected` independently before the run. Include the producer version, a fresh single-use nonce, the complete request with all four digests, dirty state and test sources, and the ordered check IDs and roles. See the [caller fixture](../../tests/test_compare_consumer.py) for an example. Never copy expectations from the result being checked.
+The reader checks import evidence, native exits, assertion fingerprints and repeat counts before interpreting the target and guards. It rejects duplicate JSON keys, incompatible records and mismatched requests. A missing request or challenge cannot establish identity. A valid record can still block acceptance. Check `allow` explicitly.
+| Observed outcome | allow | score |
+|---|---|---|
+| Demonstrated transition, guards preserved, complete delivery | true | 1 |
+| Rejection with no operational error | false | 0 |
+| Rejection with an operational error, including lost delivery | false | null |
+| Inconclusive, unavailable, lost success or invalid input | false | null |
+A null score means leave the attempt unscored. Never reuse an earlier score. These checks grant no authority to merge or deploy. Run both sets of controls using Node 18 or newer without installing Harnessie.
 Literal
 ```bash
 node examples/compare-pytest/check.mjs
+node examples/compare-pytest/check-results.mjs
 ```
 ## When the runner and the report disagree
 The portable result preserves each native exit or signal separately from Harnessie’s decision. The adapter checks the process exit against the structured report, the pytest session status, and the recorded phase outcomes. A [pytest exit](https://docs.pytest.org/en/stable/reference/exit-codes.html) alone cannot establish that the selected function ran.
@@ -59,7 +70,16 @@ On December 11, 2026, the [comparison controls](../../tests/test_pytest_compare.
 | 8.0.0 | 73 | 1 | Passed |
 | 9.1.1 | 74 | 0 | Passed |
 | 9.2.0 | 74 | 0 | Passed |
-Pytest 8.0.0 lacks the native warning-limit exit. That control remains unqualified on 8.0.0. The separate control for a hook returning a custom 6 passed on all three versions. These observations cover only the listed combinations. Linux bubblewrap remains unqualified.
+Pytest 8.0.0 lacks the native warning-limit exit. That control remains unqualified on 8.0.0. The separate control for a hook returning a custom 6 passed on all three versions.
 The Node consumer accepted the same Café example from all three interpreters. In two repeat controls with identical inputs, pytest 8.0.0 rendered assertion details differently from both 9.x versions. The decisions agreed, but the assertion fingerprints differed. Keep the same runner across a comparison. Treat a fingerprint mismatch as a reason to inspect the private evidence before drawing conclusions about the underlying behavior.
+### Linux comparison and portable reader
+An isolated Ubuntu 24.04.4 arm64 Colima guest ran CPython 3.12.3, bubblewrap 0.9.0 and Node 18.19.1. The default guest denied the required namespace operation. These results apply to a guest with a temporary AppArmor profile permitting user namespaces for bubblewrap. The guest-wide restriction stayed enabled.
+Bubblewrap reported 143 for both SIGTERM and an ordinary exit 143. The comparison now observes the direct child inside a private PID namespace and checks its status against the launcher. Two additional controls cover a custom pytest exit 143 and an abrupt numeric exit 143. Only the signal case stops subsequent launches on that basis.
+| pytest | Linux comparison controls | Linux reader controls |
+|---|---|---|
+| 8.0.0 | 75 passed, 1 warning-limit skip | 7 passed |
+| 9.1.1 | 76 passed | 7 passed |
+| 9.2.0 | 76 passed | 7 passed |
+The [reader controls](../../tests/test_compare_consumer.py) exercise the standalone fixtures and CLI help plus six real comparisons, including a failed delivery over an existing receipt. These observations cover only the listed environments.
 ## Project limits
 Use simple flat or src layouts with direct imports and top-level test functions in test_*.py. Each selected file must reference an identifiable project module. Dynamic loaders, namespace packages, compiled code, custom discovery, executable files, links, submodules, large trees and changed fixtures are outside the probe. The limits are 4,096 files and 32 MiB per source tree, 30 seconds per attempt and 50,000 captured bytes per stream. Known credential paths and patterns are refused. This is not exhaustive secret discovery. Keep private data out of the project. In-process hooks can affect their own report. Repeated agreement cannot prove determinism or generalization.

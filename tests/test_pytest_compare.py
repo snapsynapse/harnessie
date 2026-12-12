@@ -464,6 +464,8 @@ def shared_hook(root, code):
             "custom_exit",
         ),
         ("def pytest_sessionfinish(session): session.exitstatus = 71", 71, "custom_exit"),
+        ("def pytest_sessionfinish(session): session.exitstatus = 143", 143, "custom_exit"),
+        ("import os\ndef pytest_runtest_call(): os._exit(143)", 143, "missing_report"),
         ("def pytest_sessionfinish(session): session.exitstatus = 6", 6, "custom_exit"),
         ("def pytest_sessionfinish(session): session.exitstatus = 0", 0, "exit_mismatch"),
         (
@@ -481,6 +483,8 @@ def test_d02_exit_evidence(tmp_path, hook, native, reason):
     attempt = obj["checks"][0]["base"][0]
     assert attempt["native_exit"] == native
     assert attempt["signal"] == (15 if native is None else None)
+    if native is None:
+        assert not obj["checks"][0]["candidate"]
     assert reason in (tmp_path / "out/receipt.md").read_text()
     assert attempt["outcome"] == "unknown" and attempt["reason"] == reason
     assert reason in obj["operational"]["errors"]

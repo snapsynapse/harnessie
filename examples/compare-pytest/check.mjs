@@ -6,7 +6,8 @@ const good = readFileSync(new URL("./valid.json", import.meta.url), "utf8");
 const bad = readFileSync(new URL("./invalid.json", import.meta.url), "utf8");
 const nonce = "cafe-example-v1";
 assert(acceptCafe(good, 0, nonce));
-for (const output of [bad, "", "help", good + good, good + "log"]) {
+for (const output of [bad, "", "help", good + good, good + "log",
+  good.replace('"exit_code":', '"exit_code": 1, "exit_code":')]) {
   assert(!acceptCafe(output, 0, nonce));
 }
 assert(!acceptCafe(good, 0, "stale"));
@@ -23,4 +24,4 @@ for (const mutate of [
   mutate(r);
   assert(!acceptCafe(JSON.stringify(r), 0, nonce));
 }
-console.log("Café consumer accepted the fixed example and refused 13 invalid inputs.");
+console.log("Café consumer accepted the fixed example and refused 14 invalid inputs.");
