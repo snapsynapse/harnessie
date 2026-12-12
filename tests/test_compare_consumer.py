@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import runpy
 import secrets
 import shutil
 import subprocess
@@ -145,6 +146,13 @@ def test_real_process(tmp_path, target, guard, deliver, exit_code, decision, ope
     if not deliver:
         report.mkdir()
         shutil.copyfile(EXAMPLE / "valid.json", report / "receipt.json")
+    # Exercise the Harbor file convention locally. The independent reader
+    # is the only interpreter of compare results. No verify exit mapping.
+    scorer = runpy.run_path(str(ROOT / "examples/harbor-verifier/tasks/calc-add-mean/tests/score.py"))
+    rewards = tmp_path / "verifier"
+    scorer["clear_rewards"](rewards)
+    scorer["publish_score"](rewards, 1)
+    scorer["clear_rewards"](rewards)
     proc = subprocess.run(
         [
             sys.executable,
@@ -173,7 +181,8 @@ def test_real_process(tmp_path, target, guard, deliver, exit_code, decision, ope
         timeout=90,
     )
     assert proc.returncode == exit_code, proc.stderr
-    assert interpret(tmp_path, proc, expected) == {
+    result = interpret(tmp_path, proc, expected)
+    assert result == {
         "valid": True,
         "allow": exit_code == 0,
         "score": score,
@@ -187,3 +196,9 @@ def test_real_process(tmp_path, target, guard, deliver, exit_code, decision, ope
     else:
         assert (report / "receipt.json").read_bytes() == (EXAMPLE / "valid.json").read_bytes()
         assert not (report / "receipt.md").exists()
+    scorer["publish_score"](rewards, result["score"])
+    assert not (rewards / "reward.json").exists()
+    if score is None:
+        assert not (rewards / "reward.txt").exists()
+    else:
+        assert (rewards / "reward.txt").read_text() == f"{score}\n"

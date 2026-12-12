@@ -1,64 +1,31 @@
-"""Map a `harnessie verify` exit code onto a Harbor reward, without Harbor.
-
-Harnessie's verifier exits 0 (verified), 1 (failed) or 2 (cannot verify).
-Harbor's verifier contract wants a number in `/logs/verifier/reward.txt`, or
-no file at all. The one rule this module exists to keep is that exit 2 is
-not a zero: a sandbox that died, a missing models file or an empty check
-list mean nothing was verified, and a trainer must see that as unscorable,
-not as a wrong answer. Writing `0` there would teach a policy that an
-unverifiable result is a failure to avoid, which is a different lesson from
-the one the task meant to teach.
-
-This file imports nothing from Harbor so it can be tested on any machine;
-`harnessie_verifier.py` wraps it for Harbor's host-side verifier interface
-and `tasks/*/tests/test.sh` applies the same mapping inside a sandbox.
-"""
+"""Deterministic Harbor verifier helpers. No Harbor dependency."""
 
 from __future__ import annotations
 
-import json
+import runpy
 import subprocess
 import sys
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 EXIT_VERIFIED = 0
 EXIT_FAILED = 1
 EXIT_CANNOT_VERIFY = 2
 
-REWARD_TEXT = "reward.txt"
-DIAGNOSTIC_JSON = "harnessie-verify.json"
+# Harbor copies only the task tests into the container. Load the same
+# standalone scorer here without relying on sys.path or an installed package.
+_scorer = runpy.run_path(str(Path(__file__).parent / "tasks/calc-add-mean/tests/score.py"))
+clear_rewards = _scorer["clear_rewards"]
+write_reward_files = _scorer["write_reward_files"]
 
 
-def reward_from_exit(exit_code: int) -> dict[str, float] | None:
-    """`None` means unscorable. Only the two definite outcomes become numbers."""
-    if exit_code == EXIT_VERIFIED:
-        return {"reward": 1.0}
-    if exit_code == EXIT_FAILED:
-        return {"reward": 0.0}
-    return None
-
-
-def write_reward_files(verifier_dir: Path, exit_code: int,
-                       report_path: Path | None = None) -> dict[str, float] | None:
-    """Write Harbor's reward file for a definite outcome, or a diagnostic
-    record and no reward file for an unscorable one. Returns the rewards."""
-    verifier_dir.mkdir(parents=True, exist_ok=True)
-    rewards = reward_from_exit(exit_code)
-    diagnostic = {
-        "verifier": "harnessie",
-        "exit_code": exit_code,
-        "outcome": {EXIT_VERIFIED: "verified", EXIT_FAILED: "failed"}.get(
-            exit_code, "cannot_verify"),
-        "scored": rewards is not None,
-        "report": str(report_path) if report_path else None,
-    }
-    (verifier_dir / DIAGNOSTIC_JSON).write_text(
-        json.dumps(diagnostic, indent=2) + "\n", encoding="utf-8")
-    if rewards is not None:
-        (verifier_dir / REWARD_TEXT).write_text(
-            f"{int(rewards['reward'])}\n", encoding="utf-8")
-    return rewards
+# Ignore workspace bytecode even when a same-size edit preserves the mtime.
+# -B prevents new writes but alone still reads existing caches.
+DEFAULT_CHECKS = (
+    "python3 -B -X pycache_prefix=/dev/null -c 'import calc; assert calc.add(2, 3) == 5'",
+    ("python3 -B -X pycache_prefix=/dev/null -c \"import calc\nraised = False\ntry:\n    calc.mean([])\n"
+     "except ValueError:\n    raised = True\nassert raised\""),
+)
 
 
 def verify_command(workspace: Path, claims: Path, checks: Sequence[str],
@@ -102,11 +69,12 @@ def parse_checks(value: str | Sequence[str] | None) -> list[str]:
 
 
 __all__ = [
+    "DEFAULT_CHECKS",
     "EXIT_CANNOT_VERIFY",
     "EXIT_FAILED",
     "EXIT_VERIFIED",
+    "clear_rewards",
     "parse_checks",
-    "reward_from_exit",
     "run_harnessie_verify",
     "verify_command",
     "write_reward_files",

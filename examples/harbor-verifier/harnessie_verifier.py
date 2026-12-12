@@ -14,7 +14,7 @@ Use it from a job:
 
 The module must be importable by the Harbor process; run from the repository
 root or put the example directory on PYTHONPATH. Harbor is imported here, so
-this file is only loadable where Harbor is installed; the exit-code mapping
+this file is only loadable where Harbor is installed; the reward logic
 it relies on lives in `harnessie_reward.py`, which has no such dependency.
 """
 
@@ -28,17 +28,12 @@ from typing import Any
 
 from harbor.models.verifier.result import VerifierResult
 from harbor.verifier.base import BaseVerifier
-
 from harnessie_reward import (
+    DEFAULT_CHECKS,
+    clear_rewards,
     parse_checks,
     run_harnessie_verify,
     write_reward_files,
-)
-
-DEFAULT_CHECKS = (
-    "python3 -c 'import calc; assert calc.add(2, 3) == 5'",
-    "python3 -c \"import calc\nraised = False\ntry:\n    calc.mean([])\n"
-    "except ValueError:\n    raised = True\nassert raised\"",
 )
 
 
@@ -66,11 +61,13 @@ class HarnessieVerifier(BaseVerifier):
         self.python = python
 
     async def verify(self) -> VerifierResult:
+        verifier_dir = Path(self.trial_paths.verifier_dir)
+        clear_rewards(verifier_dir)
         task_dir = Path(self.task.paths.tests_dir).parent
         claims_path = task_dir / self.claims
         if not claims_path.is_file():
             # No claims means nothing to verify against: unscorable, not zero.
-            write_reward_files(Path(self.trial_paths.verifier_dir), 2)
+            write_reward_files(verifier_dir, 2)
             return VerifierResult(rewards=None)
         staging = Path(tempfile.mkdtemp(prefix="harnessie-harbor-"))
         try:
@@ -81,11 +78,11 @@ class HarnessieVerifier(BaseVerifier):
             nested = target / Path(self.workspace).name
             workspace = nested if nested.is_dir() and not any(
                 p for p in target.iterdir() if p != nested) else target
-            report_dir = Path(self.trial_paths.verifier_dir) / "harnessie"
+            report_dir = Path(tempfile.mkdtemp(prefix="harnessie-", dir=verifier_dir))
             exit_code = run_harnessie_verify(workspace, claims_path, self.checks,
                                              report_dir, python=self.python)
-            rewards = write_reward_files(Path(self.trial_paths.verifier_dir),
-                                         exit_code, report_dir / "report.md")
+            rewards = write_reward_files(verifier_dir, exit_code, report_dir / "report.md",
+                                         len(self.checks))
             return VerifierResult(rewards=rewards)
         finally:
             shutil.rmtree(staging, ignore_errors=True)
