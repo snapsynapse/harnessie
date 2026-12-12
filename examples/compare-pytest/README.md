@@ -52,6 +52,14 @@ The portable result preserves each native exit or signal separately from Harness
 | Plugin, discovery or execution override | Check the plugin origins, selected callable, import mode and configuration in the private evidence. Remove the override or supply an independent example. |
 | Report conflict | Compare the private phase observations, logged outcomes, session exit and process exit. Repeat only after resolving the discrepancy. |
 The experimental policy permits pytest’s own plugins and snapshot conftest files. It refuses project hooks that can claim the test call or execution loop without running the example. A project with intentional customization can therefore be inconclusive. These checks cover observable disagreements. They cannot authenticate arbitrary Python running inside pytest. The stronger adapter changes the policy digest. The example consumer refuses results bearing the previous digest.
-## Scope of the first probe
-Exercised on macOS Seatbelt with CPython 3.13.9 and pytest 9.1.1. The bubblewrap path remains unqualified. A sandbox that cannot enforce this profile is refused. No support claim for the pytest 8.x floor or 9.2 yet.
+## Tested environments
+On December 11, 2026, the [comparison controls](../../tests/test_pytest_compare.py) ran from revision `0e23bf2` on macOS arm64 with Seatbelt and CPython 3.13.9. Each environment used the same dependency versions except for pytest. Counts cover the comparison controls only.
+| pytest | Passed | Skipped | Installed wheel with an editable project |
+|---|---:|---:|---|
+| 8.0.0 | 73 | 1 | Passed |
+| 9.1.1 | 74 | 0 | Passed |
+| 9.2.0 | 74 | 0 | Passed |
+Pytest 8.0.0 lacks the native warning-limit exit. That control remains unqualified on 8.0.0. The separate control for a hook returning a custom 6 passed on all three versions. These observations cover only the listed combinations. Linux bubblewrap remains unqualified.
+The Node consumer accepted the same Café example from all three interpreters. In two repeat controls with identical inputs, pytest 8.0.0 rendered assertion details differently from both 9.x versions. The decisions agreed, but the assertion fingerprints differed. Keep the same runner across a comparison. Treat a fingerprint mismatch as a reason to inspect the private evidence before drawing conclusions about the underlying behavior.
+## Project limits
 Use simple flat or src layouts with direct imports and top-level test functions in test_*.py. Each selected file must reference an identifiable project module. Dynamic loaders, namespace packages, compiled code, custom discovery, executable files, links, submodules, large trees and changed fixtures are outside the probe. The limits are 4,096 files and 32 MiB per source tree, 30 seconds per attempt and 50,000 captured bytes per stream. Known credential paths and patterns are refused. This is not exhaustive secret discovery. Keep private data out of the project. In-process hooks can affect their own report. Repeated agreement cannot prove determinism or generalization.
