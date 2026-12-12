@@ -8,7 +8,7 @@ Run our own checks against the finished workspace and keep the report. Add a sep
 
 Start with a change we already have. Keep the coding tool and workflow we already use.
 
-[Try the interactive Café example](docs/try.html) to see how two passing tests can miss a bug. The replay uses recorded outcomes and requires no model or installation.
+[Try the interactive Café example](docs/try.html) to see which test caught the bug and which guarded existing behavior. The 1.6 experiment replays [recorded outcomes](examples/compare-pytest/receipt.md) without a model or installation.
 
 ## Did the fix change the result?
 

@@ -4,6 +4,8 @@ All notable changes to Harnessie are recorded here. Format loosely follows Keep 
 
 ## Unreleased
 
+- Accept unchanged packaging metadata, narrowly scoped test paths and a test module docstring in the experimental pytest comparison. Explain how to recover from setup refusals and distinguish Linux launch failures from child exits.
+- Replay the recorded 1.6 Café comparison, check the installed wheel with a separate project interpreter and add a [POSIX shell example](examples/compare-pytest/check-cafe.sh) with a standard-library reader. Both Node readers reject impossible dates and malformed invocation IDs.
 - Show incomplete pytest runs in the receipt heading, distinguish evidence from delivery and link the Markdown to the JSON by invocation ID. See the [recorded Café receipt](examples/compare-pytest/receipt.md).
 - Clear stale Harbor rewards before verification and withhold a score when checks or proof delivery are incomplete. See the [D01 controls](audits/d01-consumers-2026-12-12.md).
 - Add a standalone Node reader for experimental pytest results. Check the caller's request and process exit, reject duplicate keys and preserve unscored mixed failures.

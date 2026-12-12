@@ -1,6 +1,6 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Would you accept this fix? | Harnessie concept</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Would you accept this fix? | Harnessie 1.6 experiment</title>
 <link rel="canonical" href="https://harnessie.com/try.html">
-<meta name="description" content="Replay a bug fix that passed two tests but dropped a letter in Café. See how a third test reveals what changed, without installing Harnessie.">
+<meta name="description" content="See how the same pytest example failed twice before a fix and passed twice afterward. Replay the recorded Café comparison without installing Harnessie.">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -14,20 +14,77 @@
 </script>
 <style>
 *{box-sizing:border-box}body{background:#f5f4ed;color:#173e34;font:17px/1.55 system-ui;margin:0}main{margin:5vh auto;max-width:780px;padding:0 5% 3rem;box-sizing:content-box}header{display:flex;justify-content:space-between;border-bottom:1px solid #bbc7bc;padding-bottom:14px}small,footer{font-size:14px;color:#475e55}h1{font:normal clamp(36px,6vw,56px)/1.05 Georgia;margin-bottom:18px}section{background:#fff;padding:clamp(16px,4vw,32px);border-radius:18px;border:1px solid #d5dcd3;margin:25px 0}h2{margin:0;font-size:22px}table{width:100%;text-align:left;border-collapse:collapse;margin:18px 0}td,th{border-bottom:1px solid #dae1da;padding:10px 5px}th{font-size:14px}td{font-size:16px}code{overflow-wrap:anywhere}button{background:#175540;color:white;border:0;border-radius:8px;font:600 16px system-ui;padding:14px 18px;cursor:pointer}button+button{background:transparent;color:#175540;text-decoration:underline}button:focus-visible{outline:3px solid #bb5308}strong{color:#924100}footer{margin-top:24px}#note{padding:14px;background:#f6f5ec;border-left:4px solid #ca812f}a{color:inherit}
-</style><main><header><b>Harnessie</b><small>Recorded example · Checks only</small></header>
+header{gap:8px;align-items:baseline;flex-wrap:wrap}
+th[scope=row]{font-weight:600}
+details{margin-block:1rem}
+summary{cursor:pointer;font-weight:600}
+#step{font-variant-numeric:tabular-nums;letter-spacing:.06em}
+#note{margin-bottom:0}
+#why{min-height:3em}
+@media(max-width:480px){
+  main{margin-top:1.5rem}
+  th,td{font-size:14px;overflow-wrap:anywhere}
+  table{table-layout:fixed}
+  button{width:100%}
+}
+</style>
+<main>
+<header><b>Harnessie</b><small>1.6 experiment · Recorded pytest comparison</small></header>
 <h1>Would you accept this fix?</h1>
-<p>The agent says it fixed article URLs. “Ready, set: go!” should become <code>ready-set-go</code>. “Café au lait” should become <code>cafe-au-lait</code>.</p>
-<noscript>The original tests missed an accent bug. Adding a test for Café exposed it. The fix passed all three tests.</noscript><section><div aria-live="polite" aria-atomic="true"><small id="step"></small><h2 id="title"></h2>
-<table><thead><tr><th>Behavior</th><th>Before fix</th><th>After fix</th></tr></thead><tbody><tr><td>Lowercase and hyphens</td><td>Pass</td><td>Pass</td></tr><tr><td>Remove punctuation</td><td>Pass</td><td>Pass</td></tr><tr><td>Keep the e in Café</td><td id="before"></td><td id="after"></td></tr></tbody></table>
-<p id="note"></p><p id="why"></p></div><button id="next"></button><button id="reset">Start over</button></section>
-<details><summary>What would count as evidence?</summary><p>Use the same reviewed test on both versions. A failure on the old version and a pass on the new one show the test distinguishes them. A pass on both can protect existing behavior. A blocked run leaves the question open.</p><p>One example establishes what happened to “Café au lait.” It cannot establish how every accented character behaves.</p></details>
-<p><a href="/tutorial.html">Run the example yourself</a> · <a href="/">Harnessie home</a></p><footer>Offline replay based on Harnessie’s November 25 tutorial, runs 4 to 6. The comparison and manual links between claims and tests illustrate how to read the results. No commands or models run here.</footer></main>
+<p>An agent changed how article titles become URLs. “Café au lait” should become <code>cafe-au-lait</code>. Would a passing test have caught the original bug?</p>
+<section>
+<div aria-live="polite" aria-atomic="true">
+<small id="step">RECORDED RESULT</small>
+<h2 id="title">The accent test caught the change</h2>
+<table>
+<thead><tr><th scope="col">Example</th><th scope="col">Original</th><th scope="col">Proposed fix</th></tr></thead>
+<tbody>
+<tr><th scope="row">Format Black Coffee</th><td>Passed twice</td><td>Passed twice</td></tr>
+<tr><th scope="row">Keep the e in Café</th><td id="before">Failed twice</td><td id="after">Passed twice</td></tr>
+</tbody>
+</table>
+<p id="note">Exit 0. The same assertion failed twice on the original and passed twice after the change.</p>
+<p id="why">Other words and languages remain untested. A person decides whether this covers the requirement.</p>
+</div>
+<button id="next" hidden>Reveal the accent test</button>
+<button id="reset" hidden>Start over</button>
+</section>
+<details>
+<summary>Read the receipt</summary>
+<p><strong>Target · check-1</strong> tested the accent in Café au lait. <strong>Guard · check-2</strong> checked that extra spaces and mixed case still produced <code>black-coffee</code>. Both tests came from the proposed change and ran unchanged on each version.</p>
+<p>The comparison demonstrated the selected transition, completed successfully and saved its receipt. A failed cleanup or missing receipt would block acceptance even if the test passed.</p>
+<p>Recorded invocation <code>3980bc5f9e3641c48b596abd4a04d451</code>. Matching IDs help pair files. They cannot establish who ran the tests.</p>
+</details>
+<p><a href="/tutorial.html">Earlier 1.5.1 walkthrough with unittest</a> · <a href="/">Harnessie home</a></p>
+<footer>Offline replay of a synthetic example. The steps reveal observations from one recorded run. No code from the example runs here and no model is called.</footer>
+</main>
 <script>
-const el=id=>document.getElementById(id);
-const states=[
-['Two tests pass. Would either catch this bug?', 'No test linked','No test linked','Both versions pass every supplied test. Neither test uses an accented word.','You can still use these tests to check for regressions. What evidence would change your decision about Café?', 'Reveal the missing test'],
-['The original code drops a letter','Fail','Pending','Expected cafe-au-lait. Got caf-au-lait.','The new test caught the reported bug on the original version. Keep that test unchanged and try the proposed fix.', 'Compare the same test after the fix'],
-['The fix works for this example','Fail','Pass','Before: caf-au-lait → After: cafe-au-lait','The new test distinguishes the fix. The two earlier tests still pass. If the promise covers more languages, ask for more examples.', 'Replay the case']];
-let i=0;function render(n){i=n;el('step').textContent='STEP '+(n+1)+' / 3';['title','before','after','note','why','next'].forEach((key,j)=>el(key).textContent=states[n][j])}
-el('next').onclick=()=>render((i+1)%3);el('reset').onclick=()=>render(0);render(0)
-</script></html>
+const el = id => document.getElementById(id);
+const states = [
+  ['Would the formatting test catch a missing letter?', 'Hidden', 'Hidden',
+    'Both versions turn “  Black   Coffee ” into black-coffee.',
+    'This example guards against a formatting regression. It contains no accented letters.',
+    'Reveal the accent test'],
+  ['The original drops the é', 'Failed twice', 'Hidden',
+    'The test expected cafe-au-lait. The original returned caf-au-lait.',
+    'The same assertion failed on both attempts. Now look at the proposed fix using that exact test.',
+    'Reveal the proposed fix'],
+  ['The accent test caught the change', 'Failed twice', 'Passed twice',
+    'Exit 0. Both attempts produced cafe-au-lait after the fix. The formatting guard held.',
+    'This covers two examples. If the promise extends to other languages, which input would you check next?',
+    'Replay the comparison']
+];
+let step = 0;
+function render(n) {
+  step = n;
+  el('step').textContent = 'STEP ' + (n + 1) + ' / ' + states.length;
+  ['title','before','after','note','why','next'].forEach((key, i) => {
+    el(key).textContent = states[n][i];
+  });
+}
+el('next').onclick = () => render((step + 1) % states.length);
+el('reset').onclick = () => render(0);
+render(0);
+el('next').hidden = el('reset').hidden = false;
+</script>
+</html>
