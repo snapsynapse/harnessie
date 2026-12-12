@@ -4,6 +4,7 @@ All notable changes to Harnessie are recorded here. Format loosely follows Keep 
 
 ## Unreleased
 
+- Add an experimental named pytest comparison for small Git projects with isolated working snapshots, import checks, symmetric repeats and portable results. See the [example and limitations](examples/compare-pytest/README.md).
 - Add offline `harnessie compare` for two prepared workspaces, with Markdown and JSON receipts and separate proof files.
 - Clarify successful checks-only output in the CLI and report. The verify exit codes remain unchanged. Recorded 1.5.1 examples retain their original wording.
 - Link the interactive Café replay and verification tutorial from the homepage.

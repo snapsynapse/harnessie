@@ -1,0 +1,37 @@
+# Would the test have caught the bug?
+Experimental source checkout for Harnessie 1.6. Start with a small, trusted Python project. The comparison runs code. Review the test, the changes, the project interpreter and installed packages first.
+## Run the example
+From the Harnessie source root, use a Python environment with the development dependencies and an admitted sandbox. This creates a disposable Git project, commits its original implementation there, and leaves an uncommitted fix and a new test file. The example writes the receipt outside the disposable project. Use a fresh destination for each run.
+Literal
+```bash
+python3 examples/compare-pytest/demo.py --report-dir "../cafe-$(date +%s)"
+```
+The selected example expects Café au lait to become cafe-au-lait. The original drops the é. The guard checks spacing and lowercasing on Black Coffee. Inspect [the code](demo.py) and the [recorded result](valid.json). Other languages and customer requirements remain unassessed. The original [1.5.1 walkthrough](../verify-first-trial/tutorial-run-2026-11-25.md) uses unittest.
+## Try a local change
+Run from the Git root with this source version installed. Use an existing project Python with pytest. A separate pipx environment may lack project dependencies. Supply the interpreter path without resolving its virtual environment link.
+Replace: PROJECT_PYTHON -> path to the trusted project Python executable.
+Replace: NODE_ID -> one relative test path and function joined with a double colon.
+Customize
+```bash
+harnessie compare --base HEAD --python "PROJECT_PYTHON" -- pytest "NODE_ID"
+```
+- The default candidate includes tracked working bytes and deletions. An unstaged edit wins over the staged version. Only explicitly selected untracked test files are included. A candidate-only test file is copied unchanged to both sides. Keep the implementation in a separate tracked module. An existing selected file must match the baseline byte for byte.
+- Add options before the separator. Use `--candidate REF` for a committed candidate, repeat `--guard NODE_ID` for required regression checks, or set `--report-dir PATH` to a new folder with an existing parent outside the project. The default is a unique sibling of the Git root. Standard error shows the private preview and destination. The command never prompts or installs dependencies.
+- Each check uses a separate pytest process and a fresh copy. On apparent improvement or candidate assertion failure both sides repeat in reverse order, including guards. The network is denied. Home, temporary storage and cache paths are private to the attempt. Pytest option inheritance, third-party plugin autoload and the cache provider are disabled. Source is read-only. Checks needing writes must use temporary storage.
+- Try a reproducing input when both sides pass. For setup problems, verify the interpreter has pytest and the project dependencies. For import errors inspect the expected and actual paths in the private evidence and remove path overrides. For changed tests or configuration, isolate a separate example under identical fixtures.
+## What a recipient can check
+Share only reviewed `receipt.md` and `receipt.json`. Keep standard error and the entire `private/` directory local. They can contain paths, input names, logs and sensitive data. These unsigned observations cannot authenticate a hostile project. A hard-coded answer can pass the selected example.
+| Exit | Meaning |
+|---|---|
+| 0 | Same call assertion failed twice on the original, target passed twice on the candidate, guards held, receipt persisted |
+| 1 | A required candidate assertion repeatedly failed under admissible conditions. An independent operational failure can coexist. |
+| 2 | No demonstrated transition, incomplete evidence or delivery failure without an independent rejection |
+Use `--json` for a single terminal record. Send a fresh, nonsecret challenge using `--nonce` and verify it, the process exit, expected checks, input digests, predicate and persistence. Absence of a challenge leaves replay unresolved. The gate reports behavioral evidence separately from receipt delivery. A lost pass returns 2. A surviving rejection returns 1. Strict consumers block either. An operationally failed run is unscored even when it contains a rejection. The legacy command comparison and verifier remain separate.
+The [JSON Schema](result.schema.json) checks structure. The [Node consumer](consumer.mjs) admits only the exact reviewed Café success fixture, with caller-supplied challenge and observed exit. Its fixture pins the producer and assertion fingerprint. A different environment may require review. It is an illustrative consistency check, with no authority to merge or deploy. The [invalid example](invalid.json) claims success without a persisted receipt. Run the portable controls without installing Harnessie.
+Literal
+```bash
+node examples/compare-pytest/check.mjs
+```
+## Scope of the first probe
+Exercised on macOS Seatbelt with CPython 3.13.9 and pytest 9.1.1. The bubblewrap path remains unqualified. A sandbox that cannot enforce this profile is refused. No support claim for the pytest 8.x floor or 9.2 yet.
+Use simple flat or src layouts with direct imports and top-level test functions in test_*.py. Each selected file must reference an identifiable project module. Dynamic loaders, namespace packages, compiled code, custom discovery, executable files, links, submodules, large trees and changed fixtures are outside the probe. The limits are 4,096 files and 32 MiB per source tree, 30 seconds per attempt and 50,000 captured bytes per stream. Known credential paths and patterns are refused. This is not exhaustive secret discovery. Keep private data out of the project. In-process hooks can affect their own report. Repeated agreement cannot prove determinism or generalization.

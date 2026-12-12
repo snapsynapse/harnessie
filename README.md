@@ -12,6 +12,8 @@ Start with a change we already have. Keep the coding tool and workflow we alread
 
 ## Did the fix change the result?
 
+For a local Python change, try the [experimental named pytest comparison](examples/compare-pytest/README.md) in this source checkout. It compares the working files against a Git baseline and checks what code the selected example actually imported. The separate command comparison below reports command outcomes only.
+
 In this source checkout (unreleased), run the same reviewed commands against two separate prepared directories. Use disposable copies with matching tests and dependencies. Each command runs inside its workspace and can change files there. The sandbox denies network access. No model runs.
 
 Replace: BEFORE_PATH -> path to the original workspace.

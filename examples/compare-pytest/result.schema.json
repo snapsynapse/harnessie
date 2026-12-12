@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Experimental pytest transition result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema","producer","command","invocation_id","nonce","finished","request","gate","operational","exit_code","checks","receipt_persisted","next_action"],
+  "properties": {
+    "schema": {"const":"harnessie.compare/1-experimental"},
+    "producer": {"type":"string","minLength":1},
+    "command": {"const":"compare"},
+    "invocation_id": {"type":"string","pattern":"^[a-f0-9]{32}$"},
+    "nonce": {"type":["string","null"],"pattern":"^[A-Za-z0-9_-]{1,96}$"},
+    "finished": {"type":"string","format":"date-time"},
+    "request": {
+      "type":["object","null"],
+      "additionalProperties":false,
+      "required":["base","candidate","tests","policy","dirty","test_sources"],
+      "properties":{
+        "base":{"$ref":"#/$defs/hash"},
+        "candidate":{"$ref":"#/$defs/hash"},
+        "tests":{"$ref":"#/$defs/hash"},
+        "policy":{"$ref":"#/$defs/hash"},
+        "dirty":{"type":"boolean"},
+        "test_sources":{"type":"array","minItems":1,"items":{"enum":["candidate","shared"]}}
+      }
+    },
+    "gate": {
+      "type":"object","additionalProperties":false,
+      "required":["predicate","status","scope","generalization"],
+      "properties":{
+        "predicate":{"const":"pytest_assertion_transition"},
+        "status":{"enum":["demonstrated","inconclusive","rejected","not_evaluated"]},
+        "scope":{"const":"selected_examples"},
+        "generalization":{"const":"unassessed"}
+      }
+    },
+    "operational": {
+      "type":"object","additionalProperties":false,"required":["status","errors"],
+      "properties":{
+        "status":{"enum":["complete","failed"]},
+        "errors":{"type":"array","uniqueItems":true,"items":{"type":"string","pattern":"^[a-z_]+$"}}
+      }
+    },
+    "exit_code":{"enum":[0,1,2]},
+    "checks":{"type":"array","items":{"$ref":"#/$defs/check"}},
+    "receipt_persisted":{"type":"boolean"},
+    "next_action":{"enum":["review_example","choose_reproducer","check_setup","investigate_repeats","inspect_failure","check_import_path","choose_new_destination"]}
+  },
+  "allOf":[
+    {
+      "if":{"properties":{"exit_code":{"const":0}}},
+      "then":{"properties":{
+        "receipt_persisted":{"const":true},
+        "request":{"type":"object"},
+        "gate":{"properties":{"status":{"const":"demonstrated"}}},
+        "operational":{"properties":{"status":{"const":"complete"},"errors":{"maxItems":0}}},
+        "checks":{"minItems":1,"prefixItems":[{"properties":{"role":{"const":"target"},"reason":{"const":"transition"}}}],
+                  "items":{"properties":{"role":{"const":"guard"},"reason":{"const":"guard_preserved"}}}}
+      }}
+    },
+    {"if":{"properties":{"exit_code":{"const":1}}},"then":{"properties":{"gate":{"properties":{"status":{"const":"rejected"}}}}}}
+  ],
+  "$defs":{
+    "hash":{"type":"string","pattern":"^[0-9a-f]{64}$"},
+    "check":{
+      "type":"object","additionalProperties":false,
+      "required":["id","role","base","candidate","reason"],
+      "properties":{
+        "id":{"type":"string","pattern":"^check-[1-9][0-9]*$"},
+        "role":{"enum":["target","guard"]},
+        "base":{"$ref":"#/$defs/attempts"},
+        "candidate":{"$ref":"#/$defs/attempts"},
+        "reason":{"enum":["transition","guard_preserved","already_passed","existing_failure","regression","candidate_failure","guard_not_established","unstable","incomplete"]}
+      }
+    },
+    "attempts":{
+      "type":"array","maxItems":2,
+      "items":{
+        "type":"object","additionalProperties":false,
+        "required":["phase","outcome","native_exit","signal","reason","import_in_snapshot","assertion"],
+        "properties":{
+          "phase":{"enum":["runner","collection","setup","call","teardown"]},
+          "outcome":{"enum":["unknown","passed","assertion"]},
+          "native_exit":{"type":["integer","null"],"minimum":0},
+          "signal":{"type":["integer","null"],"minimum":1},
+          "reason":{"type":"string","pattern":"^[a-z_]+$"},
+          "import_in_snapshot":{"type":["boolean","null"]},
+          "assertion":{"oneOf":[{"type":"null"},{"$ref":"#/$defs/hash"}]}
+        }
+      }
+    }
+  }
+}
