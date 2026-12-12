@@ -29,7 +29,7 @@ TERMINAL = {
     "interrupted",
     "launch_failed",
 }
-SCOPE = "Only the selected examples were checked. Generalization is unassessed."
+SCOPE = "This result covers only the selected examples. Generalization is unassessed."
 POLICY = {
     "adapter": "pytest-3",
     "repeat": "symmetric",
@@ -170,15 +170,15 @@ def _decide(record, errors, persisted):
 
 
 DESCRIPTIONS = {
-    "transition": "The same assertion failed twice on the original. The example passed twice on the candidate.",
-    "guard_preserved": "The guard passed on both versions.",
-    "already_passed": "The target already passed on the original.",
-    "existing_failure": "The same assertion still fails on both versions.",
-    "regression": "The guard or target passed before the change and now fails.",
-    "candidate_failure": "The candidate repeatedly failed a different assertion.",
-    "guard_not_established": "The guard failed on the original. Preservation is unproved.",
+    "transition": "The same assertion failed on both original runs.",
+    "guard_preserved": "This guard held.",
+    "already_passed": "The original already passed.",
+    "existing_failure": "The same assertion still fails.",
+    "regression": "A previously passing check now fails.",
+    "candidate_failure": "The failure fingerprint changed.",
+    "guard_not_established": "The original failed this guard.",
     "unstable": "The repeats disagreed.",
-    "incomplete": "The comparison lacks usable evidence.",
+    "incomplete": "Insufficient evidence.",
 }
 ACTIONS = {
     "review_example": "Decide whether the example covers the requirement.",
@@ -195,24 +195,64 @@ ACTIONS = {
 }
 
 
+def _attempts(observations):
+    if not observations:
+        return "Not run"
+    outcomes = {"passed": "Passed", "assertion": "Assertion failed"}
+    labels = [outcomes.get(o["outcome"], f"Unknown (`{o['reason']}`)") for o in observations]
+    if len(labels) == 2 and labels[0] == labels[1]:
+        return labels[0] + " twice"
+    return ", ".join(labels)
+
+
 def readable(record):
-    lines = [f"# Selected pytest comparison ({record['gate']['status']})", "", SCOPE, ""]
-    for row in record["checks"]:
-        sides = [", ".join(x["reason"] for x in row[k]) or "not run" for k in ("base", "candidate")]
-        lines.append(
-            f"- {row['id']} ({row['role']}) {DESCRIPTIONS[row['reason']]} "
-            f"Original ({sides[0]}). Candidate ({sides[1]})."
-        )
-    if record["operational"]["errors"]:
+    code = record["exit_code"]
+    run = record["operational"]
+    title = {
+        0: "The selected test caught the change",
+        1: "A required check failed",
+        2: "The comparison was inconclusive",
+    }[code]
+    if run["status"] == "failed":
+        title = "Rejected, run incomplete" if code == 1 else "Comparison incomplete"
+    delivery = "saved" if record["receipt_persisted"] else "not saved"
+    lines = [
+        f"# {title}",
+        "",
+        "| Evidence | Run | Receipt |",
+        "|---|---|---|",
+        f"| {record['gate']['status']} | {run['status']} | {delivery} |",
+    ]
+    if run["errors"]:
+        lines.extend(["", "Operational issues include " + ", ".join(run["errors"]) + "."])
+    if record["checks"]:
         lines.extend(
-            ["", "Operational issues include " + ", ".join(record["operational"]["errors"]) + "."]
+            [
+                "",
+                "| Check | Role | Test source | Original | Candidate | Interpretation |",
+                "|---|---|---|---|---|---|",
+            ]
         )
+        sources = record["request"]["test_sources"]
+        for i, row in enumerate(record["checks"]):
+            lines.append(
+                f"| {row['id']} | {row['role'].title()} | {sources[i].title()} | "
+                f"{_attempts(row['base'])} | {_attempts(row['candidate'])} | "
+                f"{DESCRIPTIONS[row['reason']]} |"
+            )
+        if "candidate" in sources:
+            lines.extend(["", "Candidate-only tests were copied unchanged to both versions."])
     action = record["next_action"]
     lines += [
         "",
-        f"Exit {record['exit_code']}. {ACTIONS[action]} ({action})",
-        "Review the private proof before sharing. A person decides whether the requirement is met.",
+        f"Exit {code}. {ACTIONS[action]} (`{action}`)",
+        "",
+        SCOPE + " A person decides whether the requirement is met.",
+        "",
+        f"Invocation `{record['invocation_id']}`.",
     ]
+    if record["receipt_persisted"]:
+        lines[-1] += " Review private evidence before sharing."
     return "\n".join(lines) + "\n"
 
 

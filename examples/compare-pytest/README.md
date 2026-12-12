@@ -1,5 +1,16 @@
 # Would the test have caught the bug?
 Experimental source checkout for Harnessie 1.6. Start with a small, trusted Python project. The comparison runs code. Review the test, the changes, the project interpreter and installed packages first.
+## Read a receipt without installing anything
+Open the [Café receipt](receipt.md) alongside its [recorded JSON](valid.json). Match the invocation ID before reading them together. The ID helps spot mismatched files. It cannot authenticate the sender or establish freshness.
+
+| Check | Question | What the receipt shows |
+|---|---|---|
+| check-1, target | Does Café au lait become `cafe-au-lait`? | The assertion failed twice on the original and passed twice on the candidate. |
+| check-2, guard | Does Black Coffee still become `black-coffee`? | The formatting example passed twice on each version. |
+
+Both tests came from the candidate and ran unchanged on both versions. A shared test was already identical on both sides. The check IDs keep project paths and test names private. Review the [example source](demo.py) to see the exact inputs and assertions.
+
+Read the evidence, run and receipt columns together. A demonstrated transition can still have a failed run if cleanup fails. A confirmed rejection can survive a failed run. Neither permits acceptance. If the terminal reports that the receipt was not saved, any file already at the destination belongs to a different attempt.
 ## Run the example
 From the Harnessie source root, use a Python environment with the development dependencies and an admitted sandbox. This creates a disposable Git project, commits its original implementation there, and leaves an uncommitted fix and a new test file. The example writes the receipt outside the disposable project. Use a fresh destination for each run.
 Literal

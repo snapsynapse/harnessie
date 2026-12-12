@@ -106,12 +106,64 @@ def invoke(root, *args, report=None, launcher=None):
         assert obj == json.loads((report / "receipt.json").read_text())
         md = (report / "receipt.md").read_text()
         assert "CANARY" not in md and "unassessed" in md and obj["next_action"] in md
+        assert obj["invocation_id"] in md and f"Exit {p.returncode}." in md
+        assert f"| {obj['gate']['status']} | {obj['operational']['status']} | saved |" in md
+        if obj["operational"]["status"] == "failed":
+            assert "incomplete" in md.splitlines()[0].lower()
     return obj
 
 
 needs_runner = pytest.mark.skipif(
     sandbox.backend_name() not in ("seatbelt", "bwrap"), reason="requires comparison sandbox"
 )
+
+
+def test_recorded_receipt_matches_public_result():
+    from harness.pytest_compare import readable
+
+    result = json.loads((EXAMPLE / "valid.json").read_text())
+    md = readable(result)
+    assert result["invocation_id"] in md and result["nonce"] not in md
+    assert "| check-1 | Target | Candidate | Assertion failed twice | Passed twice |" in md
+    assert "| check-2 | Guard | Candidate | Passed twice | Passed twice |" in md
+    assert md == (EXAMPLE / "receipt.md").read_text()
+
+
+@needs_runner
+def test_demo_prints_the_delivered_receipt(tmp_path):
+    report = tmp_path / "cafe"
+    proc = subprocess.run(
+        [sys.executable, EXAMPLE / "demo.py", "--report-dir", report],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        env=scrubbed_env(),
+        timeout=90,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    record = json.loads((report / "receipt.json").read_text())
+    SCHEMA.validate(record)
+    assert record["exit_code"] == proc.returncode
+    assert record["invocation_id"] in proc.stdout and str(tmp_path) not in proc.stdout
+    assert proc.stdout.strip() == (report / "receipt.md").read_text().strip()
+
+
+@pytest.mark.parametrize("rejected", [False, True])
+def test_failed_delivery_headline_does_not_signal_success(rejected):
+    from harness.pytest_compare import _decide, readable
+
+    result = json.loads((EXAMPLE / "valid.json").read_text())
+    if rejected:
+        guard = result["checks"][1]
+        guard["candidate"] = result["checks"][0]["base"]
+        guard["reason"] = "regression"
+    _decide(result, ["publication_failed"], False)
+    md = readable(result)
+    title = md.splitlines()[0].lower()
+    assert "incomplete" in title and ("rejected" in title) == rejected
+    assert f"| {result['gate']['status']} | failed | not saved |" in md
+    assert f"Exit {1 if rejected else 2}." in md
 
 
 @needs_runner
