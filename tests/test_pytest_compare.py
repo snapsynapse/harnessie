@@ -34,7 +34,16 @@ def test_second():
 
 def git(root, *args):
     return subprocess.check_output(
-        ["git", "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid", *args],
+        [
+            "git",
+            "-c",
+            "maintenance.auto=false",
+            "-c",
+            "user.name=Fixture",
+            "-c",
+            "user.email=test@example.invalid",
+            *args,
+        ],
         cwd=root,
         env=scrubbed_env(),
     )
@@ -129,6 +138,8 @@ def test_d04_d05_d09_d10_d15(tmp_path, old, new, code, reason, count):
     if not code:
         assert len({x["workspace"] for x in proof["runs"]}) == 4
         assert all(x["import_in_snapshot"] for x in test["base"] + test["candidate"])
+        assert [x["native_exit"] for x in test["base"]] == [1, 1]
+        assert [x["native_exit"] for x in test["candidate"]] == [0, 0]
         assert [x["side"] for x in proof["runs"]] == ["base", "candidate", "candidate", "base"]
         assert (
             invoke(root, "--guard", "tests/test_slug.py::test_second", report=tmp_path / "guard")[
@@ -427,3 +438,221 @@ raise SystemExit(main())
 """
     obj = invoke(root, launcher=launcher)
     assert obj["exit_code"] == 2 and "source_drift" in obj["operational"]["errors"]
+
+
+def shared_hook(root, code):
+    (root / "conftest.py").write_text(code)
+    git(root, "add", "conftest.py")
+    git(root, "commit", "-qm", "Same hooks on both sides")
+
+
+@needs_runner
+@pytest.mark.parametrize(
+    "hook,native,reason",
+    [
+        ("def pytest_runtest_call(): raise KeyboardInterrupt()", 2, "interrupted"),
+        ("def pytest_sessionstart(): raise RuntimeError('CANARY')", 3, "runner_error"),
+        (
+            "import pytest\ndef pytest_sessionstart(): raise pytest.UsageError('CANARY')",
+            4,
+            "usage_error",
+        ),
+        ("def pytest_collection_modifyitems(items): items.clear()", 5, "no_tests"),
+        (
+            "import pytest\ndef pytest_runtest_call(): pytest.exit('CANARY', returncode=17)",
+            17,
+            "custom_exit",
+        ),
+        ("def pytest_sessionfinish(session): session.exitstatus = 71", 71, "custom_exit"),
+        ("def pytest_sessionfinish(session): session.exitstatus = 6", 6, "custom_exit"),
+        ("def pytest_sessionfinish(session): session.exitstatus = 0", 0, "exit_mismatch"),
+        (
+            "import os, signal\ndef pytest_runtest_call(): os.kill(os.getpid(), signal.SIGTERM)",
+            None,
+            "signal",
+        ),
+    ],
+)
+def test_d02_exit_evidence(tmp_path, hook, native, reason):
+    root = project(tmp_path)
+    shared_hook(root, hook)
+    obj = invoke(root)
+    assert obj["exit_code"] == 2 and obj["operational"]["status"] == "failed"
+    attempt = obj["checks"][0]["base"][0]
+    assert attempt["native_exit"] == native
+    assert attempt["signal"] == (15 if native is None else None)
+    assert reason in (tmp_path / "out/receipt.md").read_text()
+    assert attempt["outcome"] == "unknown" and attempt["reason"] == reason
+    assert reason in obj["operational"]["errors"]
+
+
+@needs_runner
+def test_d02_warning_limit(tmp_path):
+    if not hasattr(pytest.ExitCode, "MAX_WARNINGS_ERROR"):
+        pytest.skip("requires pytest warning limit support")
+    root = project(tmp_path)
+    shared_hook(
+        root,
+        """import warnings
+def pytest_configure(config):
+    config.option.max_warnings = 0
+def pytest_runtest_call():
+    warnings.warn('CANARY_warning')
+""",
+    )
+    obj = invoke(root)
+    candidate = obj["checks"][0]["candidate"][0]
+    assert obj["exit_code"] == 2 and candidate["native_exit"] == 6
+    assert candidate["reason"] == "warning_limit"
+    assert "warning_policy_changed" in obj["operational"]["errors"]
+
+
+@needs_runner
+def test_d02_launch_and_missing_pytest(visible_project):
+    import venv
+
+    root = project(visible_project)
+    obj = invoke(root, "--python", str(visible_project / "absent"))
+    assert obj["exit_code"] == 2 and not obj["checks"]
+    assert obj["operational"]["errors"] == ["check_interpreter"]
+    empty = visible_project / "no-pytest"
+    venv.EnvBuilder(symlinks=True).create(empty)
+    obj = invoke(root, "--python", str(empty / "bin/python"))
+    obs = obj["checks"][0]["base"][0]
+    assert obj["exit_code"] == 2 and obs["reason"] == "pytest_unavailable"
+    assert obs["native_exit"] == 1 and not obj["checks"][0]["candidate"]
+
+
+@needs_runner
+@pytest.mark.parametrize(
+    "hook,reason",
+    [
+        (
+            """def pytest_configure(config):
+    config.pluginmanager.register(object(), 'CANARY_unexpected')
+""",
+            "unexpected_plugin",
+        ),
+        (
+            """def pytest_collection_modifyitems(items):
+    items[0].obj = lambda: None
+""",
+            "discovery_override",
+        ),
+        (
+            """def pytest_configure(config):
+    config.option.importmode = 'prepend'
+""",
+            "discovery_override",
+        ),
+        (
+            """def pytest_runtest_logreport(report):
+    if report.when == 'call':
+        report.outcome = 'passed'
+""",
+            "report_conflict",
+        ),
+    ],
+)
+def test_d16_interference(tmp_path, hook, reason):
+    root = project(tmp_path)
+    shared_hook(root, hook)
+    obj = invoke(root)
+    assert obj["exit_code"] == 2
+    assert reason in obj["operational"]["errors"]
+    assert obj["checks"][0]["base"][0]["outcome"] == "unknown"
+
+
+@needs_runner
+def test_d16_candidate_only_replacement(tmp_path):
+    # A hook can preserve the node ID while substituting a no-op for the actual test.
+    root = project(tmp_path, BAD, "def slug(s): return 'still wrong'\n")
+    shared_hook(
+        root,
+        """import slug
+def pytest_collection_modifyitems(items):
+    if slug.slug('Café') == 'still wrong':
+        items[0].obj = lambda: None
+""",
+    )
+    obj = invoke(root)
+    assert obj["exit_code"] == 2 and "discovery_override" in obj["operational"]["errors"]
+
+
+@needs_runner
+def test_d16_conflicting_process_status(tmp_path):
+    root = project(tmp_path)
+    launcher = """
+from harness import compare_runner
+from harness.cli import main
+from dataclasses import replace
+original = compare_runner._run_bounded
+def different_status(*args, **kwargs):
+    raw = original(*args, **kwargs)
+    return replace(raw, returncode=1-raw.returncode)
+compare_runner._run_bounded=different_status
+raise SystemExit(main())
+"""
+    obj = invoke(root, launcher=launcher)
+    assert obj["exit_code"] == 2 and obj["operational"]["errors"] == ["exit_mismatch"]
+    assert obj["checks"][0]["base"][0]["native_exit"] == 0
+
+
+@needs_runner
+def test_d16_alternative_call_hook(tmp_path):
+    root = project(tmp_path, BAD, "def slug(s): return 'still wrong'\n")
+    shared_hook(
+        root,
+        """import slug
+def pytest_pyfunc_call(pyfuncitem):
+    if slug.slug('Café') == 'still wrong':
+        return True
+""",
+    )
+    obj = invoke(root)
+    assert obj["exit_code"] == 2
+    assert "execution_override" in obj["operational"]["errors"]
+
+
+@needs_runner
+@pytest.mark.parametrize(
+    "change",
+    [
+        "record['exit'] = bool(record['exit'])",
+        "record['phases'][1]['assertion'] = ['x']",
+        "del record['plugins']",
+        "record['configuration'][0]['root'] = 'CANARY_elsewhere'",
+        "record['phases'][1]['expected'] = None",
+    ],
+)
+def test_d16_malformed_report(tmp_path, change):
+    root = project(tmp_path)
+    launcher = f"""
+import json
+from dataclasses import replace
+from harness import compare_runner
+from harness.cli import main
+run = compare_runner._run_bounded
+def malformed(*args, **kwargs):
+    proc = run(*args, **kwargs)
+    if proc.returncode:
+        prefix, _, frame = proc.stdout.rpartition(b'HARNESSIE_RESULT ')
+        record = json.loads(frame)
+        {change}
+        return replace(proc, stdout=prefix + b'HARNESSIE_RESULT ' + json.dumps(record).encode())
+    return proc
+compare_runner._run_bounded = malformed
+raise SystemExit(main())
+"""
+    obj = invoke(root, launcher=launcher)
+    assert obj["exit_code"] == 2
+    assert obj["checks"][0]["base"][0]["outcome"] == "unknown"
+
+
+@needs_runner
+def test_d02_empty_success_is_not_a_report(tmp_path):
+    root = project(tmp_path)
+    obj = invoke(root, "--python", "/usr/bin/true")
+    assert obj["exit_code"] == 2
+    obs = obj["checks"][0]["base"][0]
+    assert obs["native_exit"] == 0 and obs["reason"] == "missing_report"

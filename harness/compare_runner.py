@@ -10,10 +10,104 @@ from pathlib import Path
 from . import sandbox
 from .compare_sources import fingerprint, materialize
 from .tools.builtin import scrubbed_env
-from .verify import CHECK_OUTPUT_LIMIT_BYTES, _run_bounded
+from .verify import CHECK_OUTPUT_LIMIT_BYTES, _run_bounded, _sandbox_apply_fails
 
 
-def interpret(result, code, node, expected, challenge):
+def _runner_problem(result, code, node, challenge, root):
+    """Cross-check private evidence. Return only fixed reason IDs to the portable result."""
+    if result["challenge"] != challenge or result["node"] != node:
+        return "invalid_report"
+    if type(result["exit"]) is not int or result["exit"] != code:
+        return "exit_mismatch"
+    errors = result["errors"]
+    if not isinstance(errors, list) or not all(isinstance(x, str) for x in errors):
+        return "invalid_report"
+    if "pytest_unavailable" in errors:
+        return "pytest_unavailable"
+    if not all(isinstance(result[x], str) and result[x] for x in ("python", "pytest")):
+        return "invalid_report"
+    if "custom_exit" in errors:
+        return "custom_exit"
+    initial = result["session_exit"]
+    if initial is not None and type(initial) is not int:
+        return "invalid_report"
+    if (
+        code == 6
+        and initial == 0
+        and "warning_policy_changed" in errors
+        and (
+            type(result["limit"]) is int
+            and type(result["warnings"]) is int
+            and result["warnings"] > result["limit"]
+        )
+    ):
+        return "warning_limit"
+    if initial is not None and initial != code:
+        return "exit_mismatch" if code in (0, 1) else "custom_exit"
+    if code == 3 or "runner_error" in errors:
+        return "runner_error"
+    if "collection_error" in errors:
+        return "collection_error"
+    if code == 2:
+        return "interrupted"
+    if code == 4:
+        return "usage_error"
+    if code == 5:
+        return "no_tests"
+    if code not in (0, 1):
+        return "custom_exit"
+    if initial is None:
+        return "invalid_report"
+    for problem in (
+        "unexpected_plugin",
+        "execution_override",
+        "discovery_override",
+        "report_conflict",
+        "warning_policy_changed",
+    ):
+        if problem in errors:
+            return problem
+    if errors or result["collected"] != [node]:
+        return "invalid_report"
+    return _execution_problem(result, code, node, root)
+
+
+def _execution_problem(result, code, node, root):
+    # A single matching node ID is insufficient if a hook has rewritten the run.
+    plugins = result["plugins"]
+    if (
+        not isinstance(plugins, list)
+        or not plugins
+        or not all(
+            isinstance(pair, list)
+            and len(pair) == 2
+            and all(isinstance(x, str) and x for x in pair)
+            for pair in plugins
+        )
+    ):
+        return "invalid_report"
+    expected = {
+        "root": str(root),
+        "ini": str(root.parent / "pytest.ini"),
+        "args": [node],
+        "importmode": "importlib",
+        "collect_only": False,
+        "keyword": "",
+        "mark": "",
+    }
+    if result["configuration"] != [expected, expected]:
+        return "discovery_override"
+    phases = result["phases"]
+    if result["logged"] != [[p["node"], p["when"], p["outcome"]] for p in phases]:
+        return "report_conflict"
+    if (code == 1) != any(p["outcome"] == "failed" for p in phases):
+        return "exit_mismatch"
+    if any(p["node"] != node or p["expected"] is not False for p in phases):
+        return "invalid_report"
+    return None
+
+
+def interpret(result, code, node, expected, challenge, root):
     invalid = {
         "outcome": "unknown",
         "phase": "runner",
@@ -21,26 +115,23 @@ def interpret(result, code, node, expected, challenge):
         "assertion": None,
         "reason": "invalid_report",
     }
-    if (
-        result["challenge"] != challenge
-        or result["node"] != node
-        or result["exit"] != code
-        or code not in (0, 1)
-        or result["errors"]
-        or result["collected"] != [node]
-    ):
-        if "collection" in result["errors"]:
-            invalid.update(phase="collection", reason="collection_error")
-        return invalid
+    problem = _runner_problem(result, code, node, challenge, root)
+    if problem:
+        phase = (
+            "collection"
+            if problem in ("collection_error", "no_tests", "discovery_override")
+            else "runner"
+        )
+        return dict(invalid, phase=phase, reason=problem)
     phases = result["phases"]
-    if any(p["node"] != node or p["expected"] for p in phases):
-        return invalid
     for p in phases:
         if p["when"] in ("setup", "teardown") and p["outcome"] != "passed":
             return dict(invalid, phase=p["when"], reason=p["when"] + "_error")
     if [p["when"] for p in phases] != ["setup", "call", "teardown"]:
         return invalid
     call = phases[1]
+    if not isinstance(result["live"], dict) or not isinstance(call["live"], dict):
+        return invalid
     if result["live"] or call["live"]:
         return dict(invalid, phase="call", reason="wrong_import", import_in_snapshot=False)
     if not all(expected == origins for origins in (call["origins"], result["final"])):
@@ -51,7 +142,7 @@ def interpret(result, code, node, expected, challenge):
             reason="wrong_import" if known else "unknown_import",
             import_in_snapshot=False if known else None,
         )
-    if code == 0 and call["outcome"] == "passed" and not call.get("assertion"):
+    if code == 0 and call["outcome"] == "passed" and "assertion" not in call:
         return {
             "outcome": "passed",
             "phase": "call",
@@ -59,7 +150,16 @@ def interpret(result, code, node, expected, challenge):
             "reason": "passed",
             "import_in_snapshot": True,
         }
-    if code == 1 and call["outcome"] == "failed" and call.get("assertion"):
+    assertion = call.get("assertion")
+    if code == 1 and call["outcome"] == "failed" and assertion is not None:
+        if not (
+            isinstance(assertion, list)
+            and len(assertion) == 2
+            and type(assertion[0]) is int
+            and assertion[0] >= 0
+            and isinstance(assertion[1], str)
+        ):
+            return invalid
         return {
             "outcome": "assertion",
             "phase": "call",
@@ -68,6 +168,13 @@ def interpret(result, code, node, expected, challenge):
             "import_in_snapshot": True,
         }
     return dict(invalid, phase="call", reason="nonqualifying_call", import_in_snapshot=True)
+
+
+def _unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("duplicate report field")
+    return fields
 
 
 def attempt(python, files, node, modules, checkout, proof):
@@ -134,15 +241,26 @@ def attempt(python, files, node, modules, checkout, proof):
         if proc.escaped or proc.timed_out or proc.truncated:
             reason = "escaped" if proc.escaped else "timeout" if proc.timed_out else "truncated"
             return dict(obs, reason=reason)
-        if code == 71 and backend == "seatbelt":
+        if obs["signal"] is not None:
+            return dict(obs, reason="signal")
+        if (
+            code == 71
+            and backend == "seatbelt"
+            and "sandbox_apply" in proof["stderr"]
+            and _sandbox_apply_fails(launch, argv, root, env)
+        ):
             return dict(obs, reason="sandbox_unavailable")
         frames = [x for x in proof["stdout"].splitlines() if x.startswith("HARNESSIE_RESULT ")]
         if len(frames) != 1:
-            return dict(obs, reason="missing_report")
+            return dict(obs, reason="duplicate_report" if frames else "missing_report")
         try:
-            report = json.loads(frames[0].removeprefix("HARNESSIE_RESULT "))
+            report = json.loads(
+                frames[0].removeprefix("HARNESSIE_RESULT "), object_pairs_hook=_unique_fields
+            )
             proof["report"] = report
-            obs.update(interpret(report, code, node, expected, token))
+            obs.update(interpret(report, code, node, expected, token, root))
+            if obs["outcome"] != "unknown":
+                proof["environment"] = (report["python"], report["pytest"])
         except (KeyError, TypeError, ValueError, AttributeError, IndexError, RecursionError):
             return dict(obs, reason="invalid_report")
         return obs

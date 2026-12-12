@@ -17,9 +17,15 @@ from .compare_sources import Refusal, capture, fingerprint
 from .quarantine import find_secrets
 
 REJECTIONS = {"existing_failure", "regression", "candidate_failure"}
-TERMINAL = {"sandbox_unavailable", "escaped", "cleanup_failed", "launch_failed"}
+TERMINAL = {
+    "pytest_unavailable",
+    "sandbox_unavailable",
+    "escaped",
+    "cleanup_failed",
+    "launch_failed",
+}
 SCOPE = "Only the selected examples were checked. Generalization is unassessed."
-POLICY = {"adapter": "pytest-1", "repeat": "symmetric", "network": False, "timeout": 30}
+POLICY = {"adapter": "pytest-2", "repeat": "symmetric", "network": False, "timeout": 30}
 
 
 def classify(row):
@@ -71,6 +77,8 @@ def _run(nodes, python, inputs, copies, checks, private, errors):
             row[side].append(obs)
             if obs["outcome"] == "unknown":
                 errors.append(obs["reason"])
+                if obs["reason"] == "warning_limit":
+                    errors.append("warning_policy_changed")
                 if obs["reason"] in TERMINAL:
                     return
         if side == "candidate" and len(checks[0]["candidate"]) == 1 and not _repeat(checks):
@@ -244,9 +252,7 @@ def compare(args):
             file=sys.stderr,
         )
         _run(nodes, python, inputs, copies, record["checks"], private, errors)
-        environments = {
-            (r["report"]["python"], r["report"]["pytest"]) for r in private["runs"] if "report" in r
-        }
+        environments = {r["environment"] for r in private["runs"] if "environment" in r}
         if len(environments) > 1:
             raise Refusal("runner_drift")
         if capture(root, args.base, args.candidate, nodes)[0] != inputs:

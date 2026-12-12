@@ -32,6 +32,18 @@ Literal
 ```bash
 node examples/compare-pytest/check.mjs
 ```
+## When the runner and the report disagree
+The portable result preserves each native exit or signal separately from Harnessie’s decision. The adapter checks the process exit against the structured report, the pytest session status, and the recorded phase outcomes. A [pytest exit](https://docs.pytest.org/en/stable/reference/exit-codes.html) alone cannot establish that the selected function ran.
+| Evidence | What to inspect |
+|---|---|
+| Exit 2 | Check collection errors and interruptions separately. The record cannot identify who stopped a run. |
+| Exit 3 or 4 | Inspect the private runner log for internal errors, invocation issues or missing dependencies. |
+| Exit 5 | Confirm the requested node was collected. |
+| Exit 6 | Check the configured warning threshold and warning count. A hook can also supply this exit without exceeding a limit. |
+| Other exits or signals | Inspect the native status and the private log. No pass or assertion failure is inferred. |
+| Plugin, discovery or execution override | Check the plugin origins, selected callable, import mode and configuration in the private evidence. Remove the override or supply an independent example. |
+| Report conflict | Compare the private phase observations, logged outcomes, session exit and process exit. Repeat only after resolving the discrepancy. |
+The experimental policy permits pytest’s own plugins and snapshot conftest files. It refuses project hooks that can claim the test call or execution loop without running the example. A project with intentional customization can therefore be inconclusive. These checks cover observable disagreements. They cannot authenticate arbitrary Python running inside pytest. The stronger adapter changes the policy digest. The example consumer refuses results bearing the previous digest.
 ## Scope of the first probe
 Exercised on macOS Seatbelt with CPython 3.13.9 and pytest 9.1.1. The bubblewrap path remains unqualified. A sandbox that cannot enforce this profile is refused. No support claim for the pytest 8.x floor or 9.2 yet.
 Use simple flat or src layouts with direct imports and top-level test functions in test_*.py. Each selected file must reference an identifiable project module. Dynamic loaders, namespace packages, compiled code, custom discovery, executable files, links, submodules, large trees and changed fixtures are outside the probe. The limits are 4,096 files and 32 MiB per source tree, 30 seconds per attempt and 50,000 captured bytes per stream. Known credential paths and patterns are refused. This is not exhaustive secret discovery. Keep private data out of the project. In-process hooks can affect their own report. Repeated agreement cannot prove determinism or generalization.

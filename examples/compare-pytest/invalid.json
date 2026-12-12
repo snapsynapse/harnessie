@@ -2,13 +2,13 @@
   "schema": "harnessie.compare/1-experimental",
   "producer": "1.5.1",
   "command": "compare",
-  "invocation_id": "b505bf3e706e457081b0053e19aeeeff",
+  "invocation_id": "b3a2af5431a54c42b1978cbc2af26a02",
   "nonce": "cafe-example-v1",
   "request": {
     "base": "8185a93ae5960af23beff1025a2f0eb620310d0fcc4ea76fe9db921251d9aaa1",
     "candidate": "a4ef72ce1cf15797bcfd6bc5036136962a4eac555d77bcff90c8593f5ef56a41",
     "tests": "8c656c51538c7a96c435c50892c13bdcaf2351e42b3d32a1b2ab108e9c728f99",
-    "policy": "3ff3a8b40d4af58f94405885b03e5c6cf508b8022cc7eb1e94e8f75341b2cf28",
+    "policy": "b320773cd9c12c58fa280f85041db6dabec3d0cec13a818054afd1996e6d9c5d",
     "dirty": true,
     "test_sources": [
       "candidate",
@@ -116,7 +116,7 @@
   "exit_code": 0,
   "next_action": "review_example",
   "receipt_persisted": false,
-  "finished": "2026-12-12T03:16:59.869161+00:00",
+  "finished": "2026-12-12T03:32:57.213446+00:00",
   "operational": {
     "status": "complete",
     "errors": []

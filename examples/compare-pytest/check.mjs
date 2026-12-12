@@ -16,10 +16,11 @@ for (const mutate of [
   r => r.checks[1].role = "target",
   r => r.checks[0].base[1].import_in_snapshot = false,
   r => r.request.base = r.request.candidate,
+  r => r.request.policy = "0".repeat(64),
   r => r.gate.predicate = "command_exit",
 ]) {
   const r = JSON.parse(good);
   mutate(r);
   assert(!acceptCafe(JSON.stringify(r), 0, nonce));
 }
-console.log("Café consumer accepted the fixed example and refused 12 invalid inputs.");
+console.log("Café consumer accepted the fixed example and refused 13 invalid inputs.");
