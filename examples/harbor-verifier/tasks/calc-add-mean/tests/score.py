@@ -25,6 +25,15 @@ def verified_score(report, code, count):
     try:
         if not report.is_file() or not report.read_bytes().strip():
             return None
+        # In verify 1.5.1 the final proof is written after verify_done. A
+        # failure there exits 1, indistinguishable from a clean rejection.
+        proof = report.parent / "proofs/trace-metrics.json"
+        if not proof.is_file():
+            return None
+        metrics = json.loads(proof.read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
+        if (not isinstance(metrics, dict) or type(metrics.get("model_turns")) is not int
+                or metrics["model_turns"] != 0):
+            return None
         lines = report.with_name("events.jsonl").read_text(encoding="utf-8").splitlines()
         events = [json.loads(line, object_pairs_hook=unique_fields) for line in lines]
         if not events or any(not isinstance(e, dict) for e in events):

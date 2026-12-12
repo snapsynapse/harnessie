@@ -54,6 +54,8 @@ def _report(directory, events):
     directory.mkdir(exist_ok=True)
     report = directory / "report.md"
     report.write_text("fixture")
+    (directory / "proofs").mkdir(exist_ok=True)
+    (directory / "proofs/trace-metrics.json").write_text('{"model_turns": 0}\n')
     (directory / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events))
     return report
 
@@ -96,6 +98,7 @@ def test_reused_directory(tmp_path, code, outcomes, score):
 @pytest.mark.parametrize("fault", [
     "missing_report", "missing_events", "duplicate", "lost_terminal", "wrong_exit",
     "legacy", "wrong_id", "wrong_passed", "malformed", "duplicate_key",
+    "missing_proof", "truncated_proof", "model_turn",
 ])
 def test_incomplete_or_conflicting_evidence_never_scores(tmp_path, fault):
     events = _events(1, ["failed", "passed"])
@@ -113,8 +116,15 @@ def test_incomplete_or_conflicting_evidence_never_scores(tmp_path, fault):
         events[0]["passed"] = True
     report = _report(tmp_path / "attempt", events)
     log = report.with_name("events.jsonl")
+    proof = report.parent / "proofs/trace-metrics.json"
     if fault == "missing_report":
         report.unlink()
+    elif fault == "missing_proof":
+        proof.unlink()
+    elif fault == "truncated_proof":
+        proof.write_text('{"model_turns": 0')
+    elif fault == "model_turn":
+        proof.write_text('{"model_turns": 1}')
     elif fault == "missing_events":
         log.unlink()
     elif fault == "malformed":
@@ -150,7 +160,7 @@ for file in reward.txt reward.json harnessie-verify.json; do
   test ! -e "$HARBOR_VERIFIER_DIR/$file" || exit 77
 done
 while [ "$1" != --report-dir ]; do shift; done
-if [ "$DELIVER" = yes ]; then cp "$HARBOR_WORKSPACE"/fixture/* "$2/"; fi
+if [ "$DELIVER" = yes ]; then cp -R "$HARBOR_WORKSPACE"/fixture/* "$2/"; fi
 exit "$STATUS"
 """)
     stub.chmod(stub.stat().st_mode | stat.S_IXUSR)
@@ -226,6 +236,24 @@ def test_real_verify_scores_good_and_bad_workspaces(tmp_path, calc, expected):
     result = reward.write_reward_files(tmp_path / "v", code, tmp_path / "report/report.md", 2)
     assert result == {"reward": float(code == 0)}
     _assert_score(tmp_path / "v", code, 1 - code)
+
+
+@needs_sandbox
+def test_rejection_with_failed_final_proof_is_unscored(tmp_path):
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    report = tmp_path / "attempt"
+    # verify_done precedes the last proof write. An uncaught write error and
+    # a normal rejection both exit 1, even though only one run is complete.
+    (report / "proofs/trace-metrics.json").mkdir(parents=True)
+    code = reward.run_harnessie_verify(workspace, TASK / "tests/claims.md", ["false"], report)
+    events = [json.loads(line) for line in (report / "events.jsonl").read_text().splitlines()]
+    assert events[0]["outcome"] == "failed"
+    assert events[-1]["kind"] == "verify_done"
+    assert events[-1]["exit_code"] == code == 1
+    assert (report / "report.md").is_file()
+    assert reward.write_reward_files(tmp_path, code, report / "report.md", 1) is None
+    _assert_score(tmp_path, 1, None)
 
 
 def test_real_verify_with_no_checks_is_cannot_verify(tmp_path):
