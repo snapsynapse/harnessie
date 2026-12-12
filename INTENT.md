@@ -1,5 +1,7 @@
 # Harnessie INTENT
 
+Project status: Active (repostatus.org), as of 2026-12-10.
+
 Tier: public tool under Snap Synapse LLC (launched 2026-07-07: repo public, site live, 0.6.0 on PyPI).
 Canonical home: https://harnessie.com/
 
@@ -63,10 +65,11 @@ Harnessie is not a PAICE portfolio component and will not become one: it release
 - `.claude/` is gitignored as a full directory per the all-tier rule. Consequence recorded for maintainers: the repo is dogfooded under Claude Code via a local, untracked `.claude/` (worker and verifier subagent wrappers, a `/run-workflow` command, and a PostToolUse pytest hook). The canonical, tracked source for those role prompts is `agents/`; the CLI (`python3 -m harness.cli`) is the primary interface and needs no `.claude/`.
 - `INTENT.md` records the entity boundary, public-tool admission criteria, and adopted standards without implying PAICE ownership.
 - Recorded exception (2026-07-06, operator default): the Turnfile adoption row ("repo runs multi-agent collaboration sessions") is not adopted. Harnessie is one-process orchestration under a single operator, not cross-runtime peer sessions; Turnfile interop is declared out of scope in `GOVERNANCE.md` and would be a deliberate 0.5-era decision, not a conformance default.
-- `docs/` is the live public served tree (https://harnessie.com/, GitHub Pages from `main` `/docs` per the portfolio Repo Standards docs/-publish rule): the landing page, the generated HTML doc pages (`scripts/build_docs_html.py`), and the `.well-known/` GuideCheck trust pair. Internal engineering and planning docs (ARCHITECTURE, SECURITY, ROADMAP, IMPLEMENTATION_PLAN, PROMPTS, session-url-log, source-verification.json) live at the repo root and are not served, though the repo itself is public.
+- `docs/` is the live public served tree (https://harnessie.com/, GitHub Pages from `main` `/docs` per the portfolio Repo Standards docs/-publish rule): the landing page, the generated HTML doc pages (`scripts/build_docs_html.py`), and the `.well-known/` GuideCheck trust pair. Internal engineering and planning docs (ARCHITECTURE, SECURITY, ROADMAP, IMPLEMENTATION_PLAN, PROMPTS, source-verification.json) live at the repo root and are not served, though the repo itself is public.
 
 ## 9. Changelog
 
+- 2026-11-25 - Operator session files leave the tracked root (Sam). `SESSION_OPENING_PROMPT.txt`, `TERMINAL_SESSIONS.md` and `session-url-log.md` move to the gitignored `.operator/` folder: they are operator notes with local paths, not public documentation. They remain in Git history; no history rewrite.
 - 2026-09-09 - Capability program direction recorded (Sam). The controlled-review live pilot becomes the next active tranche. Bidding, commentary, follow mode, automatic runner observation and bid-driven model selection move from undifferentiated deferral to an evidence-gated implementation sequence. Human accessibility acceptance moves to the nonblocking roadmap; AIDR-0009 remains unchanged as the historical authority for its observer-only first slice.
 - 2026-09-01 - Verification adoption positioning recorded (Sam). `harnessie verify` becomes the lead adoption surface for agent-produced change intake; Ringer is the first named composition target through its existing exit-code check contract. The full governed harness remains the growth path. Stable release and current-source capabilities must remain explicitly separated until the next release train completes.
 - 2026-08-20 - v1.1.0 release and trust closeout: the Golden Rule becomes an executable product surface through the read-only `harnessie ownership` decision inspector and the zero-model ownership-collision proof. The assistant guide's final hash is independently anchored through DNS and the repository release; hosted GuideCheck re-earned Level 4 on 2026-08-21 UTC with zero blocking findings.

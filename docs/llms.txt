@@ -39,6 +39,7 @@ pip install harnessie; also available through pipx or uv tool install. PyPI publ
 
 - Landing page: https://harnessie.com/
 - Repository: https://github.com/snapsynapse/harnessie
+- Tutorial (catch a wrong change before you accept it; recorded run, no model calls): https://harnessie.com/tutorial.html
 - Quickstart (no shell fluency assumed): https://harnessie.com/quickstart.html
 - Getting started: https://harnessie.com/getting-started.html
 - Modes (the ease-and-safety ladder: five run modes, what is real at each, human-only arbitration across all): https://harnessie.com/ladder.html

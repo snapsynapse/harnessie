@@ -152,6 +152,13 @@ def main(argv: list[str] | None = None) -> int:
     p_maiden.add_argument("run_id")
     p_maiden.add_argument("phase")
 
+    compare = sub.add_parser("compare", help="run the same checks in two workspaces without a model")
+    compare.add_argument("--before", type=Path, required=True)
+    compare.add_argument("--after", type=Path, required=True)
+    compare.add_argument("--check", action="append", required=True, help="reviewed command (repeatable)")
+    compare.add_argument("--label", action="append", help="public description per check, in order")
+    compare.add_argument("--report-dir", type=Path, required=True, help="new directory outside both workspaces")
+
     p_verify = sub.add_parser(
         "verify", help="standalone verification of a workspace against a "
                        "claims file (exit 0 verified / 1 failed / 2 cannot verify)")
@@ -196,6 +203,17 @@ def main(argv: list[str] | None = None) -> int:
                         help="skip the guided readiness check and zero-dollar mock run")
 
     args = parser.parse_args(argv)
+
+    if args.cmd == "compare":
+        from .comparison import compare_workspaces
+        try:
+            code, summary = compare_workspaces(
+                args.before, args.after, args.check, args.report_dir, args.label)
+        except (ValueError, OSError) as exc:
+            print(f"Cannot compare workspaces. {exc}", file=sys.stderr)
+            return 2
+        print(summary, file=sys.stderr if code else sys.stdout)
+        return code
 
     if args.cmd == "export-aidr":
         from .aidr_export import AIDRExportError, export_aidr

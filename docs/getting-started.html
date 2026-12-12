@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
   <title>Getting started &mdash; Harnessie</title>
-  <meta name="description" content="The five-minute path: install Harnessie, prove it works offline, point it at a model, run a real job, and read the record it leaves.">
+  <meta name="description" content="From install to a first real run: install Harnessie, prove it works offline, point it at a model, run a real job, and read the record it leaves.">
   <meta name="author" content="Sam Rogers">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <meta name="theme-color" content="#2f6b28">
@@ -17,14 +17,14 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Harnessie">
   <meta property="og:title" content="Getting started &mdash; Harnessie">
-  <meta property="og:description" content="The five-minute path: install Harnessie, prove it works offline, point it at a model, run a real job, and read the record it leaves.">
+  <meta property="og:description" content="From install to a first real run: install Harnessie, prove it works offline, point it at a model, run a real job, and read the record it leaves.">
   <meta property="og:image" content="https://harnessie.com/imgs/og.png">
   <meta property="og:url" content="https://harnessie.com/getting-started.html">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Getting started &mdash; Harnessie">
-  <meta name="twitter:description" content="The five-minute path: install Harnessie, prove it works offline, point it at a model, run a real job, and read the record it leaves.">
+  <meta name="twitter:description" content="From install to a first real run: install Harnessie, prove it works offline, point it at a model, run a real job, and read the record it leaves.">
   <meta name="twitter:image" content="https://harnessie.com/imgs/og.png">
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://harnessie.com/getting-started.html","url":"https://harnessie.com/getting-started.html","name":"Getting started - Harnessie","description":"The five-minute path: install Harnessie, prove it works offline, point it at a model, run a real job, and read the record it leaves.","isPartOf":{"@type":"WebSite","@id":"https://harnessie.com/#website","url":"https://harnessie.com/","name":"Harnessie"},"inLanguage":"en"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Harnessie","item":"https://harnessie.com/"},{"@type":"ListItem","position":2,"name":"Getting started","item":"https://harnessie.com/getting-started.html"}]}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://harnessie.com/getting-started.html","url":"https://harnessie.com/getting-started.html","name":"Getting started - Harnessie","description":"From install to a first real run: install Harnessie, prove it works offline, point it at a model, run a real job, and read the record it leaves.","isPartOf":{"@type":"WebSite","@id":"https://harnessie.com/#website","url":"https://harnessie.com/","name":"Harnessie"},"inLanguage":"en"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Harnessie","item":"https://harnessie.com/"},{"@type":"ListItem","position":2,"name":"Getting started","item":"https://harnessie.com/getting-started.html"}]}]}</script>
   <style>
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
     :root {
@@ -111,6 +111,7 @@
       <span>Harnessie</span>
     </a>
     <div class="links">
+      <a href="/tutorial.html">Tutorial</a>
       <a href="/quickstart.html">Quickstart</a>
       <a href="/getting-started.html" aria-current="page">Getting started</a>
       <a href="/ladder.html">Modes</a>
@@ -129,29 +130,50 @@
   <main id="main-content" class="doc-content">
     <p class="crumb"><a href="/">harnessie.com</a> &nbsp;/&nbsp; docs &nbsp;/&nbsp; Getting started</p>
     <h1>Getting started with Harnessie</h1>
-<p>This is the five-minute path: install, prove the harness works offline, point it at a model, run a real job, and read the record it leaves behind. The full reference is <a href="/guide.html">the user guide</a>.</p>
-<p>New to this? You are welcome here. A harness is the structure you put around an AI model so it can do real work while you stay in control: it sets what the AI may do, checks the work before moving on, and writes down what happened. Harnessie is built to be a safe first one. Installation reaches the package index, but the offline verification commands and guided mock run call no AI provider. Provider access begins only when you configure and opt into it. If you have never used a terminal or cloned a repository, start with the gentler <a href="/quickstart.html">quickstart</a>, which assumes no git or shell fluency and includes a glossary and a Windows/WSL2 page.</p>
+<p>This is the path from install to a first real run: install, prove the harness works offline, point it at a model, run a real job, and read the record it leaves behind. The full reference is <a href="/guide.html">the user guide</a>.</p>
+<p>New to this? You are welcome here. A harness is the structure you put around an AI model so it can do real work while you stay in control: it sets what the AI may do, checks the work before moving on, and writes down what happened. Harnessie is built to be a safe first one; the <a href="/threat-model.html">threat model</a> lists each safety property beside the code and the test that enforce it. Installation reaches the package index, but the offline verification commands and guided mock run call no AI provider. Provider access begins only when you configure and opt into it. If you have never used a terminal or cloned a repository, start with the gentler <a href="/quickstart.html">quickstart</a>, which assumes no git or shell fluency and includes a glossary and a Windows/WSL2 page.</p>
 <p>In more technical terms: Harnessie is a brain-agnostic multi-agent harness. An orchestrator decomposes a goal into task packets, cheap workers execute them inside a jailed workspace, and an independent verifier gates every phase before the next one starts. The structure carries the quality floor; the model carries the ceiling. You swap models by editing one YAML file.</p>
 <h2 id="1-install">1. Install</h2>
 <p>Requires Python 3.11 or newer. PyYAML and jsonschema install automatically; the model adapters are standard-library, so no vendor SDK is needed.</p>
 <pre tabindex="0"><code>pip install harnessie          # or: pipx install / uv tool install
 harnessie init my-project      # scaffold + guided readiness check + zero-dollar mock run
 cd my-project</code></pre>
-<p>This documentation covers published Harnessie 1.5.1 on GitHub and PyPI. Check the installed package version before relying on the security repairs (<code>atif</code> needs 1.5.0 or newer). Homebrew and Verify Action still pin core 1.5.0; their separate release status is tracked in NEXT.md. The 1.5.1 core publication evidence is in audits/release-1.5.1.md.</p>
+<p><code>harnessie init</code> prints (recorded on macOS with 1.5.1; your Python version and sandbox line may differ):</p>
+<pre tabindex="0"><code>initialized Harnessie project at .../my-project
+wrote 9 file(s)
+
+Guided first run — is this machine ready?
+
+  [ok  ] Python: Python 3.15 meets the 3.11+ requirement.
+  [ok  ] Sandbox: OS sandbox backend detected: seatbelt. Shell work will be confined.
+  [ok  ] API keys: No API key needed: this scaffold uses the mock brain, so your first run costs zero dollars. To use a real brain later, edit config/models.yaml and export its key as an environment variable (never store a key in the file).
+  [ok  ] First run: Zero-dollar mock run: 2/2 eval baseline checks passed. Your harness works end to end and billed nothing.
+
+You are ready. Run your first workflow:
+  harnessie run workflows/build-and-verify.yaml --goal &quot;your goal here&quot;
+Then read what happened in plain language:
+  harnessie report &lt;run_id&gt;</code></pre>
+<p>The <code>harnessie run</code> it suggests stops at the first phase under the scaffold&#x27;s mock model, which plans nothing; the <a href="/quickstart.html#step-3-run-your-first-real-workflow">quickstart</a> shows that output. This page continues in a source checkout with a real model.</p>
+<p>This documentation covers published Harnessie 1.5.1 on GitHub and PyPI. Homebrew 1.5.1 and Verify Action v0.2.4 passed fresh consumer checks against core 1.5.1; the evidence is in <a href="https://github.com/snapsynapse/harnessie/blob/main/audits/release-1.5.1.md#downstream-acceptance">the release record</a>.</p>
 <p>Working on Harnessie itself (or wanting the test suite)? Install from source instead:</p>
 <pre tabindex="0"><code>git clone https://github.com/snapsynapse/harnessie.git
 cd harnessie
 pip install -e &quot;.[dev]&quot;</code></pre>
 <h2 id="2-prove-it-works-offline">2. Prove it works offline</h2>
-<p>The test suite and the eval scorecard both run against a deterministic mock brain with no network. Run them first; if they pass, the harness is sound on your machine before any API key is involved.</p>
+<p>The test suite and the eval scorecard both run against a deterministic mock brain with no network. Run them first; if they pass, the harness&#x27;s own tests and evals pass on your machine before any API key is involved.</p>
 <pre tabindex="0"><code>python3 -m pytest -q            # unit + integration suite, mock brain
 python3 -m harness.cli eval     # deterministic eval scorecard
 python3 -m harness.cli verify-manifest</code></pre>
-<p>You should see the suite pass and the eval print one <code>PASS</code> line per scenario. Nothing here calls a provider or touches the network.</p>
+<p>You should see the suite pass and the eval print one <code>PASS</code> line per scenario. On 2026-11-25, at the 1.5.1 source, the summary lines read as below; counts change as tests are added.</p>
+<pre tabindex="0"><code>2319 passed, 4 skipped, 28 xfailed
+eval scorecard: 76/76 passed
+trust manifest OK: 21 file(s)</code></pre>
+<p>Nothing here calls a provider or touches the network.</p>
 <h2 id="3-point-it-at-a-brain">3. Point it at a brain</h2>
 <p>Models live in <code>config/models.yaml</code> as named tiers. Out of the box the <code>frontier</code>, <code>mid</code>, and <code>cheap</code> tiers are Anthropic models and read their key from an environment variable; the <code>local</code> tier is any OpenAI-compatible endpoint (Ollama, vLLM, llama.cpp, and similar).</p>
-<p>Pick one:</p>
-<pre tabindex="0"><code>export ANTHROPIC_API_KEY=...    # use the Anthropic tiers</code></pre>
+<p>Pick one. To use the Anthropic tiers, run the command below. After it starts, the shell waits silently: paste the API key, which is not shown, and press Return. Reading it this way keeps the key out of shell history.</p>
+<p>Literal</p>
+<pre tabindex="0"><code>read -rs ANTHROPIC_API_KEY &amp;&amp; export ANTHROPIC_API_KEY</code></pre>
 <p>Or run entirely local by leaving the key unset and routing task classes at the <code>local</code> tier in <code>config/models.yaml</code> (it already points at <code>http://localhost:11434/v1</code>). You never put a key in the file; the file names the environment variable, the harness reads it at run time.</p>
 <p>To smoke-test real providers before a workflow, opt in explicitly:</p>
 <pre tabindex="0"><code>HARNESSIE_LIVE=1 \
@@ -162,7 +184,7 @@ python3 -m harness.cli eval --live</code></pre>
 <p>The simplest built-in workflow plans a code change, implements it, and gates it on tests plus an independent verifier.</p>
 <pre tabindex="0"><code>python3 -m harness.cli run workflows/build-and-verify.yaml \
   --goal &quot;a CLI todo app with tests&quot;</code></pre>
-<p>Every run gets an id. The command prints it, and the run&#x27;s artifacts land under <code>runs/&lt;run_id&gt;/</code>.</p>
+<p>Every run gets an id. The command prints it, and the run&#x27;s artifacts land under <code>runs/&lt;run_id&gt;/</code>. The output depends on the model, so there&#x27;s no fixed transcript here: it streams one line per event, then ends with a summary naming each phase&#x27;s status and the one action to take, in the shape the <a href="/quickstart.html#step-4-read-what-happened">quickstart</a> shows.</p>
 <p>The built-in worker is a declared <code>phase_type</code>, so its first exact contract is a maiden voyage. Harnessie runs and verifies it in the ignored <code>.maiden/</code> runtime directory without changing <code>workspace/</code>, then reports <code>needs_approval</code>. Inspect the staged path named in the report, run <code>harnessie approve-maiden &lt;run_id&gt; implement</code>, and resume with the same workflow and goal. Later runs of that unchanged contract write normally.</p>
 <p>For a worked, data-backed example (assessing a policy against a list of obligations, with a verifier that catches fabricated citations) see <a href="https://github.com/snapsynapse/harnessie/blob/main/examples/policy-compliance/README.md">examples/policy-compliance/README.md</a>.</p>
 <h2 id="5-read-the-evidence">5. Read the evidence</h2>
@@ -184,6 +206,7 @@ python3 -m harness.cli audit  &lt;run_id&gt;   # verify the hash chain + governa
 <footer>
   <div class="container">
     <div class="row">
+      <a href="/tutorial.html">Tutorial</a>
       <a href="/quickstart.html">Quickstart</a>
       <a href="/getting-started.html">Getting started</a>
       <a href="/ladder.html">Modes</a>

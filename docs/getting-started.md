@@ -1,8 +1,8 @@
 # Getting started with Harnessie
 
-This is the five-minute path: install, prove the harness works offline, point it at a model, run a real job, and read the record it leaves behind. The full reference is [the user guide](GUIDE.md).
+This is the path from install to a first real run: install, prove the harness works offline, point it at a model, run a real job, and read the record it leaves behind. The full reference is [the user guide](GUIDE.md).
 
-New to this? You are welcome here. A harness is the structure you put around an AI model so it can do real work while you stay in control: it sets what the AI may do, checks the work before moving on, and writes down what happened. Harnessie is built to be a safe first one. Installation reaches the package index, but the offline verification commands and guided mock run call no AI provider. Provider access begins only when you configure and opt into it. If you have never used a terminal or cloned a repository, start with the gentler [quickstart](quickstart.md), which assumes no git or shell fluency and includes a glossary and a Windows/WSL2 page.
+New to this? You are welcome here. A harness is the structure you put around an AI model so it can do real work while you stay in control: it sets what the AI may do, checks the work before moving on, and writes down what happened. Harnessie is built to be a safe first one; the [threat model](threat-model.md) lists each safety property beside the code and the test that enforce it. Installation reaches the package index, but the offline verification commands and guided mock run call no AI provider. Provider access begins only when you configure and opt into it. If you have never used a terminal or cloned a repository, start with the gentler [quickstart](quickstart.md), which assumes no git or shell fluency and includes a glossary and a Windows/WSL2 page.
 
 In more technical terms: Harnessie is a brain-agnostic multi-agent harness. An orchestrator decomposes a goal into task packets, cheap workers execute them inside a jailed workspace, and an independent verifier gates every phase before the next one starts. The structure carries the quality floor; the model carries the ceiling. You swap models by editing one YAML file.
 
@@ -16,7 +16,28 @@ harnessie init my-project      # scaffold + guided readiness check + zero-dollar
 cd my-project
 ```
 
-This documentation covers published Harnessie 1.5.1 on GitHub and PyPI. Check the installed package version before relying on the security repairs (`atif` needs 1.5.0 or newer). Homebrew and Verify Action still pin core 1.5.0; their separate release status is tracked in NEXT.md. The 1.5.1 core publication evidence is in audits/release-1.5.1.md.
+`harnessie init` prints (recorded on macOS with 1.5.1; your Python version and sandbox line may differ):
+
+```text
+initialized Harnessie project at .../my-project
+wrote 9 file(s)
+
+Guided first run — is this machine ready?
+
+  [ok  ] Python: Python 3.15 meets the 3.11+ requirement.
+  [ok  ] Sandbox: OS sandbox backend detected: seatbelt. Shell work will be confined.
+  [ok  ] API keys: No API key needed: this scaffold uses the mock brain, so your first run costs zero dollars. To use a real brain later, edit config/models.yaml and export its key as an environment variable (never store a key in the file).
+  [ok  ] First run: Zero-dollar mock run: 2/2 eval baseline checks passed. Your harness works end to end and billed nothing.
+
+You are ready. Run your first workflow:
+  harnessie run workflows/build-and-verify.yaml --goal "your goal here"
+Then read what happened in plain language:
+  harnessie report <run_id>
+```
+
+The `harnessie run` it suggests stops at the first phase under the scaffold's mock model, which plans nothing; the [quickstart](quickstart.md#step-3-run-your-first-real-workflow) shows that output. This page continues in a source checkout with a real model.
+
+This documentation covers published Harnessie 1.5.1 on GitHub and PyPI. Homebrew 1.5.1 and Verify Action v0.2.4 passed fresh consumer checks against core 1.5.1; the evidence is in [the release record](../audits/release-1.5.1.md#downstream-acceptance).
 
 Working on Harnessie itself (or wanting the test suite)? Install from source instead:
 
@@ -28,7 +49,7 @@ pip install -e ".[dev]"
 
 ## 2. Prove it works offline
 
-The test suite and the eval scorecard both run against a deterministic mock brain with no network. Run them first; if they pass, the harness is sound on your machine before any API key is involved.
+The test suite and the eval scorecard both run against a deterministic mock brain with no network. Run them first; if they pass, the harness's own tests and evals pass on your machine before any API key is involved.
 
 ```bash
 python3 -m pytest -q            # unit + integration suite, mock brain
@@ -36,16 +57,25 @@ python3 -m harness.cli eval     # deterministic eval scorecard
 python3 -m harness.cli verify-manifest
 ```
 
-You should see the suite pass and the eval print one `PASS` line per scenario. Nothing here calls a provider or touches the network.
+You should see the suite pass and the eval print one `PASS` line per scenario. On 2026-11-25, at the 1.5.1 source, the summary lines read as below; counts change as tests are added.
+
+```text
+2319 passed, 4 skipped, 28 xfailed
+eval scorecard: 76/76 passed
+trust manifest OK: 21 file(s)
+```
+
+Nothing here calls a provider or touches the network.
 
 ## 3. Point it at a brain
 
 Models live in `config/models.yaml` as named tiers. Out of the box the `frontier`, `mid`, and `cheap` tiers are Anthropic models and read their key from an environment variable; the `local` tier is any OpenAI-compatible endpoint (Ollama, vLLM, llama.cpp, and similar).
 
-Pick one:
+Pick one. To use the Anthropic tiers, run the command below. After it starts, the shell waits silently: paste the API key, which is not shown, and press Return. Reading it this way keeps the key out of shell history.
 
+Literal
 ```bash
-export ANTHROPIC_API_KEY=...    # use the Anthropic tiers
+read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY
 ```
 
 Or run entirely local by leaving the key unset and routing task classes at the `local` tier in `config/models.yaml` (it already points at `http://localhost:11434/v1`). You never put a key in the file; the file names the environment variable, the harness reads it at run time.
@@ -67,7 +97,7 @@ python3 -m harness.cli run workflows/build-and-verify.yaml \
   --goal "a CLI todo app with tests"
 ```
 
-Every run gets an id. The command prints it, and the run's artifacts land under `runs/<run_id>/`.
+Every run gets an id. The command prints it, and the run's artifacts land under `runs/<run_id>/`. The output depends on the model, so there's no fixed transcript here: it streams one line per event, then ends with a summary naming each phase's status and the one action to take, in the shape the [quickstart](quickstart.md#step-4-read-what-happened) shows.
 
 The built-in worker is a declared `phase_type`, so its first exact contract is a maiden voyage. Harnessie runs and verifies it in the ignored `.maiden/` runtime directory without changing `workspace/`, then reports `needs_approval`. Inspect the staged path named in the report, run `harnessie approve-maiden <run_id> implement`, and resume with the same workflow and goal. Later runs of that unchanged contract write normally.
 

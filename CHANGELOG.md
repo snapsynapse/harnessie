@@ -4,7 +4,9 @@ All notable changes to Harnessie are recorded here. Format loosely follows Keep 
 
 ## Unreleased
 
-No changes recorded.
+- Add offline `harnessie compare` for two prepared workspaces, with Markdown and JSON receipts and separate proof files.
+- Clarify successful checks-only output in the CLI and report. The verify exit codes remain unchanged. Recorded 1.5.1 examples retain their original wording.
+- Link the interactive Café replay and verification tutorial from the homepage.
 
 ## 1.5.1 (2026-11-19)
 

@@ -49,3 +49,6 @@ workspace/
 # tracked ROADMAP.md; promote an item to the public file only after a scrub
 # pass. Never referenced from any tracked file beyond this comment.
 ROADMAP-PRIVATE.md
+
+# Operator session notes and launch commands (local paths): never tracked
+.operator/

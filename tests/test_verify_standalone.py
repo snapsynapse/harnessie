@@ -118,6 +118,7 @@ def test_passing_checks_no_verifier_verifies(tmp_path):
     out = run_standalone_verify(req)
     assert out.exit_code == EXIT_VERIFIED
     report = out.report_path.read_text(encoding="utf-8")
+    assert "Written claims were not assessed" in out.summary and out.summary.splitlines()[0] in report
     assert "[PASS] truth" in report
     assert "criteria_sha256" in report
 

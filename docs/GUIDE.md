@@ -19,6 +19,7 @@ The complete guide to running, configuring, and extending Harnessie. If you are 
 - [When a run halts](#when-a-run-halts)
 - [Security model](#security-model)
 - [Extending the harness](#extending-the-harness)
+- [Harbor and OpenEnv interoperability](#harbor-and-openenv-interoperability)
 - [Evaluation](#evaluation)
 - [FAQ](#faq)
 
@@ -54,7 +55,7 @@ Python 3.11 or newer. PyYAML and jsonschema install with Harnessie. Install from
 pip install harnessie   # or: pipx install harnessie / uv tool install harnessie
 ```
 
-This source documentation covers the local 1.5.1 security repair candidate. Published Harnessie 1.5.0 remains the GitHub, PyPI, Homebrew and Verify Action core version until a separate release and downstream propagation are verified. `atif` requires version 1.5.0 or newer; `export-aidr` requires 1.4.1 or newer. `NEXT.md` records the release boundary.
+This documentation covers published Harnessie 1.5.1 on GitHub and PyPI; Homebrew 1.5.1 and Verify Action v0.2.4 passed fresh consumer checks against it ([release record](../audits/release-1.5.1.md#downstream-acceptance)). `atif` requires version 1.5.0 or newer; `export-aidr` requires 1.4.1 or newer. `NEXT.md` records remaining work.
 
 Developing on the harness itself (or wanting the test suite), install from source:
 
@@ -393,6 +394,10 @@ Adding a role. A role is a markdown prompt file plus its kind. Orchestrators liv
 
 Adding a workflow. Write a new YAML file under `workflows/` following the schema in [Writing a workflow](#writing-a-workflow). Nothing about the harness needs to change; workflows are declared, not coded.
 
+## Harbor and OpenEnv interoperability
+
+Harnessie 1.5.0 names the harness on every result: `harnessie verify` reports, `harnessie report` and a `harness_identity` event carry the installed version, the inward-manifest digest and a digest of the registered tool surface beside the brain's identity. `harness/trace_eval.py` counts tool-contract breaks (registry refusals with `action_unsupported`, `malformed_arguments` or `bad_arguments`) and tool calls per completed task; the live scorecard's `tool_contract` row publishes the count per brain in [docs/brains.md](brains.md), with the first measured local brains recorded in [audits/live-scorecard-2026-10-05/](../audits/live-scorecard-2026-10-05/README.md). `harnessie atif RUN_ID_OR_DIR [--out PATH] [--force]` exports a run's or verify report's hash-chained event log as an ATIF-v1.7 `trajectory.json`, Harbor's trajectory format, with no model calls; it refuses a broken chain, an unfinished loop or a step gap and reports fields the log does not hold as absent rather than inventing them ([acceptance](../audits/atif-export-acceptance-2026-10-05.md)). The [Harbor verifier example](../examples/harbor-verifier/README.md) maps exit 0 to reward 1, exit 1 to reward 0 and exit 2 to no reward file, so cannot-verify stays unscorable rather than scored wrong ([acceptance](../audits/harbor-verifier-acceptance-2026-10-05.md)); the [Harbor agent example](../examples/harbor-agent/README.md) runs Harnessie's loop host side with the builtin worker policy unchanged and tool effects landing in the Harbor environment ([acceptance](../audits/harbor-agent-acceptance-2026-10-05.md)). These are contract and plumbing results on one backend and one local model, not evidence about any brain; token-level ATIF agreement needs a token-returning engine such as vLLM or SGLang.
+
 ## Evaluation
 
 Harnessie ships deterministic eval scorecards that run against a mock brain with no network, so behavior is reproducible. `harnessie eval` runs the default suites; pass a suite YAML to run one. Scenarios come in three shapes: golden cases that must pass, risky cases that must fail closed, and recovery cases that must route through the declared ladder. The governance suite scores consent, ownership, contest, and audit behavior specifically, so those guarantees are measured rather than assumed. `harnessie eval --live` is the separate, operator-opted-in provider scorecard; it skips visibly without `HARNESSIE_LIVE=1` and provider configuration. See [EVALS.md](../EVALS.md) for the scenario schema and how to add cases.
@@ -413,7 +418,7 @@ How do I make an agent stop overwriting another agent's files? Declare lanes in 
 
 ## See also
 
-- [Getting started](getting-started.md): the five-minute path.
+- [Getting started](getting-started.md): from install to a first real run.
 - [ARCHITECTURE.md](../ARCHITECTURE.md): the design rationale and source-to-decision map.
 - [GOVERNANCE.md](../GOVERNANCE.md): consent, ownership, contests, and audit in full.
 - [SECURITY.md](../SECURITY.md): the threat model and sandbox backends.
