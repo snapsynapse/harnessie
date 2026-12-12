@@ -195,6 +195,40 @@ ACTIONS = {
 }
 
 
+SETUP_HINTS = {
+    "check_interpreter": "Pass --python with the path to an executable project Python. Keep its virtual environment link.",
+    "launch_failed": "Check that --python points to a runnable project interpreter visible inside the sandbox. On Linux, keep virtual environments outside /tmp.",
+    "pytest_unavailable": "Pass --python with a trusted project interpreter that can import pytest. Check it with python -I -m pytest --version.",
+    "unsupported_entry": "Use a small project with regular, non-executable files. Check for links, submodules and unresolved Git conflicts.",
+    "unsafe_link": "Use a regular file inside the project. A linked input cannot establish snapshot identity.",
+    "unsupported_path": "Use a minimal project without credential paths, caches, compiled modules or unsafe filenames.",
+    "credential_detected": "Prepare a separate, sanitized fixture without credentials. Keep the original data private.",
+    "custom_discovery": "Use a separate fixture without custom pytest options or discovery rules.",
+    "invalid_configuration": "Check the tracked project configuration for invalid TOML, INI or UTF-8.",
+    "configuration_changed": "Compare under identical configuration and fixtures. Isolate the implementation change.",
+    "unreviewed_configuration": "Use a fixture without untracked or ignored test configuration.",
+    "ambiguous_import": "Check for competing flat and src modules. The imported module must exist at one path on both sides.",
+    "no_project_import": "Import a project module directly in the selected test.",
+    "invalid_test": "Check the selected test file for Python syntax errors.",
+    "separate_test": "Keep only imports, test functions and an optional module docstring in a candidate-only test file.",
+    "select_named_test": "Supply --base HEAD and one relative test node after -- pytest, such as tests/test_slug.py::test_accents.",
+    "use_git_root": "Run the comparison from the top-level Git project directory.",
+    "git_input": "Check the local Git repository and confirm that the requested commits are available locally.",
+    "unsafe_destination": "Choose a new receipt directory with an existing parent outside the project.",
+    "sandbox_unavailable": "Use an environment with an admitted Seatbelt or bubblewrap sandbox.",
+    "source_drift": "Wait for edits to finish and review both inputs again before comparing.",
+}
+
+
+def _guidance(record):
+    action = record["next_action"]
+    if action == "check_setup":
+        for error in record["operational"]["errors"]:
+            if error in SETUP_HINTS:
+                return SETUP_HINTS[error]
+    return ACTIONS[action]
+
+
 def _attempts(observations):
     if not observations:
         return "Not run"
@@ -245,7 +279,7 @@ def readable(record):
     action = record["next_action"]
     lines += [
         "",
-        f"Exit {code}. {ACTIONS[action]} (`{action}`)",
+        f"Exit {code}. {_guidance(record)} (`{action}`)",
         "",
         SCOPE + " A person decides whether the requirement is met.",
         "",
@@ -368,6 +402,8 @@ def compare(args):
             errors.append("publication_failed")
             _decide(record, errors, False)
     if not record["receipt_persisted"]:
-        print("No new receipt was published. " + ACTIONS[record["next_action"]], file=sys.stderr)
+        print("No new receipt was published. " + _guidance(record), file=sys.stderr)
+    elif args.json and record["exit_code"]:
+        print(_guidance(record), file=sys.stderr)
     print(json.dumps(record) if args.json else readable(record))
     return record["exit_code"]

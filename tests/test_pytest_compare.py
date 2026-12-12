@@ -577,6 +577,23 @@ def test_d02_launch_and_missing_pytest(visible_project):
     obs = obj["checks"][0]["base"][0]
     assert obj["exit_code"] == 2 and obs["reason"] == "pytest_unavailable"
     assert obs["native_exit"] == 1 and not obj["checks"][0]["candidate"]
+    assert "--python" in (visible_project / "out/receipt.md").read_text()
+
+
+def test_first_run_unlaunchable_python_has_no_native_exit(tmp_path):
+    from harness.compare_runner import _WAIT, _child_status
+
+    proc = subprocess.run(
+        [sys.executable, "-I", "-S", "-c", _WAIT, "challenge", tmp_path / "absent"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 2
+    assert _child_status(proc.stderr, "challenge", 2) == "launch_failed"
+    assert _child_status(proc.stderr, "other", 2) is None
+    assert _child_status(proc.stderr, "challenge", 0) is None
+    assert _child_status("HARNESSIE_WAIT challenge 2", "challenge", 2) == 2
 
 
 @needs_runner
@@ -994,3 +1011,139 @@ def test_d11_candidate_output_limit_after_baseline(tmp_path):
     assert row["candidate"][0]["native_exit"] == 0 and row["candidate"][0]["reason"] == "truncated"
     runs = proof_runs(tmp_path)
     assert len(runs) == 2 and runs[-1]["stderr_over"] and not runs[-1]["stdout_over"]
+
+
+@needs_runner
+@pytest.mark.parametrize(
+    "name,content",
+    [
+        ("setup.cfg", "[metadata]\nname = cafe\n"),
+        ("tox.ini", "[tox]\nenvlist = py311\n[testenv]\ncommands = pytest\n"),
+        ("pytest.ini", "[pytest]\ntestpaths = tests\n"),
+        ("pyproject.toml", '[tool.pytest.ini_options]\ntestpaths = ["tests"]\n'),
+        (None, '"""Regression for article slugs."""\n'),
+    ],
+)
+def test_first_run_compatible_inputs(tmp_path, name, content):
+    root = project(tmp_path)
+    if name:
+        (root / name).write_text(content)
+        git(root, "add", name)
+        git(root, "commit", "-qm", "Fixed project metadata")
+    else:
+        (root / "tests/test_slug.py").write_text(content + CHECK)
+    obj = invoke(root)
+    assert obj["exit_code"] == 0 and obj["gate"]["status"] == "demonstrated"
+    assert all(run["report"]["configuration"][0]["args"] == [NODE] for run in proof_runs(tmp_path))
+
+
+@pytest.mark.parametrize(
+    "name,content,reason",
+    [
+        ("setup.cfg", "[tool:pytest]\naddopts = -k other\n", "custom_discovery"),
+        ("tox.ini", "[pytest]\npythonpath = src\n", "custom_discovery"),
+        ("pytest.ini", "[pytest]\ntestpaths = tests\naddopts = -q\n", "custom_discovery"),
+        ("pyproject.toml", '[tool.pytest.ini_options]\naddopts = "-q"\n', "custom_discovery"),
+        ("pyproject.toml", "[tool.pytest\n", "invalid_configuration"),
+        ("pytest.ini", "[pytest]\nunknown = 1\n", "custom_discovery"),
+        ("setup.cfg", "[metadata]\nname = cafe\n", "configuration_changed"),
+        ("scripts/lint.sh", "#!/bin/sh\nexit 0\n", "unsupported_entry"),
+    ],
+)
+def test_first_run_refusals(tmp_path, name, content, reason):
+    root = project(tmp_path)
+    path = root / name
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(content)
+    if name.endswith(".sh"):
+        path.chmod(0o755)
+    git(root, "add", name)
+    git(root, "commit", "-qm", "Policy fixture")
+    if reason == "configuration_changed":
+        path.write_text(content + "version = 2\n")
+    obj = invoke(root)
+    assert obj["operational"]["errors"] == [reason]
+    assert obj["exit_code"] == 2 and not obj["checks"] and not obj["receipt_persisted"]
+
+
+def test_first_run_no_interpreter_has_private_recovery(tmp_path):
+    root = project(tmp_path)
+    p = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "harness.cli",
+            "--root",
+            root,
+            "compare",
+            "--base",
+            "HEAD",
+            "--json",
+            "--python",
+            tmp_path / "CANARY_missing",
+            "--",
+            "pytest",
+            NODE,
+        ],
+        cwd=ROOT,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert p.returncode == 2
+    assert json.loads(p.stdout)["operational"]["errors"] == ["check_interpreter"]
+    assert "--python" in p.stderr and "CANARY" not in p.stdout + p.stderr
+
+
+@needs_runner
+def test_posix_cafe_consumer(tmp_path):
+    out = tmp_path / "private output"
+    args = ["sh", EXAMPLE / "check-cafe.sh", out, sys.executable]
+    result = subprocess.run(
+        args, cwd=ROOT, text=True, capture_output=True, check=False, timeout=90, env=scrubbed_env()
+    )
+    assert result.returncode == 0, result.stderr
+    record = json.loads((out / "terminal.json").read_text())
+    assert record["nonce"] != "cafe-example-v1"
+    assert record == json.loads((out / "report/receipt.json").read_text())
+    # A caller cannot reuse the previous output even when it is an exact match.
+    assert subprocess.run(args, cwd=ROOT, capture_output=True, check=False).returncode != 0
+
+
+def test_isolated_cafe_reader(tmp_path):
+    import shutil
+
+    for name in ("valid.json", "read_cafe.py"):
+        shutil.copyfile(EXAMPLE / name, tmp_path / name)
+    good = (tmp_path / "valid.json").read_bytes()
+    receipt = tmp_path / "receipt.json"
+
+    def accepts(stdout, status="0", nonce="cafe-example-v1", delivered=good):
+        receipt.write_bytes(delivered)
+        result = subprocess.run(
+            [sys.executable, "-I", "-S", "read_cafe.py", status, nonce, receipt],
+            cwd=tmp_path,
+            input=stdout,
+            capture_output=True,
+            check=False,
+            env={"PATH": "/usr/bin:/bin"},
+        )
+        return result.returncode == 0
+
+    assert accepts(good)
+    assert not accepts(good, status="1")
+    assert not accepts(good, status="2")
+    assert not accepts(good, nonce="other")
+    assert not accepts(good, delivered=b"{}")
+    assert not accepts(good, delivered=good + good)
+    for broken in (
+        good + good,
+        b"",
+        b"help",
+        b"log\n" + good,
+        good.replace(b'"exit_code":', b'"exit_code": 2, "exit_code":'),
+        good.replace(b'"exit_code": 0', b'"exit_code": false'),
+        good.replace(b'"receipt_persisted": true', b'"receipt_persisted": 1'),
+        good.replace(b"2026-12-12", b"2026-02-31"),
+    ):
+        assert not accepts(broken, delivered=broken)

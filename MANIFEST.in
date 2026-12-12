@@ -1,7 +1,7 @@
 include AIDR_EXPORT.md
 recursive-include tests/fixtures/aidr-0.1.0 *.md *.mjs *.json LICENSE
 recursive-include examples/aidr-export *.py *.md
-recursive-include examples/compare-pytest *.py *.md *.json *.mjs
+recursive-include examples/compare-pytest *.py *.md *.json *.mjs *.sh
 include examples/harbor-verifier/README.md examples/harbor-verifier/harnessie_reward.py examples/harbor-verifier/harnessie_verifier.py
 recursive-include examples/harbor-verifier/tasks/calc-add-mean *.md *.toml *.sh *.py Dockerfile
 # Experimental local pilot code and its source-only tests are not distributed.

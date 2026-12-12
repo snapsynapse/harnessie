@@ -19,9 +19,12 @@ for (const mutate of [
   r => r.request.base = r.request.candidate,
   r => r.request.policy = "0".repeat(64),
   r => r.gate.predicate = "command_exit",
+  r => r.invocation_id = [r.invocation_id],
+  r => r.finished = "2026-02-31T01:02:03Z",
+  r => r.finished = 0,
 ]) {
   const r = JSON.parse(good);
   mutate(r);
   assert(!acceptCafe(JSON.stringify(r), 0, nonce));
 }
-console.log("Café consumer accepted the fixed example and refused 14 invalid inputs.");
+console.log("Café consumer accepted the fixed example and refused 17 invalid inputs.");

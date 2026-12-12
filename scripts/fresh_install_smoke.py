@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import secrets
 import subprocess
 import sys
 import tempfile
@@ -41,8 +42,49 @@ def run(
     return result
 
 
+def compare_smoke(python: Path, temp: Path) -> None:
+    """Run the installed producer with and without the project interpreter."""
+    example = Path(__file__).resolve().parents[1] / "examples" / "compare-pytest"
+    backend = run([str(python), "-I", "-c",
+                   "from harness.sandbox import backend_name; print(backend_name())"], temp)
+    if backend.stdout.strip() not in ("seatbelt", "bwrap"):
+        print("SKIP installed comparison: no admitted Seatbelt or bubblewrap backend")
+        return
+    for label, expected, options in (
+        ("without-pytest", 2, []),
+        ("with-project-python", 0, ["--python", sys.executable]),
+    ):
+        nonce = secrets.token_hex(16)
+        report = temp / label
+        process = subprocess.run(
+            [python, "-I", example / "demo.py", "--json", "--nonce", nonce,
+             "--report-dir", report, *options],
+            cwd=temp, env={k: v for k, v in os.environ.items() if not k.startswith("PYTHON")},
+            capture_output=True, check=False, timeout=120,
+        )
+        if process.returncode != expected:
+            raise RuntimeError(f"installed comparison {label} exited {process.returncode}")
+        result = json.loads(process.stdout)
+        if (result["nonce"] != nonce or result["exit_code"] != expected
+                or result != json.loads((report / "receipt.json").read_bytes())
+                or result["invocation_id"] not in (report / "receipt.md").read_text()):
+            raise RuntimeError(f"installed comparison {label} receipt mismatch")
+        if expected == 2:
+            if result["operational"]["errors"] != ["pytest_unavailable"] or b"--python" not in process.stderr:
+                raise RuntimeError("missing project interpreter guidance")
+        else:
+            subprocess.run(
+                [python, "-I", "-S", example / "read_cafe.py", str(process.returncode),
+                 nonce, report / "receipt.json"],
+                input=process.stdout, cwd=temp, check=True,
+            )
+    print("installed comparison OK: missing pytest refused, project Python passed")
+
+
 def smoke(wheel: Path) -> None:
-    with tempfile.TemporaryDirectory(prefix="harnessie-install-smoke-") as raw:
+    # Bubblewrap replaces /tmp. Its supervisor needs the wheel's Python to be visible.
+    parent = Path.home() if sys.platform == "linux" else None
+    with tempfile.TemporaryDirectory(prefix="harnessie-install-smoke-", dir=parent) as raw:
         # macOS exposes tempfile's default /var path through a symlink. Use the
         # real fixture root because the exporter deliberately refuses aliases.
         temp = Path(raw).resolve()
@@ -59,6 +101,7 @@ def smoke(wheel: Path) -> None:
         help_result = run([str(cli), "--help"], temp)
         for command in (
             "approve-maiden",
+            "compare",
             "ownership",
             "observe",
             "export-aidr",
@@ -68,6 +111,7 @@ def smoke(wheel: Path) -> None:
             if command not in help_result.stdout:
                 raise RuntimeError(f"installed CLI help omits {command}")
 
+        compare_smoke(python, temp)
         run(
             [str(cli), "eval"],
             temp,

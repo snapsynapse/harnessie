@@ -103,6 +103,7 @@ for (const mutate of [
   r => r.checks[0].candidate[1].import_in_snapshot = null,
   r => r.operational.errors.push("cleanup_failed"), r => r.operational.status = "failed",
   r => r.invocation_id = null, r => r.finished = "yesterday", r => r.extra = "unexpected",
+  r => r.finished = "2026-02-31T01:02:03Z", r => r.finished = "2026-01-01T24:00:00Z",
 ]) {
   const copy = structuredClone(pass);
   mutate(copy);

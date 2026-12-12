@@ -30,6 +30,18 @@ harnessie compare --base HEAD --python "PROJECT_PYTHON" -- pytest "NODE_ID"
 - Add options before the separator. Use `--candidate REF` for a committed candidate, repeat `--guard NODE_ID` for required regression checks, or set `--report-dir PATH` to a new folder with an existing parent outside the project. The default is a unique sibling of the Git root. Standard error shows the private preview and destination. The command never prompts or installs dependencies.
 - Each check uses a separate pytest process and a fresh copy. On apparent improvement or a candidate assertion failure with usable baseline evidence, both sides repeat in reverse order, including eligible guards. A blocked check stays incomplete and does not get a second chance when another check repeats. The network is denied. Home, temporary storage and cache paths are private to the attempt. Pytest option inheritance, third-party plugin autoload and the cache provider are disabled. Source is read-only. Checks needing writes must use temporary storage.
 - Try a reproducing input when both sides pass. For setup problems, verify the interpreter has pytest and the project dependencies. For import errors inspect the expected and actual paths in the private evidence and remove path overrides. For changed tests or configuration, isolate a separate example under identical fixtures.
+## If the comparison cannot start
+Harnessie uses its own Python unless given `--python`. It never searches for or activates a project environment. To check a trusted interpreter before running the comparison, start outside untrusted project code. On Linux the sandbox has a private `/tmp`. Use an environment outside that directory.
+Replace: PROJECT_PYTHON -> path to the Python executable in the trusted project environment.
+Customize
+```bash
+"PROJECT_PYTHON" -I -m pytest --version
+```
+If pytest is missing, choose a prepared environment with the project dependencies. A missing executable, a launch failure and a missing pytest installation are separate diagnostics. With `--json`, recovery instructions go to standard error.
+
+Keep configuration identical across both versions. The adapter explicitly selects one node per run under its own configuration. It accepts unchanged `setup.cfg` and `tox.ini` without pytest sections. The only supported pytest setting in `pytest.ini` is `[pytest]` with `testpaths = tests`. In `pyproject.toml` the corresponding form is `[tool.pytest.ini_options]` with `testpaths = ["tests"]`. These settings specify the search location for an untargeted run. The comparison still uses the named node. Options that change collection, imports or execution are outside this probe.
+
+A candidate-only test module can begin with a docstring followed by imports and test functions. Keep implementation code in a separate tracked file. For projects with executable files, links or unsupported configuration, isolate a smaller reproducer. Do not strip controls from the original project to obtain a pass.
 ## Did the assertion run?
 Keep the selected test unchanged and put each Python `assert` on its own line in the selected function. The adapter records which of those lines the original reached. A passing candidate must reach them too. This catches a test that returns early on the proposed change, even when pytest reports a pass. A failure inside a helper, an assertion sharing a line with another statement or interference with the Python trace hook can leave the comparison inconclusive.
 The trace runs only in the disposable Python process. It observes line execution in the selected function. It cannot prove which operands were evaluated, how often an assertion mattered or whether the test expresses the requirement. A debugger or coverage tool already using the same trace hook can prevent this check. Skips, deselection, expected failures and unexpected passes cannot establish the transition.
@@ -62,6 +74,13 @@ Literal
 node examples/compare-pytest/check.mjs
 node examples/compare-pytest/check-results.mjs
 ```
+## Check the Café receipt from a POSIX shell
+From this source checkout, use a trusted Python 3.11 or newer with the development dependencies. The [shell caller](check-cafe.sh) creates a new private directory, issues a fresh challenge, records stdout and preserves nonzero producer exits. The [independent reader](read_cafe.py) runs with the standard library only. It compares the actual zero exit, challenge, full terminal object and delivered JSON against the reviewed `valid.json` fixture. A mismatch after exit zero returns 2.
+Literal
+```sh
+sh examples/compare-pytest/check-cafe.sh "../cafe-check-$(date +%s)" python3
+```
+Keep the caller, reference fixture and reader under the recipient's control. This reader is intentionally limited to the recorded Café success, including its producer version and assertion fingerprint. Use the Node interpreter for other reviewed comparisons. This example does not implement the separate experimental `posix-json-v1` contract. Harnessie preserves native exits 0, 1 and 2.
 ## When the runner and the report disagree
 The portable result preserves each native exit or signal separately from Harnessie’s decision. The adapter checks the process exit against the structured report, the pytest session status, and the recorded phase outcomes. A [pytest exit](https://docs.pytest.org/en/stable/reference/exit-codes.html) alone cannot establish that the selected function ran.
 | Evidence | What to inspect |

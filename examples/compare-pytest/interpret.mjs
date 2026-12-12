@@ -31,6 +31,15 @@ export function parseTerminal(stdout) {
   return record;
 }
 
+export function validRunIdentity(r) {
+  if (typeof r?.invocation_id !== "string" || !/^[a-f0-9]{32}$/.test(r.invocation_id) ||
+      typeof r.finished !== "string" ||
+      !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|\+00:00)$/.test(r.finished)) return false;
+  // Date.parse normalizes some impossible calendar dates into another day.
+  const time = Date.parse(r.finished);
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 19) === r.finished.slice(0, 19);
+}
+
 function verifyIdentity(r, exit, expected) {
   exactKeys(r, schema);
   exactKeys(r.gate, fields.gate);
@@ -38,9 +47,7 @@ function verifyIdentity(r, exit, expected) {
   exactKeys(r.operational, fields.operational);
   requireEvidence(r.schema === fields.schema.const && r.command === "compare" &&
     typeof r.producer === "string" && r.producer.length > 0 && r.producer === expected.producer &&
-    typeof r.invocation_id === "string" && /^[a-f0-9]{32}$/.test(r.invocation_id) &&
-    typeof r.finished === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|\+00:00)$/.test(r.finished) &&
-    Number.isFinite(Date.parse(r.finished)));
+    validRunIdentity(r));
   requireEvidence(typeof expected.nonce === "string" && /^[A-Za-z0-9_-]{1,96}$/.test(expected.nonce) &&
     r.nonce === expected.nonce && equal(r.request, expected.request));
   for (const key of ["base", "candidate", "tests", "policy"]) {

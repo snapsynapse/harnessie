@@ -19,7 +19,11 @@ ATTEMPT_TIMEOUT = 30
 # direct child inside the existing sandbox before the launcher folds its status.
 _WAIT = r"""
 import subprocess, sys
-status = subprocess.call(sys.argv[2:])
+try:
+    status = subprocess.call(sys.argv[2:])
+except OSError:
+    print("\nHARNESSIE_WAIT", sys.argv[1], "launch_failed", file=sys.stderr, flush=True)
+    sys.exit(2)
 print("\nHARNESSIE_WAIT", sys.argv[1], status, file=sys.stderr, flush=True)
 sys.exit(status if status >= 0 else 128 - status)
 """
@@ -32,6 +36,8 @@ def _child_status(stderr, token, outer):
     fields = frames[0].split()
     if len(fields) != 3 or fields[1] != token:
         return None
+    if fields[2] == "launch_failed" and outer == 2:
+        return "launch_failed"
     try:
         status = int(fields[2])
     except ValueError:
@@ -333,6 +339,8 @@ def _execute(python, files, node, modules, checkout, proof, backend, workspace):
     if backend == "bwrap" and obs["signal"] is None:
         proof["launcher_exit"] = code
         status = _child_status(proof["stderr"], token, code)
+        if status == "launch_failed":
+            return _unavailable("launch_failed")
         if status is None:
             return dict(obs, reason="exit_mismatch")
         if status < 0:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import configparser
 import hashlib
 import json
 import os
@@ -217,6 +218,42 @@ def _target(name, files, base):
     return modules
 
 
+def _check_config(name, data):
+    """Allow inert metadata only. Never apply project options to the isolated runner."""
+    if name == "conftest.py":
+        return
+    try:
+        text = data.decode("utf-8")
+        if name == "pyproject.toml":
+            tools = tomllib.loads(text).get("tool", {})
+            if not isinstance(tools, dict):
+                raise Refusal("invalid_configuration")
+            if "pytest" not in tools or tools["pytest"] == {
+                "ini_options": {"testpaths": ["tests"]}
+            }:
+                return
+        elif name in ("setup.cfg", "tox.ini", "pytest.ini"):
+            ini = configparser.ConfigParser(interpolation=None)
+            ini.read_string(text)
+            if name == "pytest.ini":
+                # A named node bypasses the default location for bare pytest.
+                lines = [line.strip() for line in text.splitlines() if line.strip()]
+                if (
+                    len(lines) == 2
+                    and lines[0] == "[pytest]"
+                    and re.fullmatch(r"testpaths\s*=\s*tests", lines[1])
+                ):
+                    return
+            elif not any(
+                line.lstrip().startswith("[") and "pytest" in line.lower()
+                for line in text.splitlines()
+            ):
+                return
+    except (UnicodeError, tomllib.TOMLDecodeError, configparser.Error):
+        raise Refusal("invalid_configuration") from None
+    raise Refusal("custom_discovery")
+
+
 def capture(root, ref, candidate, nodes):
     if Path(_git(root, "rev-parse", "--show-toplevel").decode().strip()).resolve() != root:
         raise Refusal("use_git_root")
@@ -240,11 +277,7 @@ def capture(root, ref, candidate, nodes):
         if Path(path).name in CONFIG:
             if base.get(path) != change.get(path):
                 raise Refusal("configuration_changed")
-            if Path(path).name == "pyproject.toml":
-                if "pytest" in tomllib.loads(change[path].decode()).get("tool", {}):
-                    raise Refusal("custom_discovery")
-            elif Path(path).name != "conftest.py":
-                raise Refusal("custom_discovery")
+            _check_config(Path(path).name, change[path])
     original = identity(base)
     tests = {}
     for name in sorted(selected):
@@ -252,11 +285,15 @@ def capture(root, ref, candidate, nodes):
             raise Refusal("test_changed")
         if name not in base:
             # Reject mixed implementation/test modules instead of overlaying arbitrary source.
-            tree = ast.parse(change[name])
+            try:
+                tree = ast.parse(change[name])
+            except SyntaxError:
+                raise Refusal("invalid_test") from None
+            statements = tree.body[1:] if ast.get_docstring(tree) is not None else tree.body
             if any(
                 not isinstance(x, (ast.Import, ast.ImportFrom))
                 and not (isinstance(x, ast.FunctionDef) and x.name.startswith("test_"))
-                for x in tree.body
+                for x in statements
             ):
                 raise Refusal("separate_test")
         tests[name] = {

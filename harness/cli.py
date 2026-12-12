@@ -152,7 +152,12 @@ def main(argv: list[str] | None = None) -> int:
     p_maiden.add_argument("run_id")
     p_maiden.add_argument("phase")
 
-    compare = sub.add_parser("compare", help="compare a named pytest case or prepared workspaces offline")
+    compare = sub.add_parser(
+        "compare", help="compare a named pytest case or prepared workspaces offline",
+        epilog="From the Git root, try harnessie compare --base HEAD -- pytest "
+               "tests/test_slug.py::test_accents. By default pytest runs with Harnessie's Python. "
+               "Put --python before the separator to select your project's trusted interpreter. "
+               "No packages are installed.")
     compare.add_argument("--before", type=Path)
     compare.add_argument("--after", type=Path)
     compare.add_argument("--check", action="append", help="reviewed command (repeatable)")
