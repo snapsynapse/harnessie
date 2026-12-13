@@ -12,11 +12,11 @@ Start with a change we already have. Keep the coding tool and workflow we alread
 
 ## Did the fix change the result?
 
-The 1.6.0 source candidate adds two comparison modes. The [published 1.5.1 package](audits/release-1.5.1.md) does not include them.
+[Harnessie 1.6.0](audits/release-1.6.0.md) ships two experimental comparison modes on GitHub and PyPI.
 
-For a local Python change, try the [experimental named pytest comparison](examples/compare-pytest/README.md) in this source checkout. It compares the working files against a Git baseline and checks what code the selected example actually imported. The separate command comparison below reports command outcomes only.
+For a local Python change, try the [experimental named pytest comparison](examples/compare-pytest/README.md). It compares the working files against a Git baseline and checks what code the selected example actually imported. The separate command comparison below reports command outcomes only.
 
-In this source checkout (unreleased), run the same reviewed commands against two separate prepared directories. Use disposable copies with matching tests and dependencies. Each command runs inside its workspace and can change files there. The sandbox denies network access. No model runs.
+With Harnessie 1.6.0 installed, run the same reviewed commands against two separate prepared directories. Use disposable copies with matching tests and dependencies. Each command runs inside its workspace and can change files there. The sandbox denies network access. No model runs.
 
 Replace: BEFORE_PATH -> path to the original workspace.
 Replace: AFTER_PATH -> path to the proposed workspace.
@@ -24,7 +24,7 @@ Replace: TEST_COMMAND -> the same reviewed regression test command for both work
 Replace: RECEIPT_PATH -> a new report directory outside both workspaces.
 Customize
 ```bash
-python3 -m harness.cli compare --before "BEFORE_PATH" --after "AFTER_PATH" --check "TEST_COMMAND" --report-dir "RECEIPT_PATH"
+harnessie compare --before "BEFORE_PATH" --after "AFTER_PATH" --check "TEST_COMMAND" --report-dir "RECEIPT_PATH"
 ```
 Repeat `--check` for independent checks. Optionally supply one public `--label` per command in order. Inspect the original failure, test contents and environment before concluding the fix worked. A missing dependency can also produce a failing command.
 
@@ -162,7 +162,7 @@ Reference
 - [docs/GUIDE.md](docs/GUIDE.md): the complete user guide, concepts through extension, including workflow authoring, brain configuration, ownership, governance, and the halt-recovery table.
 - [PLUGIN_CONTRACT.md](PLUGIN_CONTRACT.md): the versioned, opt-in tool extension contract and its explicit in-process trust boundary.
 - [SCHEMA_COMPATIBILITY.md](SCHEMA_COMPATIBILITY.md): the six operator-authored contracts frozen at schema version 1, and how they may change.
-- [assistant-guide.txt](assistant-guide.txt): a bounded, human-verifiable guide for an assistant reviewing a Harnessie checkout before you authorize a run or export. Hosted verification of the 1.6.0 guide is pending. The 1.5.1 guide earned [hosted Level 3 under profile 2.0.0](audits/release-1.5.1/guidecheck-prepublication.json) with zero blockers. Its served bytes, sidecar, DNS and signed tag matched in separate checks; the hosted verifier reports those anchors as unverified and does not award Level 4. The prior 1.5.0 guide earned [hosted Level 4 under profile 2.0.0](audits/release-1.5.0/guidecheck-prepublication.json) on 2026-10-06 with zero blocking findings and a qualifying DNS anchor; that receipt covers only the earlier bytes. The [1.4.1 receipt](audits/release-1.4.1/guidecheck-prepublication.json) and the [1.3.1 receipt](audits/release-1.3.1/guidecheck-prepublication.json) are historical evidence for their own bytes. Conformance does not establish software safety.
+- [assistant-guide.txt](assistant-guide.txt): a bounded, human-verifiable guide for an assistant reviewing a Harnessie checkout before you authorize a run or export. The 1.6.0 guide earned [hosted Level 3 under profile 2.0.0](audits/release-1.6.0/guidecheck-postpublication.json) with zero blockers. Its served bytes, sidecar, DNS and signed tag matched in separate checks; the hosted verifier reports those anchors as unverified and does not award Level 4. The prior 1.5.0 guide earned [hosted Level 4 under profile 2.0.0](audits/release-1.5.0/guidecheck-prepublication.json) on 2026-10-06 with zero blocking findings and a qualifying DNS anchor; that receipt covers only the earlier bytes. The [1.4.1 receipt](audits/release-1.4.1/guidecheck-prepublication.json) and the [1.3.1 receipt](audits/release-1.3.1/guidecheck-prepublication.json) are historical evidence for their own bytes. Conformance does not establish software safety.
 - [docs/agents.json](docs/agents.json), [docs/api/v1/index.json](docs/api/v1/index.json), [docs/changelog.json](docs/changelog.json), and [docs/.well-known/security.txt](docs/.well-known/security.txt): machine-readable capability, local CLI, release-history, and private security-report handoffs. The declarations explicitly do not advertise a hosted API, service, or MCP server.
 
 Explanation

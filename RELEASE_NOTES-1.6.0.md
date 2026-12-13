@@ -1,4 +1,4 @@
-# Harnessie 1.6.0 candidate
+# Harnessie 1.6.0
 
 Would this test have caught the original bug? The experimental `harnessie compare` command runs a selected pytest example against a Git baseline and a proposed change. Start with the [Café example](examples/compare-pytest/README.md). Its [readable receipt](examples/compare-pytest/receipt.md) and [JSON result](examples/compare-pytest/valid.json) show the same assertion failing twice on the original and passing twice on the change. A separate formatting test passed on both versions.
 
@@ -17,4 +17,4 @@ The [first-run evidence](audits/compare-first-run-2026-12-12.md) and [consumer c
 
 ## Delivery status
 
-Publication is pending. [1.5.1](audits/release-1.5.1.md) remains the published core and the version used by Homebrew 1.5.1 and Verify Action v0.2.4. Engine wrappers remain independent at 0.1.0. Hosted guide verification, release signing, artifact provenance and downstream updates require separate evidence.
+See the [publication record](audits/release-1.6.0.md) for GitHub and PyPI artifacts, attestation checks and the hosted Level 3 guide receipt. Homebrew 1.5.1 and Verify Action v0.2.4 use core 1.5.1. Engine wrappers remain independent at 0.1.0.

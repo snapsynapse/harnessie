@@ -18,7 +18,7 @@ pipx install harnessie
 pipx list --short | grep harnessie
 ```
 
-The second command prints the installed version:
+The second command prints the installed version. The transcript below used 1.5.1. A fresh install may show 1.6.0 or later and use different wording for checks-only results.
 
 ```text
 harnessie 1.5.1

@@ -35,7 +35,8 @@ def test_cli_run_exits_2_on_needs_human(tmp_path, capsys):
     assert code == 2
     out = capsys.readouterr().out
     assert "stopped and is waiting for you" in out   # plain, not raw status
-    assert "harnessie resume" in out                 # one named next action
+    assert "config/models.yaml" in out  # an unchanged mock cannot resume productively
+    assert "harnessie resume" not in out
 
 
 def test_cli_report_renders_finished_run(tmp_path, capsys):

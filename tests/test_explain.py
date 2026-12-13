@@ -131,3 +131,17 @@ def test_format_report_crashed_before_any_phase(tmp_path):
     ])
     out = format_report(run_dir)
     assert "no completed phases" in out
+
+
+def test_old_mock_reason_cannot_replace_a_new_halt(tmp_path):
+    _write_events(tmp_path, [
+        {"kind": "workflow_start", "run_id": "R1", "workflow": "w.yaml"},
+        {"kind": "phase_done", "phase": "plan", "status": "needs_human",
+         "halt_reason": "mock_no_action"},
+        {"kind": "phase_done", "phase": "plan", "status": "needs_human"},
+    ])
+    report = format_report(tmp_path)
+    assert "harnessie resume R1 w.yaml" in report
+    assert "config/models.yaml" not in report
+    assert "decisions/" in halt_next_action(
+        "needs_arbitration", "R1", "w.yaml", "plan", reason="mock_no_action")

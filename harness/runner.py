@@ -166,6 +166,7 @@ class PhaseOutcome:
     report: str
     spent_usd: float = 0.0
     spent_tokens: int = 0
+    halt_reason: str | None = None
 
 HALT_STATUSES = ("needs_human", "needs_arbitration", "needs_approval")
 
@@ -490,7 +491,8 @@ class WorkflowRunner:
                              spent_usd=round(self.budget.spent_usd, 4),
                              spent_tokens=self.budget.spent_tokens,
                              phase_spent_usd=outcome.spent_usd,
-                             phase_spent_tokens=outcome.spent_tokens)
+                             phase_spent_tokens=outcome.spent_tokens,
+                             **({"halt_reason": outcome.halt_reason} if outcome.halt_reason else {}))
             if outcome.status in HALT_STATUSES:
                 break   # fail closed: later phases would build on unverified work
 
@@ -981,7 +983,8 @@ class WorkflowRunner:
                          spent_usd=round(self.budget.spent_usd, 4),
                          spent_tokens=self.budget.spent_tokens,
                          phase_spent_usd=outcome.spent_usd,
-                         phase_spent_tokens=outcome.spent_tokens)
+                         phase_spent_tokens=outcome.spent_tokens,
+                         **({"halt_reason": outcome.halt_reason} if outcome.halt_reason else {}))
         return outcome
 
     def _render_task(self, phase: dict, reports: dict[str, str]) -> str:
@@ -1055,7 +1058,10 @@ class WorkflowRunner:
                                     registry=registry,
                                     budget=budget)
             return PhaseOutcome(
-                name, "passed" if result.ok else "needs_human", result.report)
+                name, "passed" if result.ok else "needs_human", result.report,
+                halt_reason="mock_no_action" if (
+                    result.stop == "no_action" and self.router.spec_for(route).provider == "mock"
+                ) else None)
 
         consent_required = bool(phase.get("consent", True))
         gate = VerificationGate(

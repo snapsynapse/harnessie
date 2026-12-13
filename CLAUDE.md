@@ -16,7 +16,7 @@ harness structure carries the quality floor, the model carries the ceiling.
 
 ## Stack
 
-- Python 3.11+ (packaged as `harnessie`, published stable version 1.5.1, Apache-2.0).
+- Python 3.11+ (packaged as `harnessie`, published stable version 1.6.0, Apache-2.0).
 - Runtime dependencies: PyYAML and jsonschema. Model adapters remain stdlib-only (no vendor SDK).
 - Dev dependency: pytest 8+. Console entry point: `harnessie = harness.cli:main`.
 - OS sandbox: macOS `sandbox-exec` (Seatbelt); Linux bubblewrap / firejail / docker.
@@ -94,9 +94,9 @@ Live provider scorecards are opt-in and never part of the default suite; without
 `HARNESSIE_LIVE=1` plus provider config they report `SKIP` and exit clean. Pages/DNS/
 PyPI promotion and live-provider calls are deliberate operator acts, never headless.
 
-## Current state (2026-11-19)
+## Current state (2026-12-12)
 
-- The [1.6.0 candidate](RELEASE_NOTES-1.6.0.md) adds comparison. Hosted guide acceptance and publication are pending.
+- The [1.6.0 release](audits/release-1.6.0.md) adds experimental comparison. GitHub and PyPI publication passed. Hosted GuideCheck reached Level 3 with zero blockers.
 - Core 1.5.1 is published on GitHub and PyPI from signed tag `v1.5.1`
   at `2bb78f24ad029db7e1c1545fdc6ab3a39f808c92`. Original-build assets,
   publisher attestations and a fresh public-index consumer are verified.
@@ -132,7 +132,7 @@ PyPI promotion and live-provider calls are deliberate operator acts, never headl
   hosted receipt.
 - Human browser and assistive-technology accessibility acceptance remains a
   nonblocking roadmap item. No full-conformance claim is made.
-- `audits/release-1.5.1.md` records current release evidence. Earlier release
+- `audits/release-1.5.1.md` records 1.5.1 downstream evidence. Earlier release
   records remain historical. `NEXT.md` names remaining work.
   Test counts are dated observations, not contracts.
 - The lead adoption surface remains `harnessie verify` for agent-produced changes.

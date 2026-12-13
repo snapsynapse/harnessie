@@ -6,7 +6,7 @@ Roadmap items are intent, not commitments. Dates are omitted deliberately; miles
 
 ## Released so far
 
-The [published core release](audits/release-1.5.1.md) is 1.5.1. The current source version is 1.6.0, a [candidate for experimental comparison](RELEASE_NOTES-1.6.0.md). Version 1.5.0 added harness identity on every result, measured tool-contract breaks per brain, ATIF-v1.7 trajectory export and Harnessie as a Harbor verifier and external agent, while retaining the stable 1.x authoring and plugin contracts, evidence-bound verification as the smallest adoption surface, and offline open-record AIDR export. Earlier milestones below are historical; the 1.3 scope shipped in corrective 1.3.1 after the preserved 1.3.0 build stopped before publication. This file records release themes, acceptance bars, and remaining work. [CHANGELOG.md](CHANGELOG.md) records what landed, and the dated release executions record delivery evidence.
+The current source version is 1.6.0. The [published core release](audits/release-1.6.0.md) includes [experimental comparison](RELEASE_NOTES-1.6.0.md). Version 1.5.0 added harness identity on every result, measured tool-contract breaks per brain, ATIF-v1.7 trajectory export and Harnessie as a Harbor verifier and external agent, while retaining the stable 1.x authoring and plugin contracts, evidence-bound verification as the smallest adoption surface, and offline open-record AIDR export. Earlier milestones below are historical; the 1.3 scope shipped in corrective 1.3.1 after the preserved 1.3.0 build stopped before publication. This file records release themes, acceptance bars, and remaining work. [CHANGELOG.md](CHANGELOG.md) records what landed, and the dated release executions record delivery evidence.
 
 ## Guiding priorities
 
@@ -186,7 +186,7 @@ The [2026-09-09 handoff reconciliation](audits/accessibility/2026-09-09-handoff-
 
 Roadmap-only acceptance: complete human all-route keyboard and focus order, actual 200% browser zoom/reflow, screen-reader testing, independent axe comparison and the broader targeted manual checks with dated environment evidence. Sam deferred this nonblocking human work on 2026-09-09 and removed it from the active queue. Source repair delivery and deployment are complete; human acceptance and any conformance claim remain separate gates. GuideCheck acceptance remains separate from accessibility acceptance.
 
-### 1.6.0 experimental comparison candidate
+### 1.6.0 experimental comparison
 
 A developer can select a pytest example to check a change against its Git baseline. A recipient can inspect the paired receipts without running the project. The [acceptance criteria](PRD-001-verifying-agent-changes.md#r6-what-must-pass) require negative controls, independent interpretation and explicit support limits. [Synthetic projects](audits/compare-first-run-2026-12-12.md) exercise execution and recovery. Developer adoption and recipient understanding remain unmeasured.
 

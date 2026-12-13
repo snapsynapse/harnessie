@@ -35,7 +35,7 @@ def plain_status(status: str) -> str:
 
 
 def halt_next_action(status: str, run_id: str, workflow_ref: str,
-                     phase: str) -> str | None:
+                     phase: str, *, reason: str | None = None) -> str | None:
     """The single next action for a halt, or None if the status is not a halt.
 
     Named actions only: a real command the operator can run, or a specific file
@@ -43,6 +43,13 @@ def halt_next_action(status: str, run_id: str, workflow_ref: str,
     """
     workflow_ref = workflow_ref or _WORKFLOW_PLACEHOLDER
     if status == "needs_human":
+        if reason == "mock_no_action":
+            return (
+                "The mock model returned text twice without calling a tool. "
+                "The orchestrator could not finish this phase.\n"
+                "What to do: review the mock tier in config/models.yaml. "
+                "For an offline example, see https://harnessie.com/tutorial.html"
+            )
         return (
             f'What to do: read the report for "{phase}" above, fix what blocked '
             f"it, then resume where it stopped:\n"
@@ -75,7 +82,8 @@ def _first_halt(phase_statuses: list[tuple[str, str]]) -> tuple[str, str] | None
 
 def format_run_summary(run_id: str, workflow_ref: str,
                        phase_statuses: list[tuple[str, str]],
-                       spent_usd: float, spent_tokens: int) -> str:
+                       spent_usd: float, spent_tokens: int, *,
+                       halt_reason: str | None = None) -> str:
     """Summary printed after a run/resume finishes. Leads with the outcome and,
     on a halt, the one named next action."""
     lines: list[str] = []
@@ -92,7 +100,8 @@ def format_run_summary(run_id: str, workflow_ref: str,
         lines.append(f"  - {phase}: {plain_status(status)}")
     if halt is not None:
         lines.append("")
-        lines.append(halt_next_action(halt[1], run_id, workflow_ref, halt[0]))
+        lines.append(halt_next_action(halt[1], run_id, workflow_ref, halt[0],
+                                      reason=halt_reason))
     return "\n".join(lines)
 
 
@@ -128,6 +137,7 @@ def format_report(run_dir: Path) -> str:
     # last status wins per phase, order of first appearance preserved
     order: list[str] = []
     status_by_phase: dict[str, str] = {}
+    reasons: dict[str, str | None] = {}
     spent_usd = 0.0
     for e in events:
         if e.get("kind") == "phase_done":
@@ -135,6 +145,7 @@ def format_report(run_dir: Path) -> str:
             if phase not in status_by_phase:
                 order.append(phase)
             status_by_phase[phase] = e.get("status", "?")
+            reasons[phase] = e.get("halt_reason")
             spent_usd = e.get("spent_usd", spent_usd)
     if done is not None:
         spent_usd = done.get("spent_usd", spent_usd)
@@ -171,7 +182,8 @@ def format_report(run_dir: Path) -> str:
         halt = _first_halt(phase_statuses)
         if halt is not None:
             lines.append("")
-            lines.append(halt_next_action(halt[1], run_id, workflow_ref, halt[0]))
+            lines.append(halt_next_action(halt[1], run_id, workflow_ref, halt[0],
+                                          reason=reasons.get(halt[0])))
 
     lines.append("")
     lines.append(f"Full audit trail (every action, hash-verified): "

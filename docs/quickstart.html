@@ -126,7 +126,7 @@
   </div>
 </nav>
 <div class="doc-grid">
-  <aside class="doc-toc" aria-label="On this page"><p class="toc-title">On this page</p><nav class="toc-nav"><a class="toc-link" href="#what-harnessie-is-in-one-breath">What Harnessie is, in one breath</a><a class="toc-link" href="#what-you-need">What you need</a><a class="toc-link" href="#step-1-get-harnessie">Step 1: Get Harnessie</a><a class="toc-link" href="#step-2-let-the-tool-check-your-machine">Step 2: Let the tool check your machine</a><a class="toc-link" href="#step-3-run-your-first-real-workflow">Step 3: Run your first real workflow</a><a class="toc-link" href="#step-4-read-what-happened">Step 4: Read what happened</a><a class="toc-link" href="#step-5-when-a-run-stops-and-waits-for-you">Step 5: When a run stops and waits for you</a><a class="toc-link" href="#running-on-windows">Running on Windows</a><a class="toc-link" href="#glossary">Glossary</a><a class="toc-link" href="#where-to-next">Where to next</a></nav></aside>
+  <aside class="doc-toc" aria-label="On this page"><p class="toc-title">On this page</p><nav class="toc-nav"><a class="toc-link" href="#what-harnessie-is-in-one-breath">What Harnessie is, in one breath</a><a class="toc-link" href="#what-you-need">What you need</a><a class="toc-link" href="#step-1-get-harnessie">Step 1: Get Harnessie</a><a class="toc-link" href="#step-2-let-the-tool-check-your-machine">Step 2: Let the tool check your machine</a><a class="toc-link" href="#step-3-check-the-mock-project">Step 3: Check the mock project</a><a class="toc-link" href="#step-4-read-what-happened">Step 4: Read what happened</a><a class="toc-link" href="#step-5-when-a-run-stops-and-waits-for-you">Step 5: When a run stops and waits for you</a><a class="toc-link" href="#running-on-windows">Running on Windows</a><a class="toc-link" href="#glossary">Glossary</a><a class="toc-link" href="#where-to-next">Where to next</a></nav></aside>
   <main id="main-content" class="doc-content">
     <p class="crumb"><a href="/">harnessie.com</a> &nbsp;/&nbsp; docs &nbsp;/&nbsp; Quickstart</p>
     <h1>Quickstart for people, not just developers</h1>
@@ -140,10 +140,12 @@
 <p>You do not need an API key, a credit card, or a cloud account to finish this quickstart.</p>
 <h2 id="step-1-get-harnessie">Step 1: Get Harnessie</h2>
 <p>One line installs the <code>harnessie</code> command from the Python package index:</p>
+<p>Literal</p>
 <pre tabindex="0"><code>pip install harnessie</code></pre>
 <p>If <code>pip</code> is not found, try <code>python3 -m pip install harnessie</code>. <code>pipx install harnessie</code> and <code>uv tool install harnessie</code> install the current published package without cloning the repository. The Homebrew formula is maintained separately, so check the version it reports before treating it as the same install.</p>
 <h2 id="step-2-let-the-tool-check-your-machine">Step 2: Let the tool check your machine</h2>
 <p>Create your own project and let Harnessie tell you whether everything is ready:</p>
+<p>Literal</p>
 <pre tabindex="0"><code>harnessie init my-first-project</code></pre>
 <p>This scaffolds a small project (a config file, an example workflow, the agent instructions) and then runs a guided first check. Recorded on macOS with Harnessie 1.5.1 (the project name differs, and your Python version and sandbox line may too):</p>
 <pre tabindex="0"><code>initialized Harnessie project at .../my-first-project
@@ -160,11 +162,21 @@ You are ready. Run your first workflow:
   harnessie run workflows/build-and-verify.yaml --goal &quot;your goal here&quot;
 Then read what happened in plain language:
   harnessie report &lt;run_id&gt;</code></pre>
-<p>Read each line. If Python is too old, it says so. If your computer has no sandbox (the safety cage around any command the AI runs), it says so plainly and explains that shell work will simply be blocked until you add one, which is protection, not breakage. The last line proves the harness works, using the mock model, for zero dollars.</p>
-<h2 id="step-3-run-your-first-real-workflow">Step 3: Run your first real workflow</h2>
-<p>Move into your project and run the built-in workflow, which plans a small change, makes it, and checks it:</p>
+<p>Python and the offline checks determine whether this first check passes. A missing sandbox still blocks shell work. The two passing checks cover the scaffold’s example verdicts. They do not establish that a model can plan or build anything.</p>
+<h2 id="step-3-check-the-mock-project">Step 3: Check the mock project</h2>
+<p>Enter the new project and inspect the results. The published 1.6.0 package suggests a workflow first. Post-1.6.0 source suggests this offline check instead.</p>
+<p>Literal</p>
 <pre tabindex="0"><code>cd my-first-project
-harnessie run workflows/build-and-verify.yaml --goal &quot;a to-do list saved to a text file&quot;</code></pre>
+harnessie eval evals/baseline.yaml</code></pre>
+<p>The default project prints the following scorecard.</p>
+<pre tabindex="0"><code>eval scorecard: 2/2 passed
+PASS verdict_json_passes: expected=true observed=true
+PASS prose_pass_fails_closed: expected=false observed=false</code></pre>
+<p>The second check passes because the harness correctly rejects an unsupported claim of success. For a real change you can check without a model, follow the <a href="/tutorial.html">verification tutorial</a>.</p>
+<h3 id="optional-workflow-demonstration">Optional workflow demonstration</h3>
+<p>To see why a workflow can stop even when the checks above pass, stay in the project directory and run the following command with the unchanged mock configuration.</p>
+<p>Literal</p>
+<pre tabindex="0"><code>harnessie run workflows/build-and-verify.yaml --goal &quot;a to-do list saved to a text file&quot;</code></pre>
 <p>Before it starts, Harnessie prints a cost preview. Because the scaffold uses the mock model, it says <code>MOCK (zero-dollar, nothing is billed)</code>.</p>
 <p>The mock model doesn&#x27;t plan anything: it answers every request with a fixed &quot;done&quot; and asks for no tools. So the first phase, <code>plan</code>, ends with no plan, and the run stops there instead of building on nothing. Recorded with Harnessie 1.5.1 (your run id differs):</p>
 <pre tabindex="0"><code>Pre-run cost preview
@@ -176,12 +188,14 @@ Run 20261124-213431-19JCF1 stopped and is waiting for you at &quot;plan&quot;. $
 
 What to do: read the report for &quot;plan&quot; above, fix what blocked it, then resume where it stopped:
   harnessie resume 20261124-213431-19JCF1 workflows/build-and-verify.yaml</code></pre>
-<p>That stop is the harness working: a gate with nothing to check halts rather than passing. To see a workflow plan, build and verify, point a tier at a real model (next paragraph). With a real model, the built-in worker&#x27;s first run is a maiden voyage: Harnessie makes and checks the proposed files under the ignored <code>.maiden/</code> runtime directory without changing <code>workspace/</code>, reports <code>needs_approval</code>, and gives the exact <code>harnessie approve-maiden &lt;run_id&gt; implement</code> command.</p>
+<p>Exit 2 is expected here. The mock returned text twice without calling a tool. The orchestrator could not finish the plan. Repeating the same workflow with the unchanged mock will stop again. Post-1.6.0 source explains this in both the summary and the report for new runs. Review the mock tier in <code>config/models.yaml</code> before considering a real workflow.</p>
 <p>To use a real, paid AI model later, you edit one file (<code>config/models.yaml</code>) and set the model&#x27;s key as an environment variable in your terminal. You never paste a key into a file. Harnessie refuses to start a paid run that has no spending ceiling (<a href="https://github.com/snapsynapse/harnessie/blob/main/tests/test_preflight.py">tested</a>), and prints a cost preview before every run. The ceiling is computed from the prices in <code>config/models.yaml</code>, so check them against your provider&#x27;s current price sheet: a wrong price makes a wrong cap.</p>
 <h2 id="step-4-read-what-happened">Step 4: Read what happened</h2>
-<p>A run never just says &quot;done&quot;. Ask for a plain-language report:</p>
-<pre tabindex="0"><code>harnessie report &lt;run_id&gt;</code></pre>
-<p>Put your run&#x27;s id in place of <code>&lt;run_id&gt;</code>. For the mock run above, the report reads:</p>
+<p>If you ran the optional workflow, inspect its report. The offline scorecard does not create a workflow run.</p>
+<p>Replace: RUN_ID -&gt; the identifier printed after Run in the workflow summary</p>
+<p>Customize</p>
+<pre tabindex="0"><code>harnessie report RUN_ID</code></pre>
+<p>The earlier 1.5.1 run printed this report.</p>
 <pre tabindex="0"><code>Run 20261124-213431-19JCF1  —  workflow: build-and-verify
 Goal: a CLI todo app with tests
 Harness: harnessie 1.5.1; inward manifest 44907b6c7aa69779dd879c7c0852eb49569ed972c0ec4c2e862046eccca93df1; tool set ff7a60ebaa0db482f4154ea9b2b52d3e8fbfa5139708f6908f76494528778e77
@@ -198,7 +212,7 @@ Full audit trail (every action, hash-verified): harnessie audit 20261124-213431-
 <p>In general, the report tells you, in ordinary sentences, which steps completed, whether the run stopped and is waiting for you, and the single next thing to do. For the complete, hash-verified trail of every action, run <code>harnessie audit &lt;run_id&gt;</code>.</p>
 <h2 id="step-5-when-a-run-stops-and-waits-for-you">Step 5: When a run stops and waits for you</h2>
 <p>Silence is never treated as success. A run ends in a named condition, and each one names one action (the full list is the <a href="/guide.html#when-a-run-halts">halt table</a>):</p>
-<ul><li>Completed: the goal was met and every check passed. Nothing to do.</li><li>Stopped and waiting for you (<code>needs_human</code>): a check did not pass. Read the report, fix what it points at, and run the <code>harnessie resume ...</code> command it gives you.</li><li>Verified maiden output needs approval (<code>needs_approval</code>): inspect the <code>.maiden/</code> path named in the report, run the reported <code>approve-maiden</code> command, then resume.</li><li>A contested decision needs your call (<code>needs_arbitration</code>): the agents disagreed and did not paper over it. The report names the exact decision file to edit; record your decision there, then resume.</li></ul>
+<ul><li>Completed: the goal was met and every check passed. Nothing to do.</li><li>Stopped and waiting for you (<code>needs_human</code>) means a phase could not finish. Review the reported cause before resuming. A mock model that took no action needs a configuration review.</li><li>Verified maiden output needs approval (<code>needs_approval</code>): inspect the <code>.maiden/</code> path named in the report, run the reported <code>approve-maiden</code> command, then resume.</li><li>A contested decision needs your call (<code>needs_arbitration</code>): the agents disagreed and did not paper over it. The report names the exact decision file to edit; record your decision there, then resume.</li></ul>
 <p>Re-running is safe: a resume only re-does the steps that did not already pass.</p>
 <h2 id="running-on-windows">Running on Windows</h2>
 <p>Harnessie&#x27;s safety depends on an operating-system sandbox that confines any command the AI runs. macOS and Linux provide one. Bare Windows (the Command Prompt or PowerShell) does not provide one that Harnessie can use, so on bare Windows the harness fails closed: any workflow step that runs a shell command is blocked rather than run without a cage. That is deliberate. An unconfined command is exactly the risk the sandbox exists to remove, so running without one would quietly break the core safety promise.</p>

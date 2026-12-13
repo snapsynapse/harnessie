@@ -59,8 +59,61 @@ def test_guided_first_run_is_ready_after_scaffold(tmp_path):
     ready, report = guided_first_run(tmp_path)
     assert ready is True
     assert "Guided first run" in report
-    assert "harnessie run workflows/build-and-verify.yaml" in report
-    assert "harnessie report" in report
+    assert "harnessie eval evals/baseline.yaml" in report
+    assert "harnessie run " not in report
     # every readiness line is present
     for label in ("Python:", "Sandbox:", "API keys:", "First run:"):
         assert label in report
+
+
+def test_default_scaffold_guides_to_runnable_offline_check(tmp_path, capsys):
+    from harness.cli import main
+
+    args = ["--root", str(tmp_path)]
+    assert main([*args, "init", "demo"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    commands = [line.strip() for line in lines if line.strip().startswith("harnessie ")]
+    assert commands == ["harnessie eval evals/baseline.yaml"]
+    assert main(["--root", str(tmp_path / "demo"), *commands[0].split()[1:]]) == 0
+    assert not (tmp_path / "demo" / "runs").exists()
+
+
+def test_unscripted_mock_plan_halt_in_summary_and_report(tmp_path, capsys):
+    import json
+
+    from harness.cli import main
+
+    init_project(tmp_path)
+    args = ["--root", str(tmp_path)]
+    assert main([*args, "run", "workflows/build-and-verify.yaml", "--goal", "hello"]) == 2
+    summary = capsys.readouterr().out
+    run, = (tmp_path / "runs").iterdir()
+    events = [json.loads(row) for row in (run / "events.jsonl").read_text().splitlines()]
+    phase, = [event for event in events if event["kind"] == "phase_done"]
+    assert phase["phase"] == "plan" and phase["status"] == "needs_human"
+    assert phase["halt_reason"] == "mock_no_action"
+    assert main([*args, "report", run.name]) == 0
+    for text in (summary, capsys.readouterr().out):
+        assert "mock" in text.lower() and "config/models.yaml" in text
+        assert "harnessie resume" not in text
+    assert not list((tmp_path / "workspace").iterdir())
+
+
+def test_configured_provider_keeps_workflow_guidance_without_inference(tmp_path):
+    init_project(tmp_path)
+    path = tmp_path / "config" / "models.yaml"
+    path.write_text("tiers:\n  mid: {provider: openai-compat, model_id: local}\n")
+    ready, report = guided_first_run(tmp_path)
+    assert ready
+    assert "harnessie run workflows/build-and-verify.yaml" in report
+    assert "harnessie report" in report
+    assert not (tmp_path / "runs").exists()
+
+
+def test_empty_tiers_do_not_suggest_workflow(tmp_path):
+    init_project(tmp_path)
+    (tmp_path / "config" / "models.yaml").write_text("tiers: {}\n")
+    ready, report = guided_first_run(tmp_path)
+    assert ready  # offline baseline can still run
+    assert "config/models.yaml" in report
+    assert "harnessie run " not in report
