@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { interpretComparison } from "./interpret.mjs";
 
 const expected = {
-  producer: "1.5.1", nonce: "cafe-example-v1",
+  producer: "1.6.0", nonce: "cafe-example-v1",
   request: {
     base: "8185a93ae5960af23beff1025a2f0eb620310d0fcc4ea76fe9db921251d9aaa1",
     candidate: "a4ef72ce1cf15797bcfd6bc5036136962a4eac555d77bcff90c8593f5ef56a41",

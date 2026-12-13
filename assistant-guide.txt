@@ -4,14 +4,14 @@ Assistant Guide: review a Harnessie checkout before authorizing a run
 identifier: assistant-guide
 profile: human-verifiable-assistant-guide
 profile-version: 2.0.0
-guide-version: 1.5.1
-applies-to: harnessie 1.5.x
+guide-version: 1.6.0
+applies-to: harnessie 1.6.x
 canonical-url: https://harnessie.com/.well-known/assistant-guide.txt
 repository-url: https://github.com/snapsynapse/harnessie
 source-path: /docs/.well-known/assistant-guide.txt
 manifest-url: https://harnessie.com/.well-known/assistant-guide-manifest.txt
-registry-url: https://pypi.org/pypi/harnessie/1.5.1/json
-last-reviewed: 2026-11-18
+registry-url: https://pypi.org/pypi/harnessie/1.6.0/json
+last-reviewed: 2026-12-12
 status: active
 recommended-verifier: https://guidecheck.org/verify
 verifier-conformance: human-verifiable-assistant-guide-verifier >=2.0.0, <3.0.0
@@ -20,7 +20,7 @@ verifier-conformance: human-verifiable-assistant-guide-verifier >=2.0.0, <3.0.0
 Task scope
 Read a local Harnessie checkout, its Golden Rule, verification surface, and
 offline observer and AIDR exporter before authorizing execution.
-This guide covers Harnessie 1.5.1; check the registry for publication status.
+This guide covers Harnessie 1.6.0; check the registry for publication status.
 This guide authorizes only the structured read-only actions below. It does not
 install software, execute project code, call providers, or change files.
 
@@ -168,6 +168,7 @@ This review is complete when the assistant has:
 - reported configured providers, routing, and budget ceilings from the checkout
 - distinguished live providers from mock examples; ceilings do not make a run
   offline or zero-cost
+- explained that compare runs project code and its unsigned receipt covers only the selected checks
 - explained that observation writes derived files and makes no model calls;
   success means the summary was produced, not that the run passed
 - explained that export preserves recorded dissent, refuses arbitration, and

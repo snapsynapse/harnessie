@@ -119,9 +119,13 @@ needs_runner = pytest.mark.skipif(
 
 
 def test_recorded_receipt_matches_public_result():
+    from harness import __version__
     from harness.pytest_compare import readable
 
     result = json.loads((EXAMPLE / "valid.json").read_text())
+    assert result["producer"] == __version__
+    invalid = json.loads((EXAMPLE / "invalid.json").read_text())
+    assert invalid == {**result, "receipt_persisted": False}
     md = readable(result)
     assert result["invocation_id"] in md and result["nonce"] not in md
     assert "| check-1 | Target | Candidate | Assertion failed twice | Passed twice |" in md
@@ -1144,6 +1148,7 @@ def test_isolated_cafe_reader(tmp_path):
         good.replace(b'"exit_code":', b'"exit_code": 2, "exit_code":'),
         good.replace(b'"exit_code": 0', b'"exit_code": false'),
         good.replace(b'"receipt_persisted": true', b'"receipt_persisted": 1'),
-        good.replace(b"2026-12-12", b"2026-02-31"),
+        json.dumps({**json.loads(good), "finished": "2026-02-31T00:00:00+00:00"}).encode(),
+        json.dumps({**json.loads(good), "producer": "0.0.0"}).encode(),
     ):
         assert not accepts(broken, delivered=broken)

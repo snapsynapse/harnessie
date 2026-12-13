@@ -1,8 +1,8 @@
 {
   "schema": "harnessie.compare/1-experimental",
-  "producer": "1.5.1",
+  "producer": "1.6.0",
   "command": "compare",
-  "invocation_id": "3980bc5f9e3641c48b596abd4a04d451",
+  "invocation_id": "d29325af6bb94fd2a7d80de7904d6f4a",
   "nonce": "cafe-example-v1",
   "request": {
     "base": "8185a93ae5960af23beff1025a2f0eb620310d0fcc4ea76fe9db921251d9aaa1",
@@ -116,7 +116,7 @@
   "exit_code": 0,
   "next_action": "review_example",
   "receipt_persisted": false,
-  "finished": "2026-12-12T03:57:13.746199+00:00",
+  "finished": "2026-12-13T01:27:48.500708+00:00",
   "operational": {
     "status": "complete",
     "errors": []

@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "product": {
     "name": "Harnessie",
-    "version": "1.5.1",
+    "version": "1.6.0",
     "type": "local Python library and CLI",
     "description": "A brain-agnostic multi-agent harness whose Golden Rule, read together and write only what you own, is enforced through consent, per-agent file ownership, workspace confinement, independent verification, human-only arbitration, and tamper-evident audit records.",
     "url": "https://harnessie.com/",
@@ -13,12 +13,12 @@
     }
   },
   "release_context": {
-    "source_version": "1.5.1",
+    "source_version": "1.6.0",
     "stable_release": "1.5.1",
-    "publication_status": "published",
-    "describes": "Published Harnessie 1.5.1 core on GitHub and PyPI; downstream pins are tracked separately",
-    "unreleased_changes_since_stable": false,
-    "note": "Signed tag v1.5.1, original-build GitHub assets, matching PyPI files, publisher attestations and a fresh public-index install are verified in audits/release-1.5.1.md. Homebrew and Verify Action still pin core 1.5.0; engine wrappers have an independent release train."
+    "publication_status": "pending",
+    "describes": "Harnessie 1.6.0 source candidate with experimental local comparison",
+    "unreleased_changes_since_stable": true,
+    "note": "GitHub and PyPI publish 1.5.1. Homebrew 1.5.1 and Verify Action v0.2.4 use that core. See audits/release-1.5.1.md for the verified releases. Engine wrappers release independently."
   },
   "capabilities": [
     {
@@ -31,13 +31,14 @@
       "human_approval_required": true,
       "side_effects": "The guide authorizes read-only inspection only. Installation, code execution, and mutation require a separate human-approved task.",
       "integrity_status": {
-        "served_copy": "The served 8,054-byte 1.5.1 guide matches the repository copy and sidecar at SHA-256 3afdb258f2f3feb1a32ba3bef615652a3d8314c5261fb89738806c68688aa8b4.",
-        "external_anchor": "DNS TXT and signed-tag source hashes match in separate checks. The hosted GuideCheck verifier reports fetched anchors as unverified and does not award Level 4.",
-        "current_end_to_end_level": "Level 3 for the 1.5.1 guide under hosted profile 2.0.0, zero blockers; separate matching-hash checks do not establish Level 4.",
-        "current_receipt": "https://github.com/snapsynapse/harnessie/blob/main/audits/release-1.5.1/guidecheck-prepublication.json",
+        "served_copy": "Candidate guide and sidecar are pinned in docs/MANIFEST.yaml. Verify the served bytes independently before use.",
+        "external_anchor": "The DNS anchor and signed tag require separate checks for 1.6.0.",
+        "current_end_to_end_level": "Pending hosted verification of the 1.6.0 guide under profile 2.0.0.",
+        "current_receipt": null,
         "historical_receipt_1_5_0": "https://github.com/snapsynapse/harnessie/blob/main/audits/release-1.5.0/guidecheck-prepublication.json",
         "historical_receipt": "https://github.com/snapsynapse/harnessie/blob/main/audits/release-1.3.1/guidecheck-prepublication.json",
-        "historical_receipt_1_4_1": "https://github.com/snapsynapse/harnessie/blob/main/audits/release-1.4.1/guidecheck-prepublication.json"
+        "historical_receipt_1_4_1": "https://github.com/snapsynapse/harnessie/blob/main/audits/release-1.4.1/guidecheck-prepublication.json",
+        "historical_receipt_1_5_1": "https://github.com/snapsynapse/harnessie/blob/main/audits/release-1.5.1/guidecheck-prepublication.json"
       }
     },
     {
@@ -54,6 +55,17 @@
         "1": "failed",
         "2": "could not verify"
       }
+    },
+    {
+      "id": "compare",
+      "name": "Compare a change against its baseline",
+      "type": "local CLI",
+      "status": "experimental",
+      "command": "harnessie compare",
+      "description": "Compare reviewed commands across prepared workspaces or repeat a selected pytest example across Git snapshots with optional guards.",
+      "human_approval_required": true,
+      "network_default": "denied",
+      "side_effects": "Executes project code and writes an unsigned receipt and private evidence. Review the selected checks and interpreter first."
     },
     {
       "id": "validate-project",
@@ -142,7 +154,7 @@
     "hosted_service": false,
     "mcp_server": false,
     "autonomous_remote_agent": false,
-    "note": "Harnessie 1.5.1 is published as a local Python package and CLI. These declarations do not advertise a hosted agent, API, or MCP server. Homebrew and Verify Action remain separately versioned at core 1.5.0."
+    "note": "Harnessie runs locally. The comparison in the 1.6.0 source candidate requires explicit execution of reviewed project code."
   },
-  "last_updated": "2026-11-19"
+  "last_updated": "2026-12-12"
 }

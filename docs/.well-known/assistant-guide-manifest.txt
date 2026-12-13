@@ -1,7 +1,7 @@
 profile: human-verifiable-assistant-guide
 profile-version: 2.0.0
 guide-path: /.well-known/assistant-guide.txt
-guide-version: 1.5.1
-guide-sha256: 3afdb258f2f3feb1a32ba3bef615652a3d8314c5261fb89738806c68688aa8b4
-guide-bytes: 8054
-immutable-release-url: https://github.com/snapsynapse/harnessie/tree/v1.5.1
+guide-version: 1.6.0
+guide-sha256: f8722b4ac27fbce627056af6aeea03bc879defbf2e8844e2a1ea401adf0a035a
+guide-bytes: 8154
+immutable-release-url: https://github.com/snapsynapse/harnessie/tree/v1.6.0

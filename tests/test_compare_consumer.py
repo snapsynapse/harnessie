@@ -56,7 +56,7 @@ def reviewed(candidate, nonce):
         "stream_bytes": 50000,
     }
     return {
-        "producer": "1.5.1",
+        "producer": "1.6.0",
         "nonce": nonce,
         "request": {
             "base": digest({SOURCE: sha(ORIGINAL)}),
