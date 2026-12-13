@@ -65,7 +65,7 @@ def test_agents_json_describes_released_core_and_downstream_boundaries():
     assert data["release_context"]["unreleased_changes_since_stable"] is (
         data["release_context"]["publication_status"] == "pending")
     assert {item["id"] for item in data["capabilities"]} == {
-        "review-checkout", "verify-claims", "validate-project",
+        "review-checkout", "verify-claims", "compare", "validate-project",
         "inspect-ownership", "run-workflow", "observe-run", "export-open-aidr"}
     assert data["boundaries"] == {
         "hosted_api": False,
@@ -83,6 +83,10 @@ def test_agents_json_describes_released_core_and_downstream_boundaries():
         assert guide_status["current_end_to_end_level"].startswith("Pending")
     else:
         assert guide_status["current_end_to_end_level"].startswith("Level 3")
+    comparison = capabilities["compare"]
+    assert comparison["command"] == "harnessie compare"
+    assert comparison["status"] == "experimental"
+    assert comparison["human_approval_required"] is True
     assert capabilities["observe-run"]["command"] == "harnessie observe RUN_ID"
     assert "Writes derived" in capabilities["observe-run"]["side_effects"]
     assert capabilities["inspect-ownership"]["side_effects"] == "read-only"
@@ -197,7 +201,7 @@ def test_cli_manifest_is_complete_and_explicitly_not_hosted():
     assert set(data["paths"]) == {
         "run", "resume", "report", "audit", "eval", "verify-manifest",
         "verify-inward-manifest", "approve-maiden", "verify", "init", "validate",
-        "ownership", "observe", "atif", "export-aidr",
+        "ownership", "observe", "atif", "export-aidr", "compare",
     }
     for command, contract in data["paths"].items():
         assert contract["synopsis"].startswith(f"harnessie {command}")

@@ -6,21 +6,21 @@
     "transport": "command line",
     "hosted": false,
     "network_service": false,
-    "description": "Machine-readable synopsis of the published Harnessie 1.5.1 local CLI. This is not a hosted HTTP API."
+    "description": "Machine-readable synopsis of the Harnessie 1.6.0 candidate CLI. Commands run locally."
   },
   "package": {
     "name": "harnessie",
-    "version": "1.5.1",
+    "version": "1.6.0",
     "registry": "https://pypi.org/project/harnessie/",
     "source": "https://github.com/snapsynapse/harnessie"
   },
   "release_context": {
-    "source_version": "1.5.1",
+    "source_version": "1.6.0",
     "stable_release": "1.5.1",
-    "publication_status": "published",
-    "describes": "Published Harnessie 1.5.1 core on GitHub and PyPI; downstream pins are tracked separately",
-    "unreleased_changes_since_stable": false,
-    "note": "Signed tag v1.5.1, original-build GitHub assets, matching PyPI files, publisher attestations and a fresh public-index install are verified in audits/release-1.5.1.md. Homebrew and Verify Action still pin core 1.5.0; engine wrappers have an independent release train."
+    "publication_status": "pending",
+    "describes": "Harnessie 1.6.0 source candidate with experimental local comparison",
+    "unreleased_changes_since_stable": true,
+    "note": "GitHub and PyPI publish 1.5.1. Homebrew 1.5.1 and Verify Action v0.2.4 use that core. See audits/release-1.5.1.md for the verified releases. Engine wrappers release independently."
   },
   "global_options": {
     "--root": "Project root; defaults to the current working directory."
@@ -102,6 +102,11 @@
       "status": "live",
       "purpose": "Export one canonical open record as AIDR 0.1.0. Explicit unused output and arbiter required; existing arbitration, ambiguous formatting, invalid evidence and unsupported platforms refuse with JSON and exit 2. Export success exits 0.",
       "side_effects": "Writes one new operator-selected decision file outside the runner tool registry. Leaves source, journal and original halted run unchanged; does not author human arbitration."
+    },
+    "compare": {
+      "synopsis": "harnessie compare (--before DIR --after DIR --check CMD ... [--label LABEL ...] --report-dir DIR | --base REF [--candidate REF] [--guard NODE ...] [--python PATH] [--nonce VALUE] [--json] [--report-dir DIR] -- pytest FILE::TEST)",
+      "purpose": "Compare command outcomes or test whether a selected pytest assertion distinguishes a Git change. The pytest result format is experimental.",
+      "side_effects": "Executes project code and writes an unsigned receipt and private evidence. Review the selected checks and interpreter first."
     }
   },
   "governance": {
@@ -114,5 +119,5 @@
     "policy": "The six v1 authoring schemas and harnessie.tools.v1 plugin contract are stable for the 1.x line under SCHEMA_COMPATIBILITY.md and PLUGIN_CONTRACT.md."
   },
   "canonical": "https://harnessie.com/api/v1/index.json",
-  "last_updated": "2026-11-19"
+  "last_updated": "2026-12-12"
 }

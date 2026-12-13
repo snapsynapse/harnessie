@@ -1,8 +1,8 @@
 # Current state and next work
 
-## Experimental 1.6 source checkout, 2026-12-12
+## 1.6.0 source candidate, 2026-12-12
 
-The [named pytest comparison](examples/compare-pytest/README.md) and [recorded Café replay](docs/try.html) are local development work. The [first-run checks](audits/compare-first-run-2026-12-12.md) cover synthetic projects. The [Harbor controls](audits/d01-consumers-2026-12-12.md) require complete evidence before scoring. A rejection with a blocked check or missing final proof still blocks CI and earns no reward. Browser acceptance remains open, as do trials with developers and receipt recipients. The release evidence below covers the published versions.
+The [named pytest comparison](examples/compare-pytest/README.md) and [recorded Café replay](docs/try.html) are on main. The [1.6.0 candidate](RELEASE_NOTES-1.6.0.md) updates the recording and guide. Publication, hosted guide verification and downstream adoption remain pending. The [first-run checks](audits/compare-first-run-2026-12-12.md) cover synthetic projects. The [Harbor controls](audits/d01-consumers-2026-12-12.md) require complete evidence before scoring. A rejection with a blocked check or missing final proof still blocks CI and earns no reward. Browser acceptance remains open, as do trials with developers and receipt recipients. The release evidence below covers the published versions.
 
 ## Security repair release, 2026-11-19
 

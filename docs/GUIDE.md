@@ -55,7 +55,7 @@ Python 3.11 or newer. PyYAML and jsonschema install with Harnessie. Install from
 pip install harnessie   # or: pipx install harnessie / uv tool install harnessie
 ```
 
-This documentation covers published Harnessie 1.5.1 on GitHub and PyPI; Homebrew 1.5.1 and Verify Action v0.2.4 passed fresh consumer checks against it ([release record](../audits/release-1.5.1.md#downstream-acceptance)). `atif` requires version 1.5.0 or newer; `export-aidr` requires 1.4.1 or newer. `NEXT.md` records remaining work.
+This guide covers the 1.6.0 source candidate. GitHub and PyPI publish Harnessie 1.5.1. Homebrew 1.5.1 and Verify Action v0.2.4 passed fresh consumer checks against it ([release record](../audits/release-1.5.1.md#downstream-acceptance)). `atif` requires version 1.5.0 or newer; `export-aidr` requires 1.4.1 or newer. `NEXT.md` records remaining work.
 
 Developing on the harness itself (or wanting the test suite), install from source:
 
@@ -84,6 +84,8 @@ All commands are subcommands of `python3 -m harness.cli` (or `harnessie` once in
 | `eval --live` | Run opt-in live provider scorecards; skipped visibly unless `HARNESSIE_LIVE=1` and provider configuration are present. |
 | `validate [paths...]` | Validate the six v1 authoring contracts without model calls, network, sandbox admission, run-state creation, or workspace writes. Use `--kind` when validating one document whose filename does not identify its contract. Exit 0 valid, 2 invalid. |
 | `ownership <path> --agent <name> [--json]` | Explain the exact ownership-ledger decision for one agent and path relative to `workspace/` without claiming or modifying it. JSON output uses schema version 1. Valid allowed and denied decisions exit 0; invalid paths or ownership documents exit 2. |
+| `compare --base REF -- pytest FILE::TEST` | Experimental in the 1.6.0 source candidate. Run one reviewed example against a Git baseline and the working change. Use Seatbelt or bubblewrap with a trusted Python environment. See [supported layouts, guards and receipts](../examples/compare-pytest/README.md). |
+| `compare --before DIR --after DIR --check CMD --report-dir DIR` | Run reviewed commands in two prepared, disposable workspaces and save a comparison. Checks can change each workspace. Keep raw commands and output private. |
 | `verify <flags>` | Standalone verification of any workspace, no project scaffold required. Harnessie 1.2.0 accepts `--workspace <dir>` with either `--criteria <claims.md>` or `--evidence-bundle <bundle.yaml> --evidence-root <dir>`, plus optional checks, model routing, and report flags. Deterministic checks run sandboxed (network-denied unless `--allow-network`; the verifier agent stays denied regardless), then a read-only fresh-context verifier tests claims against artifacts. Exit 0 is verified, 1 is failed, and 2 is could-not-verify. Single pass, no retry ladder. Adopted via `decisions/AIDR-0006`. |
 | `verify-manifest [manifest]` | Verify the trust-bundle manifest. Defaults to `docs/MANIFEST.yaml`. |
 | `verify-inward-manifest [manifest]` | Verify the harness input manifest. Defaults to `INWARD_MANIFEST.yaml`; exit 2 on malformed content, hash drift, or incomplete coverage. |

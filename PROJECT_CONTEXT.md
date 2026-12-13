@@ -14,7 +14,7 @@ means the operator does not need to be a developer (declared token/dollar ceilin
 named halt conditions each with one plain operator action, disagreement surfaced as a
 human decision rather than a silent merge).
 
-Shipped as the `harnessie` Python package (Apache-2.0, published stable 1.5.0; local 1.5.1 security repair candidate). The verifier also
+Shipped as the `harnessie` Python package (Apache-2.0, published stable 1.5.1, source candidate 1.6.0). The verifier also
 ships standalone as a separately versioned GitHub Action (Harnessie Verify) for gating
 PRs. Core 1.2.0 includes evidence-bound intake and structured required-claim verdicts.
 
@@ -52,17 +52,8 @@ trademark and PAICE.work PBC spec/code carveouts recorded in NOTICE.
 
 ## Current status (2026-11-18)
 
-Core 1.5.0 is published and verified on PyPI and GitHub from signed tag `v1.5.0` at
-`4ccf3f304bca0c88c8997c0a0cf33a909145d3ef`, with provenance-verified original assets and
-publisher attestations. It adds harness identity on every result, tool-contract break
-metrics with the first measured brains, `harnessie atif` export to ATIF-v1.7, and
-Harnessie as a Harbor verifier and as a Harbor external agent (`examples/harbor-verifier`,
-`examples/harbor-agent`), each with a dated acceptance audit. Verify Action 0.2.3 and
-stable `v0` now pin core 1.5.0; Homebrew 1.5.0 is merged and its installed consumer
-is verified. The October 11 downstream receipt records exact merge, fixture,
-signed-tag, publication and consumer evidence. Engine wrappers remain independently
-released at 0.1.0. [Release execution](audits/release-1.5.0.md) records the evidence.
-The local source is a 1.5.1 security repair candidate. Its [candidate notes](RELEASE_NOTES-1.5.1.md) and [pre-candidate verification](audits/security-repair-local-verification-2026-11-18.md) are not publication evidence. The candidate guide has not earned hosted acceptance or a new DNS anchor.
+[Core 1.5.1](audits/release-1.5.1.md) is published on GitHub and PyPI. Homebrew 1.5.1 and Verify Action v0.2.4 use that core. Engine wrappers release independently. The [1.6.0 source candidate](RELEASE_NOTES-1.6.0.md) adds experimental comparison and paired receipts. Hosted verification and external anchors for its guide remain pending. The [1.5.0 evidence](audits/release-1.5.0.md) covers its original ATIF export, harness identity and Harbor work.
+
 The docs site is live; the dated 2026-09-08 Siteline scan scored it A, 97/100 (not
 refreshed for 1.5.0). Public-facing doc pages under `docs/` are generated from markdown
 via `scripts/build_docs_html.py` (edit markdown, rebuild, commit both).

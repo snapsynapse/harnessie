@@ -96,6 +96,7 @@ PyPI promotion and live-provider calls are deliberate operator acts, never headl
 
 ## Current state (2026-11-19)
 
+- The [1.6.0 candidate](RELEASE_NOTES-1.6.0.md) adds comparison. Hosted guide acceptance and publication are pending.
 - Core 1.5.1 is published on GitHub and PyPI from signed tag `v1.5.1`
   at `2bb78f24ad029db7e1c1545fdc6ab3a39f808c92`. Original-build assets,
   publisher attestations and a fresh public-index consumer are verified.
