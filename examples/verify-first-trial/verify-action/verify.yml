@@ -1,0 +1,40 @@
+# Demo only. The mock cannot produce a passing verification.
+name: Verify formatting claims
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  formatting:
+    name: Verify slug formatting
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify two claims
+        id: verify
+        uses: snapsynapse/harnessie-verify-action@d3fe8ac756cd2d2e968237781d4614cb52c7f55b # v0.2.4
+        with:
+          criteria: claims.md
+          checks: python3 -B -m unittest -q test_slug
+          models: models-mock.yaml
+          stage-diff: "false"
+          allow-network: "false"
+          fail-on-cannot-verify: "true"
+          report-artifact: "false"
+          max-steps: "8"
+      - name: Show the verdict even when verification failed
+        if: always()
+        shell: bash
+        env:
+          VERDICT: ${{ steps.verify.outputs.verdict }}
+          CODE: ${{ steps.verify.outputs.exit-code }}
+        run: |
+          case "$VERDICT/$CODE" in
+            VERIFIED/0|FAILED/1|CANNOT_VERIFY/2) printf '%s (exit %s)\n' "$VERDICT" "$CODE" ;;
+            *) echo "::error::No matching verdict and exit code. Inspect the earlier steps."; exit 1 ;;
+          esac

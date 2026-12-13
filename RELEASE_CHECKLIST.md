@@ -44,6 +44,8 @@ are marked OPERATOR. Everything else is a working-tree change committed on
 
 ## 2. Version and docs
 
+Keep the nine existing release notes for 1.0.0 through 1.6.0 at the repository root. The December 13, 2026 review retained their paths to preserve existing GitHub URLs and relative links.
+
 - [ ] `pyproject.toml` `version` bumped; `description` current.
 - [ ] Landing page version pills (`docs/index.html`) match the new version
       (enforced by `tests/test_version_sync.py`; a stale pill is a red suite).

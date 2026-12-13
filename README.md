@@ -156,6 +156,8 @@ Tutorials
 - [docs/getting-started.md](docs/getting-started.md): the path from install to a first real run and reading the evidence.
 
 How-to guides
+- [Add a local model verifier](docs/GUIDE.md#add-a-local-model-verifier) to check what two passing tests can tell us about a missing blog router.
+- [Gate pull requests with Harnessie Verify](docs/GUIDE.md#gate-pull-requests-with-harnessie-verify) and tell a verified change from an advisory pass.
 - [docs/ringer.md](docs/ringer.md): the Ringer adoption path, including the shared exit-code contract and a recipe for verifying agent-produced changes.
 
 Reference
