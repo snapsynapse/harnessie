@@ -28,7 +28,7 @@ examples/harbor-verifier/
   tasks/calc-add-mean/     a Harbor task whose tests/test.sh is the in-sandbox form
     instruction.md
     task.toml
-    environment/Dockerfile python:3.12-slim with bubblewrap
+    environment/Dockerfile digest-pinned python:3.12-slim with uv and bubblewrap
     solution/solve.sh      oracle answer
     tests/claims.md        the acceptance claims harnessie verifies against
     tests/test.sh          runs harnessie verify inside the sandbox
@@ -48,7 +48,9 @@ This is the form that fits Harnessie's security model: the OS sandbox is the hos
 
 ## Form B: in-sandbox `tests/test.sh`
 
-The portable Harbor shape: `tests/test.sh` runs inside the task container after the agent, installs the pinned `harnessie` release with `uv`, runs `harnessie verify --no-verifier` with the task's checks, and passes the report and process exit to the shared scorer.
+The portable Harbor shape: `tests/test.sh` runs inside the task container after the agent, installs the pinned `harnessie` release with the image's `uv`, runs `harnessie verify --no-verifier` with the task's checks, and passes the report and process exit to the shared scorer.
+
+The [task image](tasks/calc-add-mean/environment/Dockerfile) pins its base image and uv 0.13.4 by digest. `tests/test.sh` downloads no installer. In an image without `uvx` it reports cannot-verify and leaves the trial unscored.
 
 Literal
 ```bash
@@ -76,6 +78,6 @@ cat "$logs/harnessie-verify.json"
 ```
 ## Evidence and limits
 
-The [D01 controls](../../audits/d01-consumers-2026-12-12.md) cover local reuse, mixed outcomes and delivery failures. The portable pytest comparison has a separate [Node reader](../compare-pytest/interpret.mjs). Never interpret its result as a legacy verify event log. Neither example authenticates hostile code or grants permission to merge.
+The [D01 controls](../../audits/d01-consumers-2026-12-12.md) cover local reuse, mixed outcomes and delivery failures. The digest-pinned task image was checked against the registries on December 21, 2026. It was not built or rerun under Harbor after that change, so the [October acceptance](../../audits/harbor-verifier-acceptance-2026-10-05.md) covers the earlier image. The portable pytest comparison has a separate [Node reader](../compare-pytest/interpret.mjs). Never interpret its result as a legacy verify event log. Neither example authenticates hostile code or grants permission to merge.
 
 The [October Docker trials](../../audits/harbor-verifier-acceptance-2026-10-05.md) describe the earlier example. The host form scored 1 with the oracle agent, 0 with the no-op agent and stayed unscored with an empty check list. The in-sandbox form failed closed. Those trials do not qualify the revised example on Docker.

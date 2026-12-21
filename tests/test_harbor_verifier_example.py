@@ -317,3 +317,39 @@ def test_host_verifier_reuse_with_harbor(tmp_path):
     verifier.claims = "unavailable"
     assert asyncio.run(verifier.verify()).rewards is None
     _assert_score(tmp_path, 2, None)
+
+
+def test_task_base_images_are_pinned_by_digest():
+    lines = (TASK / "environment/Dockerfile").read_text(encoding="utf-8").splitlines()
+    images = [line.split()[1] for line in lines if line.upper().startswith("FROM ")]
+    assert images
+    for image in images:
+        name, _, digest = image.partition("@sha256:")
+        assert name and len(digest) == 64 and set(digest) <= set("0123456789abcdef"), image
+
+
+@pytest.mark.parametrize("shell", ["bash", "/bin/bash"])
+def test_in_sandbox_script_never_fetches_an_installer(tmp_path, shell):
+    """Without uv in the image the task stays unscored. It downloads nothing."""
+    if not Path(shell).exists() and shell != "bash":
+        pytest.skip(f"{shell} is not present")
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    fetched = tmp_path / "fetched"
+    for name in ("curl", "wget"):
+        fake = tools / name
+        fake.write_text(f'#!/bin/sh\necho "$0 $*" >> "{fetched}"\n')
+        fake.chmod(0o700)
+    (tools / "python3").symlink_to(sys.executable)
+    path = f"{tools}:/usr/bin:/bin"
+    for name in ("uv", "uvx"):
+        if any((Path(d) / name).exists() for d in ("/usr/bin", "/bin")):
+            pytest.skip(f"{name} is installed in a system directory")
+    logs = tmp_path / "logs"
+    env = {"PATH": path, "HOME": str(tmp_path), "HARBOR_VERIFIER_DIR": str(logs),
+           "HARBOR_WORKSPACE": str(tmp_path), "HARBOR_CLAIMS": str(TASK / "tests/claims.md")}
+    completed = subprocess.run([shell, str(TASK / "tests/test.sh")], env=env,
+                               capture_output=True, check=False, text=True, timeout=60)
+    assert completed.returncode == 0, completed.stderr
+    assert not fetched.exists(), fetched.read_text()
+    _assert_score(logs, 2, None)
