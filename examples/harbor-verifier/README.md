@@ -50,7 +50,7 @@ This is the form that fits Harnessie's security model: the OS sandbox is the hos
 
 The portable Harbor shape: `tests/test.sh` runs inside the task container after the agent, installs the pinned `harnessie` release with the image's `uv`, runs `harnessie verify --no-verifier` with the task's checks, and passes the report and process exit to the shared scorer.
 
-The [task image](tasks/calc-add-mean/environment/Dockerfile) pins its base image and uv 0.13.4 by digest. `tests/test.sh` downloads no installer. In an image without `uvx` it reports cannot-verify and leaves the trial unscored.
+The [task image](tasks/calc-add-mean/environment/Dockerfile) pins its base image and uv by digest. Dependabot proposes updates to both. `tests/test.sh` downloads no installer. In an image without `uvx` it reports cannot-verify and leaves the trial unscored.
 
 Literal
 ```bash
@@ -78,6 +78,6 @@ cat "$logs/harnessie-verify.json"
 ```
 ## Evidence and limits
 
-The [D01 controls](../../audits/d01-consumers-2026-12-12.md) cover local reuse, mixed outcomes and delivery failures. The digest-pinned task image was checked against the registries on December 21, 2026. It was not built or rerun under Harbor after that change, so the [October acceptance](../../audits/harbor-verifier-acceptance-2026-10-05.md) covers the earlier image. The portable pytest comparison has a separate [Node reader](../compare-pytest/interpret.mjs). Never interpret its result as a legacy verify event log. Neither example authenticates hostile code or grants permission to merge.
+The [D01 controls](../../audits/d01-consumers-2026-12-12.md) cover local reuse, mixed outcomes and delivery failures. The digest-pinned task image was built on December 21, 2026 on arm64 with Colima, using uv 0.13.4. In a plain container, after the oracle solution, `tests/test.sh` downloaded no installer, installed harnessie 1.5.1 with the image's `uvx` and ended cannot-verify: both checks were blocked for lack of a sandbox backend and no reward file was written. That is the same outcome the October run recorded for this form. The image was not built for amd64 and the task was not rerun under Harbor, so the [October acceptance](../../audits/harbor-verifier-acceptance-2026-10-05.md) is still the only Harbor evidence and covers the earlier image. A later digest or uv update needs its own build. The portable pytest comparison has a separate [Node reader](../compare-pytest/interpret.mjs). Never interpret its result as a legacy verify event log. Neither example authenticates hostile code or grants permission to merge.
 
 The [October Docker trials](../../audits/harbor-verifier-acceptance-2026-10-05.md) describe the earlier example. The host form scored 1 with the oracle agent, 0 with the no-op agent and stayed unscored with an empty check list. The in-sandbox form failed closed. Those trials do not qualify the revised example on Docker.
