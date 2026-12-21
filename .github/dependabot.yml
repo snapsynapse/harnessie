@@ -23,3 +23,9 @@ updates:
       codeql-action:
         patterns:
           - "github/codeql-action/*"
+  # The Harbor example task pins its images by digest. Without these updates
+  # the pinned base image would stop receiving security rebuilds.
+  - package-ecosystem: docker
+    directory: /examples/harbor-verifier/tasks/calc-add-mean/environment
+    schedule:
+      interval: monthly
