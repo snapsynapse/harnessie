@@ -4,7 +4,7 @@ A brain-agnostic multi-agent harness. The harness structure carries the quality 
 
 ## Release state
 
-Harnessie 1.6.0 is a source candidate. The experimental harnessie compare command can run reviewed commands in two workspaces or test a selected pytest assertion across Git snapshots. It executes project code and writes private evidence and unsigned receipts. The pytest mode requires macOS Seatbelt or Linux bubblewrap. See https://github.com/snapsynapse/harnessie/blob/main/examples/compare-pytest/README.md for supported layouts and limits.
+Harnessie 1.6.0 is published on GitHub and PyPI. The experimental harnessie compare command can run reviewed commands in two workspaces or test a selected pytest assertion across Git snapshots. It executes project code and writes private evidence and unsigned receipts. The pytest mode requires macOS Seatbelt or Linux bubblewrap. See https://github.com/snapsynapse/harnessie/blob/main/examples/compare-pytest/README.md for supported layouts and limits.
 
 The prior Harnessie 1.5.0 core release on GitHub and PyPI came from signed tag v1.5.0 with provenance-verified assets and publisher attestations. Homebrew 1.5.0 and Verify Action 0.2.3/stable v0 were verified against that version. Version 1.3.1 adds offline observation of existing run journals with cited JSON/Markdown and no model calls. Since 1.2.0, harnessie verify accepts raw verification criteria or v1 evidence bundles and provides structured required-claim verdicts under the fail-closed 0/1/2 verifier exit contract.
 
@@ -12,7 +12,7 @@ Added in 1.5.0: harness identity on every result (installed version, inward-mani
 
 Added in 1.4.1: harnessie export-aidr exports one canonical open record to AIDR 0.1.0 with recorded dissent and export-time hashes. It writes a new operator-selected file, refuses arbitration or ambiguous formatting, and leaves the original run halted. This command is included in the published 1.4.1 package.
 
-GitHub and PyPI publish 1.5.1. Homebrew 1.5.1 and Verify Action v0.2.4 use core 1.5.1. See https://github.com/snapsynapse/harnessie/blob/main/audits/release-1.5.1.md for the verified installation and downstream checks.
+See https://github.com/snapsynapse/harnessie/blob/main/audits/release-1.6.0.md for release evidence. Homebrew 1.5.1 and Verify Action v0.2.4 use core 1.5.1. See https://github.com/snapsynapse/harnessie/blob/main/audits/release-1.5.1.md for the verified installation and downstream checks.
 
 ## What it is
 
@@ -55,7 +55,7 @@ Installing harnessie with pip, pipx or uv uses the published package. The guided
 - Stable v1 workflow schema: https://harnessie.com/schemas/v1/workflow.schema.json
 - Schema compatibility contract: https://github.com/snapsynapse/harnessie/blob/main/SCHEMA_COMPATIBILITY.md
 - Plugin contract: https://github.com/snapsynapse/harnessie/blob/main/PLUGIN_CONTRACT.md
-- [Assistant Guide](https://harnessie.com/.well-known/assistant-guide.txt) covers checkout review. Hosted verification and independent anchor checks are pending for 1.6.0. The previous hosted Level 3 result applies only to the 1.5.1 bytes.
+- [Assistant Guide](https://harnessie.com/.well-known/assistant-guide.txt) covers checkout review. The 1.6.0 guide earned hosted Level 3 under profile 2.0.0. DNS and repository hashes matched, with zero qualifying independent anchors.
 - Harbor verifier example (harnessie verify as a Harbor reward, cannot-verify stays unscorable): https://github.com/snapsynapse/harnessie/tree/main/examples/harbor-verifier
 - Harbor external agent example (Harnessie loop host side, tool effects in the Harbor environment, ATIF trajectory per trial): https://github.com/snapsynapse/harnessie/tree/main/examples/harbor-agent
 - ATIF export acceptance (Harbor-valid trajectory reconciled against OpenEnv's capture proxy, call counts only): https://github.com/snapsynapse/harnessie/blob/main/audits/atif-export-acceptance-2026-10-05.md

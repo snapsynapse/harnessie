@@ -2,6 +2,10 @@
 
 A reproducible worked example of `harnessie verify --no-verifier` against a small artifact. It makes no model calls and denies the check network access. It is a deterministic example, not an external adoption receipt or an independent model review.
 
+To try the same fix with a third claim about the blog router, see [Add a local model verifier](../../docs/GUIDE.md#add-a-local-model-verifier). The first two steps run offline. The last step explicitly calls a local model.
+
+For a pull request, [Gate pull requests with Harnessie Verify](../../docs/GUIDE.md#gate-pull-requests-with-harnessie-verify) uses the two testable claims and compares strict and advisory behavior. The [workflow template](verify-action/verify.yml) starts with a mock verifier.
+
 ## Files
 
 - `claims.md`: the reviewed acceptance criteria (two claims).

@@ -22,6 +22,7 @@ You do not need an API key, a credit card, or a cloud account to finish this qui
 
 One line installs the `harnessie` command from the Python package index:
 
+Literal
 ```bash
 pip install harnessie
 ```
@@ -32,6 +33,7 @@ If `pip` is not found, try `python3 -m pip install harnessie`. `pipx install har
 
 Create your own project and let Harnessie tell you whether everything is ready:
 
+Literal
 ```bash
 harnessie init my-first-project
 ```
@@ -55,14 +57,31 @@ Then read what happened in plain language:
   harnessie report <run_id>
 ```
 
-Read each line. If Python is too old, it says so. If your computer has no sandbox (the safety cage around any command the AI runs), it says so plainly and explains that shell work will simply be blocked until you add one, which is protection, not breakage. The last line proves the harness works, using the mock model, for zero dollars.
+Python and the offline checks determine whether this first check passes. A missing sandbox still blocks shell work. The two passing checks cover the scaffold’s example verdicts. They do not establish that a model can plan or build anything.
 
-## Step 3: Run your first real workflow
+## Step 3: Check the mock project
 
-Move into your project and run the built-in workflow, which plans a small change, makes it, and checks it:
+Enter the new project and inspect the results. The published 1.6.0 package suggests a workflow first. Post-1.6.0 source suggests this offline check instead.
 
+Literal
 ```bash
 cd my-first-project
+harnessie eval evals/baseline.yaml
+```
+The default project prints the following scorecard.
+```text
+eval scorecard: 2/2 passed
+PASS verdict_json_passes: expected=true observed=true
+PASS prose_pass_fails_closed: expected=false observed=false
+```
+The second check passes because the harness correctly rejects an unsupported claim of success. For a real change you can check without a model, follow the [verification tutorial](tutorial.md).
+
+### Optional workflow demonstration
+
+To see why a workflow can stop even when the checks above pass, stay in the project directory and run the following command with the unchanged mock configuration.
+
+Literal
+```bash
 harnessie run workflows/build-and-verify.yaml --goal "a to-do list saved to a text file"
 ```
 
@@ -82,19 +101,21 @@ What to do: read the report for "plan" above, fix what blocked it, then resume w
   harnessie resume 20261124-213431-19JCF1 workflows/build-and-verify.yaml
 ```
 
-That stop is the harness working: a gate with nothing to check halts rather than passing. To see a workflow plan, build and verify, point a tier at a real model (next paragraph). With a real model, the built-in worker's first run is a maiden voyage: Harnessie makes and checks the proposed files under the ignored `.maiden/` runtime directory without changing `workspace/`, reports `needs_approval`, and gives the exact `harnessie approve-maiden <run_id> implement` command.
+Exit 2 is expected here. The mock returned text twice without calling a tool. The orchestrator could not finish the plan. Repeating the same workflow with the unchanged mock will stop again. Post-1.6.0 source explains this in both the summary and the report for new runs. Review the mock tier in `config/models.yaml` before considering a real workflow.
 
 To use a real, paid AI model later, you edit one file (`config/models.yaml`) and set the model's key as an environment variable in your terminal. You never paste a key into a file. Harnessie refuses to start a paid run that has no spending ceiling ([tested](../tests/test_preflight.py)), and prints a cost preview before every run. The ceiling is computed from the prices in `config/models.yaml`, so check them against your provider's current price sheet: a wrong price makes a wrong cap.
 
 ## Step 4: Read what happened
 
-A run never just says "done". Ask for a plain-language report:
+If you ran the optional workflow, inspect its report. The offline scorecard does not create a workflow run.
 
+Replace: RUN_ID -> the identifier printed after Run in the workflow summary
+
+Customize
 ```bash
-harnessie report <run_id>
+harnessie report RUN_ID
 ```
-
-Put your run's id in place of `<run_id>`. For the mock run above, the report reads:
+The earlier 1.5.1 run printed this report.
 
 ```text
 Run 20261124-213431-19JCF1  —  workflow: build-and-verify
@@ -119,7 +140,7 @@ In general, the report tells you, in ordinary sentences, which steps completed, 
 Silence is never treated as success. A run ends in a named condition, and each one names one action (the full list is the [halt table](GUIDE.md#when-a-run-halts)):
 
 - Completed: the goal was met and every check passed. Nothing to do.
-- Stopped and waiting for you (`needs_human`): a check did not pass. Read the report, fix what it points at, and run the `harnessie resume ...` command it gives you.
+- Stopped and waiting for you (`needs_human`) means a phase could not finish. Review the reported cause before resuming. A mock model that took no action needs a configuration review.
 - Verified maiden output needs approval (`needs_approval`): inspect the `.maiden/` path named in the report, run the reported `approve-maiden` command, then resume.
 - A contested decision needs your call (`needs_arbitration`): the agents disagreed and did not paper over it. The report names the exact decision file to edit; record your decision there, then resume.
 

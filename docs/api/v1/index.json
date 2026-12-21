@@ -6,7 +6,7 @@
     "transport": "command line",
     "hosted": false,
     "network_service": false,
-    "description": "Machine-readable synopsis of the Harnessie 1.6.0 candidate CLI. Commands run locally."
+    "description": "Machine-readable synopsis of the Harnessie 1.6.0 CLI. Commands run locally."
   },
   "package": {
     "name": "harnessie",
@@ -16,11 +16,11 @@
   },
   "release_context": {
     "source_version": "1.6.0",
-    "stable_release": "1.5.1",
-    "publication_status": "pending",
-    "describes": "Harnessie 1.6.0 source candidate with experimental local comparison",
+    "stable_release": "1.6.0",
+    "publication_status": "published",
+    "describes": "Harnessie 1.6.0 with experimental local comparison",
     "unreleased_changes_since_stable": true,
-    "note": "GitHub and PyPI publish 1.5.1. Homebrew 1.5.1 and Verify Action v0.2.4 use that core. See audits/release-1.5.1.md for the verified releases. Engine wrappers release independently."
+    "note": "GitHub and PyPI publish 1.6.0. Updated mock project guidance is unreleased. Homebrew 1.5.1 and Verify Action v0.2.4 use core 1.5.1. See audits/release-1.6.0.md. Engine wrappers release independently."
   },
   "global_options": {
     "--root": "Project root; defaults to the current working directory."

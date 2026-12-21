@@ -515,7 +515,8 @@ def main(argv: list[str] | None = None) -> int:
     print(format_run_summary(
         runner.run_id, args.workflow,
         [(o.phase, o.status) for o in outcomes],
-        runner.budget.spent_usd, runner.budget.spent_tokens))
+        runner.budget.spent_usd, runner.budget.spent_tokens,
+        halt_reason=next((o.halt_reason for o in outcomes if o.status in HALT_STATUSES), None)))
     return 2 if any(o.status in HALT_STATUSES for o in outcomes) else 0
 
 

@@ -1,0 +1,73 @@
+{
+  "recorded_utc": "2026-12-13",
+  "source_base": "9dab72553fa0f5e7b588605d45eb8a6fa3f4bae6",
+  "note": "Source checkout with new example files. Summary of local observations. Raw reports stay private.",
+  "environment": {
+    "platform": "macOS",
+    "backend": "Seatbelt",
+    "python": "3.13.9",
+    "harnessie": "1.6.0"
+  },
+  "fixture_sha256": {
+    "workspace/test_slug.py": "a4ac4d1bbc1ffde0a53e126f1b32a1226f3062b43a772e5d7012ccecbb3dac68",
+    "workspace/slug.py": "e9e3c7b8a8e6c29355946ef679417c4dc0655320ac836638688bb5ae3058bd20",
+    "fix/slug.py": "7746088098b8a792a38fa6a703b041ed55af0f5f546a27ba5d2b54519d2ac707",
+    "local-verifier/claims.md": "bc3b923b2a0fd40d389c1bc5835a2ceba8699a5b217c2573ebcbb6de14992440",
+    "local-verifier/run.py": "4204da4a515a0e4532c3635cef1e0f4770968d3752653773166642aa2b2c9b98"
+  },
+  "runs": {
+    "broken": {
+      "check": "failed",
+      "exit_code": 1,
+      "model_turns": 0,
+      "verified_chain_length": 3,
+      "event_log_sha256": "4e86ca713053b23dbdcfa70ab4119dda3f2bacf74ff9169191135ca7c10a7879",
+      "report_sha256": "a071389e0b0e0fd78377f3605b36a8a09990103534b9faead79593fd0a35e37a"
+    },
+    "fixed": {
+      "check": "passed",
+      "exit_code": 0,
+      "model_turns": 0,
+      "verified_chain_length": 3,
+      "event_log_sha256": "8f7025ce7eb24393cadeb4650d9cb46c3de05f140997c9eef051d036f1fc15e2",
+      "report_sha256": "bae2675c4769966a672b0e8ca64228c6335d989ac11663c55f6e994dcbdebcc0"
+    },
+    "live": {
+      "check": "passed",
+      "exit_code": 2,
+      "model_turns": 4,
+      "verified_chain_length": 17,
+      "event_log_sha256": "1a79a43330b46c240071234a368ac70596d1e00a880d13878d0eb997085e8caf",
+      "report_sha256": "ef84a5c8f46dcd4e5829a819cc954e03fa2fbbc4b43e3dcda7a55e0683521f03",
+      "model": "qwen4:35b-a3b-nvfp4",
+      "ollama_id_prefix": "3586b16b4539",
+      "seconds": 46.43,
+      "tools": [
+        [
+          "list_files"
+        ],
+        [
+          "read_file",
+          "read_file"
+        ],
+        [
+          "run_shell",
+          "run_shell"
+        ],
+        [
+          "task_complete"
+        ]
+      ],
+      "claims": {
+        "C1": "reproduced",
+        "C2": "reproduced",
+        "C3": "not_verifiable"
+      },
+      "loop_stop": "complete",
+      "input_tokens": 4815,
+      "output_tokens": 778,
+      "settings_sha256": "06793efffff0b8544b5a6daf1454784db2ab004c6ba6b918ce9c9c9f771adb88",
+      "raw_markdown_expected_ids": 0
+    }
+  }
+}

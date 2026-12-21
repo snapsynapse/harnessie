@@ -11,6 +11,8 @@ The complete guide to running, configuring, and extending Harnessie. If you are 
 - [Offline AIDR export](#offline-aidr-export)
 - [What governs a run](#what-governs-a-run)
 - [Writing a workflow](#writing-a-workflow)
+- [Add a local model verifier](#add-a-local-model-verifier)
+- [Gate pull requests with Harnessie Verify](#gate-pull-requests-with-harnessie-verify)
 - [Configuring brains](#configuring-brains)
 - [Cascade routing and the sovereign tier](#cascade-routing-and-the-sovereign-tier)
 - [The containment boundary](#the-containment-boundary)
@@ -55,7 +57,7 @@ Python 3.11 or newer. PyYAML and jsonschema install with Harnessie. Install from
 pip install harnessie   # or: pipx install harnessie / uv tool install harnessie
 ```
 
-This guide covers the 1.6.0 source candidate. GitHub and PyPI publish Harnessie 1.5.1. Homebrew 1.5.1 and Verify Action v0.2.4 passed fresh consumer checks against it ([release record](../audits/release-1.5.1.md#downstream-acceptance)). `atif` requires version 1.5.0 or newer; `export-aidr` requires 1.4.1 or newer. `NEXT.md` records remaining work.
+GitHub and PyPI publish [Harnessie 1.6.0](../audits/release-1.6.0.md). Homebrew 1.5.1 and Verify Action v0.2.4 passed fresh consumer checks against core 1.5.1 ([release record](../audits/release-1.5.1.md#downstream-acceptance)). `atif` requires version 1.5.0 or newer; `export-aidr` requires 1.4.1 or newer. `NEXT.md` records remaining work.
 
 Developing on the harness itself (or wanting the test suite), install from source:
 
@@ -84,7 +86,7 @@ All commands are subcommands of `python3 -m harness.cli` (or `harnessie` once in
 | `eval --live` | Run opt-in live provider scorecards; skipped visibly unless `HARNESSIE_LIVE=1` and provider configuration are present. |
 | `validate [paths...]` | Validate the six v1 authoring contracts without model calls, network, sandbox admission, run-state creation, or workspace writes. Use `--kind` when validating one document whose filename does not identify its contract. Exit 0 valid, 2 invalid. |
 | `ownership <path> --agent <name> [--json]` | Explain the exact ownership-ledger decision for one agent and path relative to `workspace/` without claiming or modifying it. JSON output uses schema version 1. Valid allowed and denied decisions exit 0; invalid paths or ownership documents exit 2. |
-| `compare --base REF -- pytest FILE::TEST` | Experimental in the 1.6.0 source candidate. Run one reviewed example against a Git baseline and the working change. Use Seatbelt or bubblewrap with a trusted Python environment. See [supported layouts, guards and receipts](../examples/compare-pytest/README.md). |
+| `compare --base REF -- pytest FILE::TEST` | Experimental in 1.6.0. Run one reviewed example against a Git baseline and the working change. Use Seatbelt or bubblewrap with a trusted Python environment. See [supported layouts, guards and receipts](../examples/compare-pytest/README.md). |
 | `compare --before DIR --after DIR --check CMD --report-dir DIR` | Run reviewed commands in two prepared, disposable workspaces and save a comparison. Checks can change each workspace. Keep raw commands and output private. |
 | `verify <flags>` | Standalone verification of any workspace, no project scaffold required. Harnessie 1.2.0 accepts `--workspace <dir>` with either `--criteria <claims.md>` or `--evidence-bundle <bundle.yaml> --evidence-root <dir>`, plus optional checks, model routing, and report flags. Deterministic checks run sandboxed (network-denied unless `--allow-network`; the verifier agent stays denied regardless), then a read-only fresh-context verifier tests claims against artifacts. Exit 0 is verified, 1 is failed, and 2 is could-not-verify. Single pass, no retry ladder. Adopted via `decisions/AIDR-0006`. |
 | `verify-manifest [manifest]` | Verify the trust-bundle manifest. Defaults to `docs/MANIFEST.yaml`. |
@@ -192,6 +194,153 @@ Approval policy. Approval-gated tools deny closed unless authorized. A workflow 
 Verification options. Start with the offline deterministic path: `pytest`, `harnessie eval`, `harnessie verify-manifest`, and `harnessie verify-inward-manifest`. When a local OpenAI-compatible endpoint such as Ollama is already running, `HARNESSIE_LIVE=1 HARNESSIE_OPENAI_COMPAT_BASE_URL=http://localhost:11434/v1 harnessie eval --live` gives a live-local scorecard without external provider calls. External provider scorecards are attended operations. CLI fan-out, local model review, or a separate model-family review can strengthen a change, but it is review evidence; the merge proof remains the repo's tests, evals, manifests, and audit records.
 
 Evidence bundles are the stronger 1.2.0 adoption contract for PR and agent-work intake. The v1 schema at `harness/schemas/v1/verify-evidence.schema.json` gives every claim a stable ID and binds it to an exact Git revision and dirty state, a content-addressed diff or proof files, and recorded deterministic checks. Preflight rejects missing or unsafe paths, symlink escapes, stale revisions, hash drift, and unknown bindings before checks or model dispatch. The verifier reads admitted proof files through a quarantined read-only tool. Its structured result classifies each required claim as `reproduced`, `refuted`, or `not_verifiable`; incomplete or unknown claim coverage cannot verify rather than silently passing or failing. The separately released Verify Action must advertise a 1.2.0 core pin before users assume this form is available there.
+
+## Add a local model verifier
+
+A developer says the blog uses a new URL formatter. Two unit tests pass. Can we tell whether the blog actually calls it?
+
+This example adds [three written claims](../examples/verify-first-trial/local-verifier/claims.md) to the [first trial](../examples/verify-first-trial/README.md). The first two name exact input and output pairs. The third says the blog routes post URLs through `slugify`. The workspace contains only the formatter and its tests. A missing router leaves the third claim unresolved. It does not prove the claim false.
+
+### Run the offline controls
+
+Start at the root of a Harnessie source checkout with Python 3.11 or newer, the project dependencies and a usable shell sandbox. The recorded verifier also used `pytest` from the shell path. Use the same shell for each step. The [example launcher](../examples/verify-first-trial/local-verifier/run.py) creates disposable copies and refuses to reuse an output directory. The first command intentionally returns 1. Run it in an interactive shell with exit-on-error disabled.
+
+Literal
+```bash
+trial="$(mktemp -d)"
+demo=examples/verify-first-trial/local-verifier/run.py
+python3 "$demo" broken "$trial/broken"
+echo "exit=$?"
+```
+The defective formatter keeps punctuation. Harnessie stops before the mock verifier gets a turn. Here is the recorded result with the temporary path shortened.
+```text
+FAILED: .../broken/report/report.md
+Recorded model turns: 0
+exit=1
+```
+In `broken/report/report.md` under the temporary directory, look for this assertion.
+```text
+AssertionError: 'ready,-set:-go!' != 'ready-set-go'
+```
+Run the same tests against the corrected formatter with the verifier disabled.
+
+Literal
+```bash
+python3 "$demo" fixed "$trial/fixed"
+echo "exit=$?"
+```
+Recorded on macOS with Seatbelt and Harnessie 1.6.0 on December 13, 2026. The temporary directory is shortened below.
+```text
+All supplied checks passed. Written claims were not assessed.
+.../fixed/report/report.md
+Recorded model turns: 0
+exit=0
+```
+Both cases use `python3 -B -m unittest -q test_slug`. The corrected version passes because the tests reproduce the first two examples. Neither test invokes a router.
+
+### Ask a local verifier to inspect the same files
+
+This step runs inference. Use a trusted local Ollama server with `qwen4:35b-a3b-nvfp4` already installed and tool calling available. Check the installed tag and current workload first. Stop if the model is absent, cloud-backed or busy. The recorded model occupied 35 GB on disk.
+
+Literal
+```bash
+ollama list
+ollama ps
+```
+The launcher writes a separate `models.yaml` under the live output directory and passes `--models`, `--tier local` and `--max-steps 8` to `harnessie verify`. It takes only the stock loopback address from the checkout configuration. The local tier uses the OpenAI-compatible adapter, no key and no fallback. The checks have network access denied. The verifier itself connects to Ollama on the same machine.
+
+The configuration requests at most 2,048 generated tokens per turn and low reasoning effort. The launcher stops waiting after five minutes. A timeout can leave a partial report and unknown usage. The setting `unmetered: true` is for this unbilled local process only. It allows missing usage counters, so never interpret a missing count as zero.
+
+Literal
+```bash
+python3 "$demo" live "$trial/live" --model qwen4:35b-a3b-nvfp4
+echo "exit=$?"
+```
+The [recorded run](../examples/verify-first-trial/local-verifier/recorded.json) used local Ollama model ID `3586b16b4539`. The verifier listed the workspace, read both Python files and used two shell tools before submitting its verdict. The example took 46 seconds. Output and timing can vary.
+```text
+CANNOT VERIFY: .../live/report/report.md
+Recorded model turns: 4
+C1 reproduced
+C2 reproduced
+C3 not_verifiable
+exit=2
+```
+The same two tests still passed. The verifier finished its review and found no router source to inspect. That is why the overall result changed.
+
+Inspect `live/report/report.md`, `live/report/events.jsonl` and the saved proofs. Look for an actual inspection of the files and a judgment for each of C1, C2 and C3. A model can overlook a claim in plain Markdown. Use a [v1 evidence bundle](../harness/schemas/v1/verify-evidence.schema.json) when exact claim IDs and required flags must be enforced.
+
+Check the event log for `loop_finished` with `stop` set to `complete`, the three `claim_verdict` records and `verify_done` with exit 2. A model that fails to finish can also produce exit 2. For Markdown criteria, the trace metrics can show `claim_count: 0` and `claim_coverage_rate: 1.0` because no expected IDs were bound. That rate says nothing about whether all three claims passed.
+
+To resolve C3, supply the router and an integration test that creates a post URL and exercises the formatter. Keep private logs local.
+
+## Gate pull requests with Harnessie Verify
+
+A green job can hide an inconclusive result or even a skipped verification. Check the Action’s `verdict` and `exit-code` together before you decide to merge.
+
+This example uses the same formatter as the [local verifier](#add-a-local-model-verifier). The [claims file](../examples/verify-first-trial/verify-action/claims.md) names only the two examples the tests exercise. It makes no claim about the missing blog router. If the change promises router integration, keep that requirement and supply the missing evidence.
+
+### Prepare the example
+
+Start in a Harnessie checkout. The commands below create a disposable project outside it, with the defective formatter, its two tests, the claims and a [sample workflow](../examples/verify-first-trial/verify-action/verify.yml). They do not create a repository or contact GitHub.
+
+Literal
+```bash
+src=examples/verify-first-trial
+demo_dir="$(mktemp -d)" &&
+mkdir -p "$demo_dir/.github/workflows" &&
+cp "$src/workspace/slug.py" "$src/workspace/test_slug.py" "$demo_dir/" &&
+cp "$src/verify-action/claims.md" "$src/verify-action/models-mock.yaml" "$demo_dir/" &&
+cp "$src/verify-action/verify.yml" "$demo_dir/.github/workflows/verify.yml" &&
+printf '%s\n' "$demo_dir"
+```
+Continue only if the setup printed a new directory. Run both tests there. The test process intentionally exits 1. Run these steps in the same interactive shell with exit-on-error disabled.
+
+Literal
+```bash
+(cd "$demo_dir" && python3 -B -m unittest -q test_slug)
+echo "exit=$?"
+```
+The formatter leaves punctuation in `ready,-set:-go!`. Replace only the implementation and repeat the same test.
+
+Literal
+```bash
+cp "$src/fix/slug.py" "$demo_dir/slug.py" &&
+(cd "$demo_dir" && python3 -B -m unittest -q test_slug)
+echo "exit=$?"
+```
+Both tests now pass with exit 0. That is the test process result. The Action still needs a verifier verdict.
+
+### Read the Action result
+
+For a GitHub trial, copy the prepared directory, including `.github/workflows/verify.yml`, into a disposable demo repository. Restore the defective `workspace/slug.py` from the first trial as the demo’s top-level `slug.py` for the first pull request revision. Then apply `fix/slug.py` on the same branch. Keep `test_slug.py` and `claims.md` unchanged. The sample pins [Verify Action v0.2.4](https://github.com/snapsynapse/harnessie-verify-action/blob/d3fe8ac756cd2d2e968237781d4614cb52c7f55b/action.yml) and uses its core 1.5.1 default. It runs on `pull_request` with read-only repository contents, no staged diff, no report upload and no model credentials. GitHub still downloads the actions and installs Harnessie.
+
+The [mock configuration](../examples/verify-first-trial/verify-action/models-mock.yaml) deliberately supplies no verdict. Expect the fixed version to stop at `CANNOT_VERIFY`. The workflow prints the verdict and raw exit even on failure. It also rejects missing or inconsistent outputs.
+
+| Workspace and verifier | Check | Action verdict | Raw exit | Verify step exit |
+|---|---|---|---:|---:|
+| Defective, mock | Failed | FAILED | 1 | 1 |
+| Corrected, mock, strict | Passed | CANNOT_VERIFY | 2 | 2 |
+| Corrected, mock, advisory | Passed | CANNOT_VERIFY | 2 | 0 |
+| Corrected, local Qwen, strict | Passed | VERIFIED | 0 | 0 |
+
+These are [recorded local results](../examples/verify-first-trial/verify-action/recorded.json) from the pinned Action’s claims, models and Verify shell steps on macOS with Seatbelt. The local run used an installed copy of core 1.5.1. It did not run GitHub checkout, installation, Linux sandbox setup or artifact upload. For hosted evidence, the [Action’s own PR checks](https://github.com/snapsynapse/harnessie-verify-action/actions/runs/44576169978) assert the expected [failure](https://github.com/snapsynapse/harnessie-verify-action/actions/runs/44576169978/job/135744141008), [strict refusal](https://github.com/snapsynapse/harnessie-verify-action/actions/runs/44576169978/job/135744141160) and [advisory result](https://github.com/snapsynapse/harnessie-verify-action/actions/runs/44576169978/job/135744140969) with mock fixtures. Those jobs pass when the Action behaves as expected.
+
+### Get a genuine verification
+
+For the fourth row, the same two tests passed and a local `qwen4:35b-a3b-nvfp4` verifier inspected the three files. It completed in four turns and reproduced C1 and C2. This run used a local configuration outside the workspace and no API key. These are the first two lines the Verify step wrote to `GITHUB_OUTPUT`.
+```text
+exit_code=0
+verdict=VERIFIED
+```
+For a runner with its own trusted local model server, supply a reviewed configuration through `models`. The [local verifier example](#add-a-local-model-verifier) uses `--tier local` on the CLI. The Action does not pass that flag. Set `routing.verify.tier` to `local` and `routing.verify.effort` to `low` in the model file instead. The recorded run requested 2,048 generated tokens per turn, with eight turns maximum and a five-minute external timeout. A GitHub-hosted runner cannot reach a laptop through its own loopback address.
+
+For a trusted hosted deployment, replace the mock `models` input with `models-endpoint` and `models-model` for a compatible Chat Completions service. A key, if needed, belongs in the step environment as `HARNESSIE_MODEL_API_KEY`. The [core workflow](../.github/workflows/verify-pr-claims.yml) maps the secret `VERIFIER_API_KEY` to that name. Review the code, endpoint, data exposure and cost before enabling a real provider. Keep secrets away from untrusted pull requests. Never switch to `pull_request_target` to obtain a secret. See [GitHub’s workflow security guidance](https://docs.github.com/en/actions/reference/security/secure-use).
+
+### Decide what blocks a merge
+
+Keep `fail-on-cannot-verify` set to `true` for a required check. Advisory mode changes only the step result for exit 2 and emits a warning. The missing verdict remains missing. An exit 1 still fails in either mode.
+
+Select the job named `Verify slug formatting` in the repository’s [required status checks](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) only after a real verifier is available. The sample runs a job without changing any branch rules. Check that verification actually ran. In [Harnessie PR #64](https://github.com/snapsynapse/harnessie/actions/runs/49074533817), a configuration check succeeded, but checkout and verification were skipped.
 
 ## Configuring brains
 

@@ -1,0 +1,119 @@
+{
+  "date": "2026-12-13",
+  "scope": "Local macOS Seatbelt execution of the pinned criteria, models and verify steps. No hosted job, diff staging, artifact upload or package installation in this run.",
+  "action_version": "v0.2.4",
+  "action_commit": "d3fe8ac756cd2d2e968237781d4614cb52c7f55b",
+  "action_yml_sha256": "93e64c298a31e26392b5e05042bc54d9ebef829d6053cd03da29b1bd00d0731e",
+  "core": "1.5.1",
+  "core_source_commit": "2bb78f24ad029db7e1c1545fdc6ab3a39f808c92",
+  "core_source": "Homebrew 1.5.1, 58 installed harness files matched the tagged sources.",
+  "check_command": "python3 -B -m unittest -q test_slug",
+  "example_workflow_sha256": "2704c9c911d9637f802b8fb4314ead6eb107d8c142252f1976a58648f2cc5cf1",
+  "runs": {
+    "broken": {
+      "step_exit": 1,
+      "exit_code": 1,
+      "verdict": "FAILED",
+      "check": "failed",
+      "warning": false,
+      "chain_length": 3,
+      "event_sha256": "ae4d5ea58a346e3762e705f636f70529599dab937766eebaf1b1003f15b8f45d",
+      "report_sha256": "e0fdc4aa6dc9100fba2b3f08f9f524e35ffebe172f162b6c486c6b69976d1204",
+      "file_sha256": {
+        "claims.md": "8f79446d952388b751b849c633ab54ad1f533d7efa7a59c2f11c1449ec5fd5e0",
+        "slug.py": "e9e3c7b8a8e6c29355946ef679417c4dc0655320ac836638688bb5ae3058bd20",
+        "test_slug.py": "a4ac4d1bbc1ffde0a53e126f1b32a1226f3062b43a772e5d7012ccecbb3dac68"
+      },
+      "models_sha256": "e94b6b6180aef78b7ef1be80781579c4040e09676183bd5ce27ae7c6b43670a4",
+      "model_turns": 0,
+      "strict": true
+    },
+    "strict": {
+      "step_exit": 2,
+      "exit_code": 2,
+      "verdict": "CANNOT_VERIFY",
+      "check": "passed",
+      "warning": false,
+      "chain_length": 6,
+      "event_sha256": "f1a5b54d2e697ae642203d1ba253b2b07bbaca46b93e6b1b2b69b4c4a0283bec",
+      "report_sha256": "a54690f25ff6273b902637c8c9a715851f6af25197694ae603da0d62806c4bd6",
+      "file_sha256": {
+        "claims.md": "8f79446d952388b751b849c633ab54ad1f533d7efa7a59c2f11c1449ec5fd5e0",
+        "slug.py": "7746088098b8a792a38fa6a703b041ed55af0f5f546a27ba5d2b54519d2ac707",
+        "test_slug.py": "a4ac4d1bbc1ffde0a53e126f1b32a1226f3062b43a772e5d7012ccecbb3dac68"
+      },
+      "models_sha256": "e94b6b6180aef78b7ef1be80781579c4040e09676183bd5ce27ae7c6b43670a4",
+      "model_turns": 2,
+      "strict": true
+    },
+    "advisory": {
+      "step_exit": 0,
+      "exit_code": 2,
+      "verdict": "CANNOT_VERIFY",
+      "check": "passed",
+      "warning": true,
+      "chain_length": 6,
+      "event_sha256": "fc4a719ce30ed462a4f3856dc995cfe0b6407378b18777659015957f6134038d",
+      "report_sha256": "1b8f58665382c9ed712ac102ba712426919a1b9f7770b26d62bfa0b2f513c5e8",
+      "file_sha256": {
+        "claims.md": "8f79446d952388b751b849c633ab54ad1f533d7efa7a59c2f11c1449ec5fd5e0",
+        "slug.py": "7746088098b8a792a38fa6a703b041ed55af0f5f546a27ba5d2b54519d2ac707",
+        "test_slug.py": "a4ac4d1bbc1ffde0a53e126f1b32a1226f3062b43a772e5d7012ccecbb3dac68"
+      },
+      "models_sha256": "e94b6b6180aef78b7ef1be80781579c4040e09676183bd5ce27ae7c6b43670a4",
+      "model_turns": 2,
+      "strict": false
+    },
+    "live": {
+      "step_exit": 0,
+      "exit_code": 0,
+      "verdict": "VERIFIED",
+      "check": "passed",
+      "warning": false,
+      "chain_length": 16,
+      "event_sha256": "8f81b652f092f7e3d4d517309dc374a920643fd1617def0d0ed07ab8770ba44b",
+      "report_sha256": "8bd7aeb7e255a547c0f4ab1ec7ddc53de9a8410e7fa616461c1be5b2efc82c92",
+      "file_sha256": {
+        "claims.md": "8f79446d952388b751b849c633ab54ad1f533d7efa7a59c2f11c1449ec5fd5e0",
+        "slug.py": "7746088098b8a792a38fa6a703b041ed55af0f5f546a27ba5d2b54519d2ac707",
+        "test_slug.py": "a4ac4d1bbc1ffde0a53e126f1b32a1226f3062b43a772e5d7012ccecbb3dac68"
+      },
+      "models_sha256": "b472ea486f30e60bfbba9980afb7e4fab56020605029b435533c8fbd3c8b3bea",
+      "seconds": 26.36,
+      "model": "qwen4:35b-a3b-nvfp4",
+      "claims": [
+        [
+          "C1",
+          "reproduced",
+          true
+        ],
+        [
+          "C2",
+          "reproduced",
+          true
+        ]
+      ],
+      "tools": [
+        [
+          "list_files"
+        ],
+        [
+          "read_file",
+          "read_file",
+          "read_file"
+        ],
+        [
+          "run_shell"
+        ],
+        [
+          "task_complete"
+        ]
+      ],
+      "ollama_id_prefix": "3586b16b4539",
+      "input_tokens": 4837,
+      "output_tokens": 555,
+      "model_turns": 4,
+      "strict": true
+    }
+  }
+}

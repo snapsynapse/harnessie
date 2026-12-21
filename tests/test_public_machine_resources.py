@@ -62,8 +62,10 @@ def test_agents_json_describes_released_core_and_downstream_boundaries():
     assert data["release_context"]["publication_status"] in {"pending", "published"}
     if data["release_context"]["publication_status"] == "published":
         assert data["release_context"]["stable_release"] == _project_version()
-    assert data["release_context"]["unreleased_changes_since_stable"] is (
-        data["release_context"]["publication_status"] == "pending")
+    # Source changes can precede the next version bump.
+    pending = data["release_context"]["publication_status"] == "pending"
+    has_entries = _json(CHANGELOG)["unreleased"]["summary"] != "No changes recorded."
+    assert data["release_context"]["unreleased_changes_since_stable"] is (pending or has_entries)
     assert {item["id"] for item in data["capabilities"]} == {
         "review-checkout", "verify-claims", "compare", "validate-project",
         "inspect-ownership", "run-workflow", "observe-run", "export-open-aidr"}
@@ -165,7 +167,12 @@ def test_machine_changelog_tracks_the_packaged_release():
     else:
         assert data["current"]["release"].endswith(f"/v{version}")
     assert data["unreleased"]["status"] == "active"
-    assert data["unreleased"]["summary"] == "No changes recorded."
+    section = (ROOT / "CHANGELOG.md").read_text().split("## Unreleased\n", 1)[1]
+    entries = section.split("\n## ", 1)[0].strip()
+    if entries:
+        assert data["unreleased"]["summary"] == entries.splitlines()[0].removeprefix("- ")
+    else:
+        assert data["unreleased"]["summary"] == "No changes recorded."
     assert data["current"]["status"] in {"pending-publication", "published"}
     if data["current"]["status"] == "pending-publication":
         assert data["current"]["released"] is None

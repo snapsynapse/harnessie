@@ -14,7 +14,7 @@ means the operator does not need to be a developer (declared token/dollar ceilin
 named halt conditions each with one plain operator action, disagreement surfaced as a
 human decision rather than a silent merge).
 
-Shipped as the `harnessie` Python package (Apache-2.0, published stable 1.5.1, source candidate 1.6.0). The verifier also
+Shipped as the `harnessie` Python package (Apache-2.0, published stable 1.6.0). The verifier also
 ships standalone as a separately versioned GitHub Action (Harnessie Verify) for gating
 PRs. Core 1.2.0 includes evidence-bound intake and structured required-claim verdicts.
 
@@ -50,9 +50,9 @@ PRs. Core 1.2.0 includes evidence-bound intake and structured required-claim ver
 Copyright Snap Synapse LLC (author Sam Rogers, subscriptions@snapsynapse.com), with
 trademark and PAICE.work PBC spec/code carveouts recorded in NOTICE.
 
-## Current status (2026-11-18)
+## Current status (2026-12-12)
 
-[Core 1.5.1](audits/release-1.5.1.md) is published on GitHub and PyPI. Homebrew 1.5.1 and Verify Action v0.2.4 use that core. Engine wrappers release independently. The [1.6.0 source candidate](RELEASE_NOTES-1.6.0.md) adds experimental comparison and paired receipts. Hosted verification and external anchors for its guide remain pending. The [1.5.0 evidence](audits/release-1.5.0.md) covers its original ATIF export, harness identity and Harbor work.
+[Core 1.6.0](audits/release-1.6.0.md) is published on GitHub and PyPI with experimental comparison and paired receipts. Its hosted guide earned Level 3. Homebrew 1.5.1 and Verify Action v0.2.4 use core 1.5.1. Engine wrappers release independently.
 
 The docs site is live; the dated 2026-09-08 Siteline scan scored it A, 97/100 (not
 refreshed for 1.5.0). Public-facing doc pages under `docs/` are generated from markdown

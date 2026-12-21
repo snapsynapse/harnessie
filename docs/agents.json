@@ -14,11 +14,11 @@
   },
   "release_context": {
     "source_version": "1.6.0",
-    "stable_release": "1.5.1",
-    "publication_status": "pending",
-    "describes": "Harnessie 1.6.0 source candidate with experimental local comparison",
+    "stable_release": "1.6.0",
+    "publication_status": "published",
+    "describes": "Harnessie 1.6.0 with experimental local comparison",
     "unreleased_changes_since_stable": true,
-    "note": "GitHub and PyPI publish 1.5.1. Homebrew 1.5.1 and Verify Action v0.2.4 use that core. See audits/release-1.5.1.md for the verified releases. Engine wrappers release independently."
+    "note": "GitHub and PyPI publish 1.6.0. Updated mock project guidance is unreleased. Homebrew 1.5.1 and Verify Action v0.2.4 use core 1.5.1. See audits/release-1.6.0.md. Engine wrappers release independently."
   },
   "capabilities": [
     {
@@ -31,10 +31,10 @@
       "human_approval_required": true,
       "side_effects": "The guide authorizes read-only inspection only. Installation, code execution, and mutation require a separate human-approved task.",
       "integrity_status": {
-        "served_copy": "Candidate guide and sidecar are pinned in docs/MANIFEST.yaml. Verify the served bytes independently before use.",
-        "external_anchor": "The DNS anchor and signed tag require separate checks for 1.6.0.",
-        "current_end_to_end_level": "Pending hosted verification of the 1.6.0 guide under profile 2.0.0.",
-        "current_receipt": null,
+        "served_copy": "Released guide and sidecar are pinned in docs/MANIFEST.yaml. Verify the served bytes independently before use.",
+        "external_anchor": "The DNS and repository hashes matched at publication. The hosted verifier found no qualifying independent anchor.",
+        "current_end_to_end_level": "Level 3 under profile 2.0.0 for the 1.6.0 guide.",
+        "current_receipt": "https://github.com/snapsynapse/harnessie/blob/main/audits/release-1.6.0/guidecheck-postpublication.json",
         "historical_receipt_1_5_0": "https://github.com/snapsynapse/harnessie/blob/main/audits/release-1.5.0/guidecheck-prepublication.json",
         "historical_receipt": "https://github.com/snapsynapse/harnessie/blob/main/audits/release-1.3.1/guidecheck-prepublication.json",
         "historical_receipt_1_4_1": "https://github.com/snapsynapse/harnessie/blob/main/audits/release-1.4.1/guidecheck-prepublication.json",
@@ -154,7 +154,7 @@
     "hosted_service": false,
     "mcp_server": false,
     "autonomous_remote_agent": false,
-    "note": "Harnessie runs locally. The comparison in the 1.6.0 source candidate requires explicit execution of reviewed project code."
+    "note": "Harnessie runs locally. The comparison in 1.6.0 requires explicit execution of reviewed project code."
   },
   "last_updated": "2026-12-12"
 }

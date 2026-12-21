@@ -10,15 +10,15 @@ files:
   - path: docs/.well-known/security.txt
     sha256: 8987609c662c5b80d92843e8cb00489c281470a091e808bd7a1cee5aa0fe1387
   - path: docs/agents.json
-    sha256: 2e268e05e96b3035efe71dd3a102d190aa3870946a8c51a0728921ad55426971
+    sha256: c43d77f3787a0552f8f3cb56dc817a8bd030a06425d134143e249aaf8eab3b0e
   - path: docs/api/v1/index.json
-    sha256: 6dea2084b1714609f777c4de51aa9b05704d1923646745e9218d6ec79f5b7a7e
+    sha256: 9ccd063078f5708c18ff77f7044cc38e23f1f87fa09dfd3130908889e862afd8
   - path: docs/changelog.json
-    sha256: 5e3773b60b6dfa55d636f0d71acc2e662b217be4b057bcfa9ad9c1f84f3c092c
+    sha256: b57580ae843e220da71c673f72428a504a0b9e4b1d5a5b1e52a6e76579f370ef
   - path: docs/llms.txt
-    sha256: d51d2253d09a5297ba3964b2d7241d889c3ac78ac684011b13d4d59ad9fd5c6e
+    sha256: 99762eb4e3292b7abc9379098ff8c669e66e35d04f58549be54fcee3ac61f5ee
   - path: docs/llm.txt
-    sha256: d51d2253d09a5297ba3964b2d7241d889c3ac78ac684011b13d4d59ad9fd5c6e
+    sha256: 99762eb4e3292b7abc9379098ff8c669e66e35d04f58549be54fcee3ac61f5ee
   - path: docs/robots.txt
     sha256: 88588b10d194d3d62ad9a4463f05a80f645ed1e7b23c59b10087cb28dd5a57f6
   - path: docs/schemas/v1/approval-policy.schema.json
