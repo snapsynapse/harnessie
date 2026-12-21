@@ -1,0 +1,27 @@
+{
+  "repository": "https://github.com/snapsynapse/hardguard25",
+  "tag": "v1.4.0",
+  "tag_object": "e76b3d2d4b116d5f245f255a5cdb313913aeb4ce",
+  "revision": "b442b887a7d91369581e84b9dc04eb60a44cbc4f",
+  "spec_version": "1.4.0",
+  "files": {
+    "vectors.json": "38aaa26a643e28df8b302ea7373847c9eecfc0f44f452ab2408f83b214be8b7b",
+    "LICENSE-SPEC": "0ae1f80a7bcc405601ae8bc7eb7f0dd07df5dea6adb02b5516da4233520879e0",
+    "LICENSE": "237379ec086eb7151105b64c9c09b4f8a1cf3224610679fe538cb575c9c761aa"
+  },
+  "upstream_paths": {
+    "vectors.json": "conformance/vectors.json",
+    "LICENSE-SPEC": "LICENSE-SPEC",
+    "LICENSE": "LICENSE"
+  },
+  "licenses": {
+    "vectors.json": "CC BY 4.0 (LICENSE-SPEC). Unmodified byte copy.",
+    "harness/ids.py": "MIT (LICENSE). Adapted from the reference implementation below."
+  },
+  "reference_implementation": {
+    "path": "python/hardguard25/__init__.py",
+    "git_blob": "b42f8534dff7c2cd0d4a53612391ea79030dee28",
+    "sha256": "cac238a26dff724f370af1809a4135669e8b42b31ec56865b808a40a8c20ad7f",
+    "note": "harness/ids.py is an adaptation of this file, not a byte copy."
+  }
+}

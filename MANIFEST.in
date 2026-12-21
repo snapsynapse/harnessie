@@ -1,5 +1,6 @@
 include AIDR_EXPORT.md
 recursive-include tests/fixtures/aidr-0.1.0 *.md *.mjs *.json LICENSE
+recursive-include tests/fixtures/hardguard25-1.4.0 *.json LICENSE LICENSE-SPEC
 recursive-include examples/aidr-export *.py *.md
 recursive-include examples/compare-pytest *.py *.md *.json *.mjs *.sh
 include examples/harbor-verifier/README.md examples/harbor-verifier/harnessie_reward.py examples/harbor-verifier/harnessie_verifier.py
