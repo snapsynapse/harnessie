@@ -5,6 +5,7 @@ All notable changes to Harnessie are recorded here. Format loosely follows Keep 
 ## Unreleased
 
 - Guide mock projects to the offline baseline and explain a mock orchestrator stop in the run summary and report.
+- Align the vendored identifier parser in `harness/ids.py` with the HardGuard25 1.4.0 contract. `normalize` and `check_digit` now remove only the pinned Unicode White_Space set, fold only ASCII letters, reject empty input, and name the first offending code point without echoing the caller's input. `generate` refuses a length that is not a positive integer with `ValueError`. Generated identifiers and their check digits are unchanged. The 1.4.0 shared vectors run in the default suite ([record](audits/hardguard25-ids-alignment-2026-12-21.md)).
 
 ## 1.6.0 (2026-12-13 UTC)
 

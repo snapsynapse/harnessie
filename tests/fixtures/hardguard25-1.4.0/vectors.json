@@ -1,0 +1,437 @@
+{
+  "version": "1.4.0",
+  "normalize": [
+    {
+      "input": "acdf-0g7h-j2km-np3r",
+      "output": "ACDF0G7HJ2KMNP3R"
+    },
+    {
+      "input": "ACDF\t0G7H\nJ2KM_NP3R",
+      "output": "ACDF0G7HJ2KMNP3R"
+    },
+    {
+      "input": "  0123.4567 89  ",
+      "output": "0123456789"
+    },
+    {
+      "input": "A\u00a0C\u2003D\u20281\u20292",
+      "output": "ACD12"
+    },
+    {
+      "input": "0-1_2.3 4\t5\n6\r7",
+      "output": "01234567"
+    }
+  ],
+  "normalize_rejection": [
+    "",
+    "   ",
+    "-_ .\t\n",
+    "ACD!",
+    "A\u0000C",
+    "AC\u001cDF",
+    "AC\u001dDF",
+    "AC\u001eDF",
+    "AC\u001fDF",
+    "AC\u200bDF",
+    "AC\ufeffDF"
+  ],
+  "validate": [
+    {
+      "input": "acdf-0g7h-j2km-np3r",
+      "valid": true
+    },
+    {
+      "input": "ACDF\t0G7H\nJ2KM_NP3R",
+      "valid": true
+    },
+    {
+      "input": "A\u00a0C\u2003D\u20281\u20292",
+      "valid": true
+    },
+    {
+      "input": "ACDF0G7HXB",
+      "valid": false
+    },
+    {
+      "input": "",
+      "valid": false
+    },
+    {
+      "input": "   ",
+      "valid": false
+    }
+  ],
+  "excluded_characters": [
+    "B",
+    "E",
+    "I",
+    "L",
+    "O",
+    "Q",
+    "S",
+    "T",
+    "V",
+    "X",
+    "Z"
+  ],
+  "non_ascii_rejection": [
+    "Ł",
+    "AŁ1",
+    "Ａ",
+    "А",
+    "ﬀ",
+    "ﬀG",
+    "Aﬀ1",
+    "ſ",
+    "ı",
+    "Ｆ",
+    "F\u200dF"
+  ],
+  "separators": [
+    {
+      "input": "ACDF-0G7H",
+      "output": "ACDF0G7H"
+    },
+    {
+      "input": "ACDF_0G7H",
+      "output": "ACDF0G7H"
+    },
+    {
+      "input": "ACDF.0G7H",
+      "output": "ACDF0G7H"
+    },
+    {
+      "input": "ACDF 0G7H",
+      "output": "ACDF0G7H"
+    },
+    {
+      "input": "ACDF\t0G7H\nJ2KM\rNP3R",
+      "output": "ACDF0G7HJ2KMNP3R"
+    },
+    {
+      "input": "ACDF\u00a00G7H\u2003J2KM",
+      "output": "ACDF0G7HJ2KM"
+    }
+  ],
+  "unicode_whitespace": [
+    "\t",
+    "\n",
+    "\u000b",
+    "\f",
+    "\r",
+    " ",
+    "\u0085",
+    "\u00a0",
+    "\u1680",
+    "\u2000",
+    "\u2001",
+    "\u2002",
+    "\u2003",
+    "\u2004",
+    "\u2005",
+    "\u2006",
+    "\u2007",
+    "\u2008",
+    "\u2009",
+    "\u200a",
+    "\u2028",
+    "\u2029",
+    "\u202f",
+    "\u205f",
+    "\u3000"
+  ],
+  "check_digit": [
+    {
+      "code": "AC3H7PUW",
+      "digit": "N"
+    },
+    {
+      "code": "ACDF0G7HJ2KMNP3R",
+      "digit": "W"
+    },
+    {
+      "code": "0123456789",
+      "digit": "5"
+    },
+    {
+      "code": "acdf0g7h",
+      "digit": "W"
+    },
+    {
+      "code": "1",
+      "digit": "1"
+    },
+    {
+      "code": "01",
+      "digit": "2"
+    },
+    {
+      "code": "001",
+      "digit": "3"
+    },
+    {
+      "code": "0001",
+      "digit": "4"
+    },
+    {
+      "code": "00001",
+      "digit": "5"
+    },
+    {
+      "code": "000001",
+      "digit": "6"
+    },
+    {
+      "code": "0000001",
+      "digit": "7"
+    },
+    {
+      "code": "00000001",
+      "digit": "8"
+    },
+    {
+      "code": "000000001",
+      "digit": "9"
+    },
+    {
+      "code": "0000000001",
+      "digit": "A"
+    },
+    {
+      "code": "00000000001",
+      "digit": "C"
+    },
+    {
+      "code": "000000000001",
+      "digit": "D"
+    },
+    {
+      "code": "0000000000001",
+      "digit": "F"
+    },
+    {
+      "code": "00000000000001",
+      "digit": "G"
+    },
+    {
+      "code": "000000000000001",
+      "digit": "H"
+    },
+    {
+      "code": "0000000000000001",
+      "digit": "J"
+    },
+    {
+      "code": "00000000000000001",
+      "digit": "K"
+    },
+    {
+      "code": "000000000000000001",
+      "digit": "M"
+    },
+    {
+      "code": "0000000000000000001",
+      "digit": "N"
+    },
+    {
+      "code": "00000000000000000001",
+      "digit": "P"
+    },
+    {
+      "code": "000000000000000000001",
+      "digit": "R"
+    },
+    {
+      "code": "0000000000000000000001",
+      "digit": "U"
+    },
+    {
+      "code": "00000000000000000000001",
+      "digit": "W"
+    },
+    {
+      "code": "000000000000000000000001",
+      "digit": "Y"
+    },
+    {
+      "code": "0000000000000000000000001",
+      "digit": "0"
+    }
+  ],
+  "check_digit_rejection": [
+    "",
+    "ACD-B",
+    "A\u0000C",
+    "\u0141"
+  ],
+  "verify": [
+    {
+      "input": "ACDF0G7HJ2KMNP3RW",
+      "valid": true
+    },
+    {
+      "input": "acdf-0g7h-j2km-np3r-w",
+      "valid": true
+    },
+    {
+      "input": "ACDF\t0G7H\nJ2KM_NP3R.W",
+      "valid": true
+    },
+    {
+      "input": "ACDF0G7HJ2KMNP3R0",
+      "valid": false
+    },
+    {
+      "input": "1-1",
+      "valid": true
+    },
+    {
+      "input": "1-2",
+      "valid": false
+    }
+  ],
+  "single_substitution_checks": [
+    {
+      "code": "ACDF0G7HJ2KMNP3R",
+      "check_digit": "W",
+      "caught": 372,
+      "total": 384
+    },
+    {
+      "code": "0123456789",
+      "check_digit": "5",
+      "caught": 232,
+      "total": 240
+    },
+    {
+      "code": "123456789ACDF",
+      "check_digit": "N",
+      "caught": 304,
+      "total": 312
+    },
+    {
+      "code": "ACDFGHJKMNPRUWY",
+      "check_digit": "P",
+      "caught": 348,
+      "total": 360
+    }
+  ],
+  "adjacent_transposition_checks": [
+    {
+      "code": "ACDF0G7HJ2KMNP3R",
+      "check_digit": "W",
+      "caught": 15,
+      "total": 15
+    },
+    {
+      "code": "123456789ACDF",
+      "check_digit": "N",
+      "caught": 12,
+      "total": 12
+    },
+    {
+      "code": "ACDFGHJKMNPRUWY",
+      "check_digit": "P",
+      "caught": 14,
+      "total": 14
+    }
+  ],
+  "deterministic_generation": [
+    {
+      "bytes_hex": "00 01 02 03 04 05 06 07 08 09 0a 0b 0c 0d 0e 0f 10 11 12 13 14 15 16 17 18",
+      "length": 16,
+      "output": "0123456789ACDFGH"
+    },
+    {
+      "bytes_hex": "e1 e2 e3 ff 19 1a 1b 1c 1d 1e 1f 20 21 22 23 24 25",
+      "length": 13,
+      "output": "0123456789ACD"
+    },
+    {
+      "bytes_hex": "6a 9f 12 88 58 31 d2 44 9b 07 6c 48 2f 5e e1 b3 20 19 1a",
+      "length": 16,
+      "output": "69MCFYAM578UUN47"
+    }
+  ],
+  "checksum_repeated": [
+    {
+      "character": "Y",
+      "count": 25,
+      "digit": "0"
+    },
+    {
+      "character": "Y",
+      "count": 26,
+      "digit": "Y"
+    },
+    {
+      "character": "Y",
+      "count": 13376,
+      "digit": "Y"
+    },
+    {
+      "character": "Y",
+      "count": 13377,
+      "digit": "U"
+    },
+    {
+      "character": "Y",
+      "count": 13378,
+      "digit": "N"
+    },
+    {
+      "character": "W",
+      "count": 28000001,
+      "digit": "W"
+    }
+  ],
+  "rejection_messages": [
+    {
+      "input": "ACDF\u001bSECRETMARKER9",
+      "forbidden": "SECRETMARKER",
+      "code_point": "U+001B"
+    },
+    {
+      "input": "0000\u200b0000",
+      "forbidden": "0000",
+      "code_point": "U+200B"
+    },
+    {
+      "input": "ACDFŁPASTEDVALUE",
+      "forbidden": "PASTEDVALUE",
+      "code_point": "U+0141"
+    }
+  ],
+  "undetected_substitutions": [
+    {
+      "code": "07GR3AKY6FP29JW5DN18HU4CM",
+      "check_digit": "0",
+      "position": 25,
+      "substitute": "W",
+      "note": "weight 25 is 0 modulo 25; every substitution at position 25 is undetected"
+    },
+    {
+      "code": "ACDF0G7H",
+      "check_digit": "W",
+      "position": 5,
+      "substitute": "5",
+      "note": "weight 5; indices that agree modulo 5 are undetected"
+    },
+    {
+      "code": "ACDF0G7H",
+      "check_digit": "W",
+      "position": 5,
+      "substitute": "A",
+      "note": "weight 5; index 0 to index 10 is undetected"
+    }
+  ],
+  "detected_substitutions": [
+    {
+      "code": "ACDF0G7H",
+      "check_digit": "W",
+      "position": 5,
+      "substitute": "1",
+      "note": "weight 5; index 0 to index 1 is detected"
+    }
+  ]
+}
