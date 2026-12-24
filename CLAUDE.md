@@ -147,4 +147,5 @@ PyPI promotion and live-provider calls are deliberate operator acts, never headl
 - Automatic runner observation is implemented in unreleased source after 1.6.0 as
   opt-in `--observe` on `run` and `resume` (2026-12-24). It appends no event and never
   changes a run result. See `audits/runner-observation-implementation-2026-12-24.md`.
-  The assistant guide still lists runner integration as deferred until its next revision.
+  The assistant guide still lists runner integration as deferred. Its bytes are bound to
+  tag `v1.6.0`, so the exact replacement wording waits in `NEXT.md` for the next release.

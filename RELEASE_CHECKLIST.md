@@ -56,6 +56,9 @@ Keep the nine existing release notes for 1.0.0 through 1.6.0 at the repository r
 
 ## 3. GuideCheck resync (if the guide changed)
 
+- [ ] Apply every pending guide revision recorded in `NEXT.md`, then remove
+      that entry. A guide that still describes shipped behavior as deferred
+      is a guide change for this release.
 - [ ] `assistant-guide.txt`: bump `guide-version`, `applies-to`,
       `registry-url`, `last-reviewed`; update the verification language in the
       acceptance checklist to require actual results and tested revision, not
