@@ -12,7 +12,7 @@ Added in 1.5.0: harness identity on every result (installed version, inward-mani
 
 Added in 1.4.1: harnessie export-aidr exports one canonical open record to AIDR 0.1.0 with recorded dissent and export-time hashes. It writes a new operator-selected file, refuses arbitration or ambiguous formatting, and leaves the original run halted. This command is included in the published 1.4.1 package.
 
-See https://github.com/snapsynapse/harnessie/blob/main/audits/release-1.6.0.md for release evidence. Homebrew 1.5.1 and Verify Action v0.2.4 use core 1.5.1. See https://github.com/snapsynapse/harnessie/blob/main/audits/release-1.5.1.md for the verified installation and downstream checks.
+See https://github.com/snapsynapse/harnessie/blob/main/audits/release-1.6.0.md for release evidence and downstream checks. Homebrew and Verify Action v0.2.5 distribute core 1.6.0.
 
 ## What it is
 
