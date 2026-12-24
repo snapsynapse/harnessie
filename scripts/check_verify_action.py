@@ -10,8 +10,8 @@ from pathlib import Path
 import yaml
 
 WORKFLOW = Path(__file__).resolve().parents[1] / ".github/workflows/verify-pr-claims.yml"
-PIN = "d3fe8ac756cd2d2e968237781d4614cb52c7f55b"
-SHA256 = "93e64c298a31e26392b5e05042bc54d9ebef829d6053cd03da29b1bd00d0731e"
+PIN = "598ce695050967a791937059c955aaff75ef1da1"
+SHA256 = "9578439fe3a6587b7014dfde4f3ccc7915c2d587d3cc145e2a32c7f52efd2f4b"
 
 
 def verify_step(repo):
