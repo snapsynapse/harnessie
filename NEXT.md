@@ -52,7 +52,7 @@ The [pre-candidate receipt](audits/security-repair-local-verification-2026-11-18
 
 ### Other handoff queues
 
-The search decoder repair (SEC-20261118-017) and verifier-first README/example are merged. SPONSORS.md is merged. The claim-verification workflow pins Verify Action v0.2.4 at `d3fe8ac756cd2d2e968237781d4614cb52c7f55b`, merged through [PR #52](https://github.com/snapsynapse/harnessie/pull/52). Updating that workflow pin to v0.2.5 is separate follow-up work. The Qwen pickup remains open: it requires fresh physical metadata, current implementation hashes, independent verification and a new explicit one-call decision after the security release. Do not repeat consumed pilot attempts or reuse old preparations or approvals.
+The search decoder repair (SEC-20261118-017) and verifier-first README/example are merged. SPONSORS.md is merged. [PR #52](https://github.com/snapsynapse/harnessie/pull/52) introduced the Verify Action v0.2.4 pin. The [claim-verification workflow](.github/workflows/verify-pr-claims.yml) records the current pin. The Qwen pickup remains open: it requires fresh physical metadata, current implementation hashes, independent verification and a new explicit one-call decision after the security release. Do not repeat consumed pilot attempts or reuse old preparations or approvals.
 
 ## Previous core and historical downstream acceptance
 
