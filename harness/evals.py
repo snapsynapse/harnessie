@@ -7,6 +7,7 @@ layer built on the same scenario shape.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import tempfile
 import textwrap
@@ -145,6 +146,15 @@ SCENARIO_KINDS: dict[str, dict[str, Any]] = {
          "expect_files": _is_str_list, "expect_workspace_empty": _is_bool,
          "expect_markdown_absent": _is_str_list},
         empty_ok=frozenset({"expect_phase_statuses", "expect_observations"})),
+    "runner_observe": _kind(
+        {"script", "second_script", "goal", "max_attempts", "observe",
+         "plant_sentinel", "unsafe_output"},
+        {"expect_statuses": _STATUSES, "expect_second_statuses": _STATUSES,
+         "expect_observation": _is_str, "expect_diagnostic": _is_str,
+         "expect_narrative_outcome": _is_str,
+         "expect_journal_neutral": _is_bool, "expect_context_clean": _is_bool},
+        required=frozenset({"expect_statuses", "expect_observation"}),
+        empty_ok=frozenset({"expect_statuses", "expect_second_statuses"})),
     "aidr_export": _kind({"source_case"}, {"expect_status": _is_str},
                          required=frozenset({"expect_status", "source_case"})),
     "triage": _kind(
@@ -321,6 +331,8 @@ def run_scenario(scenario: dict[str, Any], root: Path | None = None) -> EvalCase
         return _run_audit_scenario(scenario)
     if kind == "observer":
         return _run_observer_scenario(scenario)
+    if kind == "runner_observe":
+        return _run_runner_observe_scenario(scenario)
     if kind == "aidr_export":
         return _run_aidr_export_scenario(scenario)
     if kind == "triage":
@@ -905,6 +917,113 @@ def _run_observer_scenario(scenario: dict[str, Any]) -> EvalCaseResult:
             problems.append("source journal changed")
     return EvalCaseResult(scenario["id"], not problems, expected,
                           {key: observed[key] for key in expected}, "; ".join(problems))
+
+
+_OBSERVE_SENTINEL = "RUNNER-OBSERVE-SENTINEL-93c1e7f5a2d8"
+_NARRATIVE_MARKERS = ("Offline run observation", "grants no authority")
+
+
+def _run_runner_observe_scenario(scenario: dict[str, Any]) -> EvalCaseResult:
+    """Opt-in automatic observation on the real runner, mock brain.
+
+    Always checked: a written narrative describes the journal exactly as the
+    run left it, and an absent observation leaves no observer directory.
+    """
+    problems: list[str] = []
+    observe = bool(scenario.get("observe", True))
+    goal = scenario.get("goal", "eval goal")
+    attempts = int(scenario.get("max_attempts", 2))
+
+    def attempt(root: Path, script: list, watch: bool):
+        runner = WorkflowRunner(project_root=root, run_id="evalrun", echo=False,
+                                observe=watch)
+        brain = MockModel(ModelSpec(name="mid", provider="mock", model_id="mock"),
+                          script=[_turn(t, i) for i, t in enumerate(script, 1)])
+        runner._models["mid"] = brain
+        outcomes = runner.run_workflow(root / "workflows" / "eval.yaml", goal=goal)
+        return runner, repr(brain.calls), [o.status for o in outcomes]
+
+    def kinds(root: Path) -> list[str]:
+        text = (root / "runs" / "evalrun" / "events.jsonl").read_text(encoding="utf-8")
+        return [json.loads(line)["kind"] for line in text.splitlines() if line.strip()]
+
+    with tempfile.TemporaryDirectory(prefix="harnessie-eval-") as raw:
+        root = Path(raw) / "project"
+        root.mkdir()
+        _scaffold_eval_project(root, max_attempts=attempts)
+        run_dir = root / "runs" / "evalrun"
+        out = run_dir / "observer"
+        outside = Path(raw) / "outside"
+        if scenario.get("unsafe_output"):
+            outside.mkdir()
+            run_dir.mkdir(parents=True)
+            out.symlink_to(outside, target_is_directory=True)
+
+        runner, seen, statuses = attempt(root, scenario.get("script", []), observe)
+        if statuses != scenario["expect_statuses"]:
+            problems.append(f"statuses={statuses}")
+        first_digest = (runner.observation or {}).get("source_sha256")
+
+        if "expect_journal_neutral" in scenario:
+            # Same script, observation off: statuses and event kinds must match.
+            twin = Path(raw) / "twin"
+            twin.mkdir()
+            _scaffold_eval_project(twin, max_attempts=attempts)
+            _, _, twin_statuses = attempt(twin, scenario.get("script", []), False)
+            neutral = (twin_statuses == statuses and kinds(twin) == kinds(root)
+                       and not (twin / "runs" / "evalrun" / "observer").exists())
+            if neutral != scenario["expect_journal_neutral"]:
+                problems.append(f"journal neutral={neutral}")
+
+        if "second_script" in scenario:
+            if scenario.get("plant_sentinel"):
+                for name in ("narrative.json", "narrative.md"):
+                    (out / name).write_text(_OBSERVE_SENTINEL + "\n", encoding="utf-8")
+            runner, again, second = attempt(root, scenario["second_script"], observe)
+            seen += again
+            if second != scenario.get("expect_second_statuses", second):
+                problems.append(f"second statuses={second}")
+
+        observation = runner.observation
+        status = "absent" if observation is None else observation["status"]
+        if status != scenario["expect_observation"]:
+            problems.append(f"observation={status}")
+        # An expectation that cannot apply to the observed status is a miss,
+        # never a silent pass.
+        if "expect_diagnostic" in scenario and status != "failed":
+            problems.append("expect_diagnostic needs a failed observation")
+        if "expect_narrative_outcome" in scenario and status != "written":
+            problems.append("expect_narrative_outcome needs a written narrative")
+        if status == "absent" and out.exists():
+            problems.append("observer directory exists without opt-in")
+        if status == "failed":
+            diagnostic = observation["diagnostic"]
+            if diagnostic != scenario.get("expect_diagnostic", diagnostic):
+                problems.append(f"diagnostic={diagnostic}")
+            if scenario.get("unsafe_output") and list(outside.iterdir()):
+                problems.append("observer wrote through an unsafe output path")
+        if status == "written":
+            narrative = json.loads((out / "narrative.json").read_text(encoding="utf-8"))
+            journal = (run_dir / "events.jsonl").read_bytes()
+            if narrative["source_sha256"] != hashlib.sha256(journal).hexdigest():
+                problems.append("narrative does not describe the final journal")
+            expected_outcome = scenario.get("expect_narrative_outcome", narrative["outcome"])
+            if narrative["outcome"] != expected_outcome:
+                problems.append(f"narrative outcome={narrative['outcome']}")
+            if _OBSERVE_SENTINEL in (out / "narrative.md").read_text(encoding="utf-8"):
+                problems.append("planted narrative was not replaced")
+        if "expect_context_clean" in scenario:
+            leaked = [text for text in (_OBSERVE_SENTINEL, first_digest, *_NARRATIVE_MARKERS)
+                      if text and text in seen]
+            clean = not leaked and not list((root / "workspace").rglob("narrative*"))
+            if clean != scenario["expect_context_clean"]:
+                problems.append(f"context clean={clean} ({len(leaked)} marker(s) seen)")
+    return EvalCaseResult(
+        id=scenario["id"],
+        passed=not problems,
+        expected={k: v for k, v in scenario.items() if k.startswith("expect_")},
+        observed=problems or "ok",
+    )
 
 
 def _run_audit_scenario(scenario: dict[str, Any]) -> EvalCaseResult:

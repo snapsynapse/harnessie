@@ -10,9 +10,9 @@ files:
   - path: docs/.well-known/security.txt
     sha256: 8987609c662c5b80d92843e8cb00489c281470a091e808bd7a1cee5aa0fe1387
   - path: docs/agents.json
-    sha256: c43d77f3787a0552f8f3cb56dc817a8bd030a06425d134143e249aaf8eab3b0e
+    sha256: 374ef4ac23a6e8b9ae5974ee86fecf51cceaa61c744529d83ca1260c5d175a32
   - path: docs/api/v1/index.json
-    sha256: 9ccd063078f5708c18ff77f7044cc38e23f1f87fa09dfd3130908889e862afd8
+    sha256: 505c046d0d4b44047845fff4f5f0c5f09682ae6a48221804dffa7107c789b062
   - path: docs/changelog.json
     sha256: b57580ae843e220da71c673f72428a504a0b9e4b1d5a5b1e52a6e76579f370ef
   - path: docs/llms.txt

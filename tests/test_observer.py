@@ -26,7 +26,6 @@ from harness.events import EventLog
 from harness.models.base import AssistantTurn, MockModel, ModelSpec, ToolCall
 
 observer_commentary_pending = pytest.mark.xfail(strict=True, reason="commentary threat and context contract pending")
-observer_runner_pending = pytest.mark.xfail(strict=True, reason="automatic runner observation not yet implemented")
 
 
 def _observer():
@@ -307,7 +306,6 @@ def scaffold(root):
     """))
 
 
-@observer_runner_pending
 def test_run_with_observe_never_puts_narrative_in_any_agent_context(
         tmp_path, monkeypatch):
     from harness.runner import WorkflowRunner
@@ -331,6 +329,8 @@ def test_run_with_observe_never_puts_narrative_in_any_agent_context(
 
     narrative = tmp_path / "runs" / "obs" / "observer" / "narrative.json"
     assert narrative.exists()
+    # Generic words here; tests/test_runner_observation.py proves the same
+    # exclusion with a unique sentinel across a resume.
     for call in brain.calls:
         for msg in call["messages"]:
             assert "narrative" not in msg.content

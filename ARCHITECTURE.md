@@ -32,7 +32,7 @@ One module per boundary:
 | Agent loop | `harness/loop.py` | context, model call, permission-gated tool execution, enumerated stop conditions |
 | Workflow verification | `harness/verify.py` | deterministic checks, verifier agent, retry/reformulate/escalate ladder |
 | Standalone verification | `harness/verify_standalone.py`, `harness/verify_evidence.py` | fail-closed local intake gate, evidence-bundle preflight, structured claim verdicts, proof output, and 0/1/2 exit derivation |
-| Offline observation (published in 1.3.1) | `harness/observer.py` | derives cited metadata from a verified journal snapshot; no runner, model or governance participation; see [OBSERVER.md](OBSERVER.md) |
+| Offline observation (published in 1.3.1) | `harness/observer.py` | derives cited metadata from a verified journal snapshot; no model or governance participation. The `observe` command starts no runner. In unreleased source the runner can call it on its own journal after the workflow call returns, opt-in through `--observe`, without appending events or changing outcomes; see [OBSERVER.md](OBSERVER.md) |
 | Offline AIDR export (1.4.1) | `harness/aidr_export.py` | operator-issued export of one supported open phase record into a new AIDR file; strict parsing, source/evidence hashes, structural validation and exclusive publication; see [AIDR_EXPORT.md](AIDR_EXPORT.md) |
 | Trace evaluation | `harness/trace_eval.py` | deterministic work, denial, duplication, token, and claim-coverage metrics over admitted event traces |
 | Routing and budget | `harness/routing.py` | task_class to (tier, effort); default escalation ladder; sideways fallback; hard cost ceilings |

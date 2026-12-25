@@ -8,7 +8,7 @@ Harnessie evals are YAML scorecards under `evals/`. They are deliberately small,
 ## Scenario contract
 Every scenario has:
 - `id`: stable snake-case identifier, unique within the suite.
-- `kind`: one of `verdict`, `loop`, `workflow`, `resume`, `ownership`, `plugin`, `adversarial`, `audit`, `triage`, `parallel`, `blast_radius`, `inward_manifest`, `maiden_voyage`, `observer`, `aidr_export`, or `repo_hygiene`. `aidr_export` was added in 1.4.1.
+- `kind`: one of `verdict`, `loop`, `workflow`, `resume`, `ownership`, `plugin`, `adversarial`, `audit`, `triage`, `parallel`, `blast_radius`, `inward_manifest`, `maiden_voyage`, `observer`, `runner_observe`, `aidr_export`, or `repo_hygiene`. `aidr_export` was added in 1.4.1.
 - Expected result fields, which depend on `kind`.
 ## Suites
 - `evals/parser-safety.yaml`: malformed structured-claim status refusals plus the valid required-claim control. Verdict parser identity is 3; earlier parser-specific scorecards require rerunning.
@@ -29,6 +29,7 @@ The current default baseline includes the eight offline observer scenarios. Trea
 
 Standalone verification also emits `proofs/trace-metrics.json`. `harness/trace_eval.py` derives step, token, denial, duplicate-tool-call, and claim-coverage metrics without treating a missing or malformed counter as success. It also splits refusals by error code (`refusals_by_error`), sums the vocabulary refusals `action_unsupported`, `malformed_arguments` and `bad_arguments` into `tool_contract_breaks`, and reports `tool_calls_per_completed_task` (tool results over loops that finished `complete`; `null` when nothing completed, never zero). Focused Ringer fixtures live in the test suite and do not depend on a private or ignored contribution queue.
 - `evals/observer.yaml`: deterministic offline observation, including crashed/halted input, chain refusal, citations, declared-write drift and payload omission.
+- `evals/runner-observation.yaml`: opt-in automatic observation on the real runner with a mock brain. Covers completion, a halt, no opt-in, a failed observation and context exclusion across a resume.
 
 ## Scenario kinds
 
@@ -38,6 +39,9 @@ The bounded property pilot in `tests/test_parser_properties.py` runs 200 determi
 
 ### observer
 Uses synthetic event journals and the offline observer with no model calls. Assertions cover phase statuses, outcome, findings, phase count, output files, empty workspace and absent payload canaries. Unknown expectation keys fail explicitly.
+
+### runner_observe
+Runs the real workflow runner with a mock brain and `observe` on unless the scenario sets `observe: false`. `second_script` resumes the same run; `plant_sentinel` first replaces the narrative files with a unique sentinel; `unsafe_output` makes the observer directory a symlink. Assertions cover phase statuses for each attempt, the observation status (`written`, `failed` or `absent`), the failure diagnostic, the narrative outcome, journal neutrality against an unobserved twin run, and absence of the sentinel, the first narrative's source digest and fixed narrative text from every captured model call. A written narrative must always describe the journal exactly as the run left it.
 
 ### aidr_export
 

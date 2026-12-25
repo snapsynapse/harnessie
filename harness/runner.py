@@ -53,6 +53,7 @@ from .maiden import (
     workspace_sha256,
     write_proposal,
 )
+from . import observer
 from .memory import ProjectMemory, ProofStore
 from .models import build_model
 from .models.base import EFFORT_LEVELS, ModelSpec
@@ -188,8 +189,13 @@ class WorkflowRunner:
                  run_id: str | None = None, echo: bool = True,
                  approval_policy: Path | None = None,
                  interactive_approvals: bool = False,
-                 plugins: tuple[AdmittedPlugin, ...] = ()) -> None:
+                 plugins: tuple[AdmittedPlugin, ...] = (),
+                 observe: bool = False) -> None:
         self.root = project_root.resolve()
+        # Opt-in automatic observation (off by default). `observation` holds
+        # the last attempt's record; it is never an event and never an input.
+        self.observe = bool(observe)
+        self.observation: dict | None = None
         tiers, routing_table, budget_cfg, fallbacks = load_models_config(
             models_config or self.root / "config" / "models.yaml")
         self.router = Router(tiers=tiers, table=routing_table,
@@ -305,6 +311,35 @@ class WorkflowRunner:
     # -- workflow execution --------------------------------------------------
 
     def run_workflow(self, workflow_path: Path, goal: str = "") -> list[PhaseOutcome]:
+        outcomes = self._run_workflow(workflow_path, goal)
+        # Observation hangs off the call, not off any one exit, so completion
+        # and every halt are covered. An exception propagates unobserved.
+        if self.observe:
+            self.observation = self._observe()
+        return outcomes
+
+    def _observe(self) -> dict:
+        """Derive the offline narrative from this run's own journal.
+
+        Model-free and outside every agent context. It appends no event, so
+        the narrative's source digest is the journal as the run left it. It
+        never raises: failure is a stable code and the run result stands.
+        """
+        try:
+            result = observer.observe_run(self.run_dir)
+            if not result["chain"]["ok"]:
+                return {"status": "failed",
+                        "diagnostic": str(result["chain"]["diagnostic"])}
+            return {"status": "written", "outcome": str(result["outcome"]),
+                    "source_sha256": str(result["source_sha256"]),
+                    "path": f"runs/{self.run_id}/observer/narrative.md"}
+        except observer.ObserverError as exc:
+            return {"status": "failed", "diagnostic": exc.code}
+        except Exception:
+            # No exception text: it could carry journal or path content.
+            return {"status": "failed", "diagnostic": "observer_error"}
+
+    def _run_workflow(self, workflow_path: Path, goal: str = "") -> list[PhaseOutcome]:
         try:
             wf = read_document(workflow_path, "workflow")
             cross_problems = workflow_cross_checks(

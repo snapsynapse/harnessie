@@ -199,7 +199,7 @@ The [controlled-review assessment](audits/review-interoperability-2026-09-07.md)
 Active capability sequence, with detailed current readiness in the [capability assessment](audits/capability-program-readiness-2026-09-09.md):
 
 1. Run the controlled-review pilot and retain its evidence.
-2. Implement opt-in automatic deterministic runner observation.
+2. Implement opt-in automatic deterministic runner observation. Implemented in unreleased source after 1.6.0 as `--observe` on `run` and `resume`; see the [observer contract](OBSERVER.md#automatic-observation-on-run-and-resume) and the [implementation record](audits/runner-observation-implementation-2026-12-24.md). Sam chose on 2026-12-24 to build it ahead of step 1, which still waits on a new one-call approval.
 3. Settle the bid-record exposure and budget rules, then implement record mode without changing dispatch.
 4. Run the live bid scorecard and add propose-only reporting.
 5. Settle the commentary threat and context-exclusion contract, then implement manual opt-in commentary.
