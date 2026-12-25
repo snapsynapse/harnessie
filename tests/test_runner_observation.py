@@ -218,8 +218,8 @@ def _invalid_workflow(root):
             agent: nobody-by-this-name
             task: "Plan: {goal}"
     """))
-    # Refused before workflow_start: nothing is interpreted for this attempt.
-    return path, [], ["needs_human"], "in_progress"
+    # Refused before workflow_start: the narrative reports the refusal.
+    return path, [], ["needs_human"], "needs_human"
 
 
 def _invalid_maiden(root):
@@ -233,7 +233,7 @@ def _invalid_maiden(root):
             agent: implementer
             task: "Create result.txt for {goal}"
     """))
-    return path, [], ["needs_human"], "in_progress"
+    return path, [], ["needs_human"], "needs_human"
 
 
 def _inward_manifest_refused(root):
@@ -241,14 +241,14 @@ def _inward_manifest_refused(root):
     (root / "INWARD_MANIFEST.yaml").write_text(
         render_inward_manifest(root, policy="refuse"), encoding="utf-8")
     (root / "agents" / "orchestrator.md").write_text("# Orchestrator\nDrifted.")
-    return root / "workflows" / "mini.yaml", [], ["needs_human"], "in_progress"
+    return root / "workflows" / "mini.yaml", [], ["needs_human"], "needs_human"
 
 
 def _secret_in_goal(root):
     scaffold_project(root)
     (root / "config" / "boundary.yaml").write_text(
         "enabled: true\ninclude_contextual: false\n")
-    return root / "workflows" / "mini.yaml", [], ["needs_human"], "in_progress"
+    return root / "workflows" / "mini.yaml", [], ["needs_human"], "needs_human"
 
 
 SECRET_GOAL = "deploy with " + "ghp_" + "SYNTHETICFAKEVALUEAB" + "2025550187"
@@ -279,6 +279,8 @@ def test_observe_runs_on_each_halt_without_changing_the_result(
     assert not (plain / "runs" / "halt" / "observer").exists()
     narrative = _assert_observed_final_journal(watched, "halt", runner)
     assert narrative["outcome"] == outcome
+    refused = [f["id"] for f in narrative["observations"]] == ["attempt_refused"]
+    assert refused == (not script)     # exactly the attempts with no dispatch
     out = watched / "runs" / "halt" / "observer"
     assert SECRET_GOAL.split()[-1] not in (
         (out / "narrative.md").read_text() + (out / "narrative.json").read_text())
@@ -300,6 +302,9 @@ def test_observe_runs_when_resume_is_refused(tmp_path, monkeypatch):
     assert brain.calls == []
     narrative = _assert_observed_final_journal(tmp_path, "drift", second)
     assert narrative["source_sha256"] != before
+    assert narrative["outcome"] == "needs_human"
+    assert narrative["outcome_seq"] == [narrative["chain"]["length"]]
+    assert [f["id"] for f in narrative["observations"]] == ["attempt_refused"]
     assert "resume_refused" in _kinds(tmp_path, "drift")
 
 

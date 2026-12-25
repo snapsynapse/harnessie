@@ -46,7 +46,7 @@ Limits:
 - Refusals before the workflow call starts are not observed: the cost-preview refusal of a live run with no budget ceiling, a plugin admission refusal, and a resume refused because the journal's accounting or hash chain cannot be replayed. Run `harnessie observe RUN_ID` for an integrity diagnostic.
 - The option applies to one invocation. A resume does not inherit it from the original run.
 - An exception or interrupt that ends the process leaves no automatic narrative. Run `harnessie observe RUN_ID` afterwards.
-- An attempt refused before `workflow_start` (invalid workflow, maiden-voyage or blast-radius configuration, an inward-manifest refusal, a secret in the goal, a resume refused for contract drift) contributes no interpreted event. Its narrative reports `in_progress`, or the outcome of the previous attempt. The run summary and exit status are the authority for what happened.
+- An attempt refused inside the workflow call before any phase (invalid workflow, maiden-voyage or blast-radius configuration, an inward-manifest refusal, a secret in the goal, a resume refused for contract drift) is reported as `needs_human` with an `attempt_refused` finding that names the event kind. The reason, path and detail stay in the journal. The run summary and exit status remain the authority for what happened.
 - Python callers pass `observe=True` to `WorkflowRunner` and read `runner.observation`, which is `None` when the option is off. It is a status record for the caller, not an event and not run input.
 
 ## Input and integrity
@@ -78,6 +78,8 @@ Required common fields are a nonempty `kind` and a sequential integer `seq`. Unk
 |---|---|---|
 | `workflow_start` | Optional string `run_id` | Starts or resumes a run attempt; clears earlier completion evidence |
 | `workflow_done` | Optional map of string `statuses` | Ends an attempt; explicit halt statuses remain halts, not success |
+| `workflow_config_invalid`, `maiden_config_invalid`, `blast_radius_config_invalid`, `inward_manifest_refused`, `resume_refused` | Optional string `phase` on `resume_refused` | The attempt was refused before any phase; outcome `needs_human` until a later `workflow_start` |
+| `secret_egress_halt` | String `phase`; interpreted only when it is `(goal)` | A secret in the goal refused the attempt before `workflow_start`. The same kind inside a phase is not interpreted here; that phase's own status reports the halt |
 | `phase_start` | Nonempty string `phase` | Marks a phase active; resets its current route and validation attempts |
 | `phase_done` | Nonempty strings `phase`, `status` | Records status and ends that phase's active interval |
 | `routing_trace` | Nonempty strings `agent`, `tier` | Records the phase's latest evidenced tier and route history |
@@ -91,7 +93,7 @@ Required common fields are a nonempty `kind` and a sequential integer `seq`. Unk
 
 An explicit event phase wins. Otherwise, interpretation attaches only when exactly one phase is active. Untargeted events during overlapping phases remain unattributed and produce an informational finding. Route information from one phase is never used to fill another phase's missing route. Execution totals cover observed events across activations; validation attempts describe the latest activation. Missing counters are not proof of zero cost.
 
-`completed` means a completion event is present with no active or unresolved phase status. `needs_human`, `needs_arbitration`, `needs_approval`, `failed` and `cancelled` remain distinct observed outcomes. Missing completion or unfamiliar status semantics remain `in_progress`. This is not independent verification of a passing run.
+`completed` means a completion event is present with no active or unresolved phase status. `needs_human`, `needs_arbitration`, `needs_approval`, `failed` and `cancelled` remain distinct observed outcomes. A refusal event with no later `workflow_start` makes the outcome `needs_human` and cites the refusal in `outcome_seq`, whatever an earlier attempt left: a completed run whose resume was refused reads `needs_human`. Missing completion or unfamiliar status semantics remain `in_progress`. This is not independent verification of a passing run.
 
 ## Versioned finding predicates
 
@@ -103,12 +105,13 @@ An explicit event phase wins. Otherwise, interpretation attaches only when exact
 | `provider_monoculture` | At least two positions explicitly report the same provider. Missing providers are not inferred from model names. |
 | `premortem_scored` | A supplied synthetic bid-outcome event contains a nonempty scoring list. No scoring or calibration is performed. |
 | `ambiguous_phase` | An interpreted event lacks a phase while multiple phases are active. No per-phase attribution is invented. |
+| `attempt_refused` | One of the refusal events above is present. The finding cites it and names its kind only. It stays in the findings after a later attempt succeeds, as history. It does not say why the attempt was refused or whether the refusal was correct. |
 
 Findings are sorted by first cited sequence, phase and ID. Structured labels can still contain sensitive metadata, so output stays local. Markdown escapes dynamic values; citation presence is not an injection defense or proof of reviewer independence.
 
 ## Verification and upcoming work
 
-Pytest covers deterministic replay across processes, source immutability, stale-output diagnostics, path boundaries, no runner/model construction, malformed metadata, incomplete/halted runs, parallel ambiguity and payload omission. The active `evals/observer.yaml` suite exercises eight deterministic scenarios; an unknown expectation fails rather than being ignored.
+Pytest covers deterministic replay across processes, source immutability, stale-output diagnostics, path boundaries, no runner/model construction, malformed metadata, incomplete/halted runs, parallel ambiguity and payload omission. The active `evals/observer.yaml` suite exercises eleven deterministic scenarios; an unknown expectation fails rather than being ignored.
 
 `tests/test_runner_observation.py` covers the automatic option: default off, journal neutrality, byte equality with the command, eight halt shapes and a refused resume, contained observer failure with an unchanged journal and exit status, and a unique sentinel that the harness never places in a model call across a resume that injects earlier-run state. `test_shell_cannot_pull_the_narrative_into_context_under_the_real_sandbox` runs without a sandbox stand-in: after an observed halt, the resumed worker's interpreter read of the narrative and journal is denied and the verifier's parent-directory search is refused. The halt shapes are a rejected gate, a failed check, dissent awaiting arbitration, a maiden voyage awaiting approval, an invalid workflow, an invalid maiden-voyage type, an inward-manifest refusal and a secret in the goal. Invalid blast-radius configuration has no case of its own; it is covered by the structural test that observation follows every return of the workflow call.
 

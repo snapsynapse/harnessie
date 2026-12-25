@@ -23,6 +23,12 @@ MAX_INPUT_BYTES = 64 * 1024 * 1024
 TIER_ORDER = ("local", "cheap", "mid", "frontier")
 HALTS = ("needs_human", "needs_arbitration", "needs_approval", "failed", "cancelled")
 SUCCESS = ("passed", "skipped_resume")
+# Events the runner emits when it refuses an attempt before any phase runs.
+# Each one returns a `needs_human` outcome with no `workflow_done`.
+REFUSALS = ("workflow_config_invalid", "maiden_config_invalid",
+            "blast_radius_config_invalid", "inward_manifest_refused",
+            "resume_refused")
+GOAL_PHASE = "(goal)"   # a secret found in the goal itself, before workflow_start
 
 
 class ObserverError(ValueError):
@@ -66,7 +72,8 @@ def _validate_event(event: dict) -> None:
     }
     if any(not _string(event.get(key)) for key in required.get(kind, ())):
         raise ObserverError("invalid_event")
-    interpreted = set(required) | {"gate_verdict", "model_turn", "workflow_start", "workflow_done"}
+    interpreted = set(required) | {"gate_verdict", "model_turn", "workflow_start", "workflow_done",
+                                   "resume_refused", "secret_egress_halt"}
     if kind in interpreted and "phase" in event and not _string(event["phase"]):
         raise ObserverError("invalid_event")
     if kind in ("check", "gate_verdict"):
@@ -113,6 +120,7 @@ def build_narrative(events: list[dict], workflow: dict | None = None) -> dict:
     run_id = ""
     outcome = "in_progress"
     done_seq: list[int] = []
+    refused_seq: list[int] = []
     final_statuses: dict[str, str] = {}
     declared = {}
     if workflow is not None:
@@ -152,6 +160,15 @@ def build_narrative(events: list[dict], workflow: dict | None = None) -> dict:
             run_id = event.get("run_id", "") if isinstance(event.get("run_id", ""), str) else ""
             # A resume starts another attempt; old completion is not current.
             outcome, done_seq, final_statuses = "in_progress", [], {}
+            refused_seq = []
+        if kind in REFUSALS or (kind == "secret_egress_halt"
+                                and event.get("phase") == GOAL_PHASE):
+            # The latest attempt halted before any phase. Only the event kind
+            # is copied: details, paths and secret kinds stay in the journal.
+            refused_seq = [seq]
+            finding("attempt_refused", None, [seq],
+                    f"Attempt refused before any phase ran: {kind}.")
+            continue
         if kind == "workflow_done":
             done_seq = [seq]
             final_statuses = event.get("statuses", {})
@@ -243,6 +260,10 @@ def build_narrative(events: list[dict], workflow: dict | None = None) -> dict:
             outcome = halt
         elif active or any(s not in SUCCESS for s in statuses):
             outcome = "in_progress"
+    if refused_seq:
+        # Nothing after the refusal started a new attempt, so it is current,
+        # whatever an earlier attempt left behind.
+        outcome, done_seq = "needs_human", refused_seq
     observations.sort(key=lambda x: (x["seq"][0], x["phase"] or "", x["id"]))
     for observation in observations:
         if observation["phase"] in phases:
