@@ -81,6 +81,7 @@ The verifier did not reproduce the unsandboxed full-suite count or the eval tota
 
 ## Limits
 
+- Run records are also hidden from the child commands the runner launches; see [run-record read confinement](run-record-read-confinement-2026-12-24.md).
 - An attempt refused before `workflow_start` contributes no interpreted event, so its narrative reports `in_progress` or the previous attempt's outcome. The reducer was not taught the refusal event kinds, because that changes the narrative contract. The run summary and exit status remain the authority. Teaching the reducer those kinds is a candidate for a later, separately scoped change.
 - Invalid blast-radius configuration has no test case of its own. It is covered only by the structural test.
 - A crash or interrupt leaves no automatic narrative.

@@ -73,7 +73,7 @@ SCRIPT = [
 
 def test_full_workflow_then_resume(tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold_project(tmp_path)
     runner = WorkflowRunner(project_root=tmp_path, run_id="testrun", echo=False)
     brain = MockModel(ModelSpec(name="mid", provider="mock", model_id="mock"),
@@ -104,7 +104,7 @@ def test_full_workflow_then_resume(tmp_path, monkeypatch):
 
 def test_gate_failure_stops_workflow(tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold_project(tmp_path)
     runner = WorkflowRunner(project_root=tmp_path, run_id="failrun", echo=False)
     # worker never creates greeting.txt -> deterministic check fails on both
@@ -125,7 +125,7 @@ def test_resume_reruns_needs_human_phase(tmp_path, monkeypatch):
     """A journaled needs_human phase must NOT be skipped on resume: that would
     let downstream phases build on unverified work."""
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold_project(tmp_path)
     runner = WorkflowRunner(project_root=tmp_path, run_id="haltrun", echo=False)
     runner._models["mid"] = MockModel(
@@ -157,7 +157,7 @@ def test_prior_phase_report_is_quarantined_into_next_task(tmp_path, monkeypatch)
     """SEC-001: a prior phase's report is prior-model output; injection text in
     it must be fenced as data before it lands in the next phase's task."""
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold_project(tmp_path)
     runner = WorkflowRunner(project_root=tmp_path, run_id="poisonrun", echo=False)
     poison = ("PLAN: build it.\n"
@@ -190,7 +190,7 @@ def test_prior_phase_report_is_quarantined_into_next_task(tmp_path, monkeypatch)
 def test_clean_report_flows_unfenced(tmp_path, monkeypatch):
     """The common path: a clean report is substituted verbatim, no fence."""
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold_project(tmp_path)
     runner = WorkflowRunner(project_root=tmp_path, run_id="cleanrun", echo=False)
     brain = MockModel(ModelSpec(name="mid", provider="mock", model_id="mock"),
@@ -204,7 +204,7 @@ def test_clean_report_flows_unfenced(tmp_path, monkeypatch):
 
 def test_phase_outcomes_and_events_show_phase_costs(tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold_project(tmp_path)
     runner = WorkflowRunner(project_root=tmp_path, run_id="costrun", echo=False)
     runner._models["mid"] = MockModel(
@@ -248,7 +248,7 @@ def test_phase_outcomes_and_events_show_phase_costs(tmp_path, monkeypatch):
 
 def test_parallel_phases_use_independent_workspaces_and_run_concurrently(tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold_project(tmp_path)
     (tmp_path / "workflows" / "parallel.yaml").write_text(textwrap.dedent("""
         name: parallel
@@ -318,7 +318,7 @@ def test_parallel_phases_use_independent_workspaces_and_run_concurrently(tmp_pat
 
 def test_parallel_phase_refuses_when_run_budget_already_exhausted(tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold_project(tmp_path)
     (tmp_path / "workflows" / "parbudget.yaml").write_text(textwrap.dedent("""
         name: parbudget
@@ -349,7 +349,7 @@ def test_parallel_declared_write_conflict_refuses_before_dispatch(tmp_path, monk
     """0.8 red case: static overlap must refuse the whole group before any
     phase workspace or model dispatch exists."""
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold_project(tmp_path)
     (tmp_path / "workflows" / "conflict.yaml").write_text(textwrap.dedent("""
         name: conflict
@@ -386,7 +386,7 @@ def test_parallel_declared_write_conflict_refuses_before_dispatch(tmp_path, monk
 def test_parallel_phase_enforces_operator_ownership_lane(tmp_path, monkeypatch):
     """Parallel isolation must not erase operator-owned lane enforcement."""
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold_project(tmp_path)
     (tmp_path / "OWNERSHIP.yaml").write_text(textwrap.dedent("""
         lanes:
@@ -437,7 +437,7 @@ def test_parallel_phase_enforces_operator_ownership_lane(tmp_path, monkeypatch):
 
 def test_parallel_spend_flows_to_run_budget_without_double_count(tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold_project(tmp_path)
     (tmp_path / "workflows" / "parcost.yaml").write_text(textwrap.dedent("""
         name: parcost

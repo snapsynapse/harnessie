@@ -60,7 +60,7 @@ def test_new_phase_type_stages_verified_output_without_applying(
         tmp_path, monkeypatch):
     monkeypatch.setattr(
         sandbox, "wrap",
-        lambda argv, workspace, allow_network=False: argv)
+        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold_project(tmp_path)
     workflow = _workflow(tmp_path)
     runner, brain = _runner(tmp_path, "voyage", _proposal_script())
@@ -90,7 +90,7 @@ def test_operator_approval_promotes_exact_stage_and_resume_skips_worker(
         tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(
         sandbox, "wrap",
-        lambda argv, workspace, allow_network=False: argv)
+        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold_project(tmp_path)
     workflow = _workflow(tmp_path)
     runner, _ = _runner(tmp_path, "voyage", _proposal_script())
@@ -119,7 +119,7 @@ def test_approved_maiden_output_is_bound_on_resume(tmp_path, monkeypatch):
     unrelated operator file resumes, an edit to a promoted file refuses."""
     monkeypatch.setattr(
         sandbox, "wrap",
-        lambda argv, workspace, allow_network=False: argv)
+        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold_project(tmp_path)
     workflow = _workflow(tmp_path)
     runner, _ = _runner(tmp_path, "voyage", _proposal_script())
@@ -151,7 +151,7 @@ def test_approved_auto_claim_preserves_inward_policy_integrity(
         tmp_path, monkeypatch):
     monkeypatch.setattr(
         sandbox, "wrap",
-        lambda argv, workspace, allow_network=False: argv)
+        lambda argv, workspace, allow_network=False, **_: argv)
     init_project(tmp_path)
     workflow = _workflow(tmp_path)
     runner, _ = _runner(tmp_path, "voyage", _proposal_script())
@@ -169,7 +169,7 @@ def test_approved_phase_contract_runs_normally_in_future_run(
         tmp_path, monkeypatch):
     monkeypatch.setattr(
         sandbox, "wrap",
-        lambda argv, workspace, allow_network=False: argv)
+        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold_project(tmp_path)
     workflow = _workflow(tmp_path)
     first, _ = _runner(tmp_path, "first", _proposal_script("first"))
@@ -192,7 +192,7 @@ def test_changed_phase_contract_requires_new_maiden(
         tmp_path, monkeypatch):
     monkeypatch.setattr(
         sandbox, "wrap",
-        lambda argv, workspace, allow_network=False: argv)
+        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold_project(tmp_path)
     workflow = _workflow(tmp_path)
     first, _ = _runner(tmp_path, "first", _proposal_script("first"))
@@ -212,7 +212,7 @@ def test_workspace_drift_refuses_promotion_without_partial_apply(
         tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(
         sandbox, "wrap",
-        lambda argv, workspace, allow_network=False: argv)
+        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold_project(tmp_path)
     workflow = _workflow(tmp_path)
     runner, _ = _runner(tmp_path, "voyage", _proposal_script())
@@ -236,7 +236,7 @@ def test_tampered_staged_output_refuses_promotion(
         tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(
         sandbox, "wrap",
-        lambda argv, workspace, allow_network=False: argv)
+        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold_project(tmp_path)
     workflow = _workflow(tmp_path)
     runner, _ = _runner(tmp_path, "voyage", _proposal_script())
@@ -258,7 +258,7 @@ def test_broken_audit_chain_refuses_promotion(
         tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(
         sandbox, "wrap",
-        lambda argv, workspace, allow_network=False: argv)
+        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold_project(tmp_path)
     workflow = _workflow(tmp_path)
     runner, _ = _runner(tmp_path, "voyage", _proposal_script())
@@ -280,7 +280,7 @@ def test_ownership_drift_refuses_promotion(
         tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(
         sandbox, "wrap",
-        lambda argv, workspace, allow_network=False: argv)
+        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold_project(tmp_path)
     workflow = _workflow(tmp_path)
     runner, _ = _runner(tmp_path, "voyage", _proposal_script())

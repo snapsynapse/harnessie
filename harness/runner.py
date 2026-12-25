@@ -242,6 +242,14 @@ class WorkflowRunner:
         self.proofs = ProofStore(self.run_dir)
         self.roles = RoleLibrary.load(self.root / "agents")
         self.registry = ToolRegistry()
+        # Run records are hidden from every child command: journals, decisions,
+        # proofs and observer narratives must not be pulled into agent context.
+        # With the boundary on, so is the strip map, which pairs each
+        # placeholder with the personal data it replaced.
+        self._unreadable_paths: tuple[Path, ...] = (self.root / "runs",)
+        if self.boundary is not None:
+            (self.root / ".boundary").mkdir(exist_ok=True)
+            self._unreadable_paths += (self.root / ".boundary",)
         self.approval_policy = (ApprovalPolicy.load(approval_policy)
                                 if approval_policy else None)
         self.interactive_approvals = interactive_approvals
@@ -251,7 +259,8 @@ class WorkflowRunner:
         register_builtin(self.registry, workspace=self.root / "workspace",
                          ledger=self.ledger, events=self.events,
                          memory=self.memory,
-                         provenance=f"run {self.run_id}")
+                         provenance=f"run {self.run_id}",
+                         unreadable_paths=self._unreadable_paths)
         register_plugins(self.registry, self.plugins)
         (self.root / "workspace").mkdir(exist_ok=True)
         self._models: dict[str, object] = {}   # tier name -> ModelInterface cache
@@ -757,6 +766,7 @@ class WorkflowRunner:
             memory=None,
             provenance=f"run {self.run_id}, maiden phase {name}",
             blast_radius=blast_radius,
+            unreadable_paths=self._unreadable_paths,
         )
         register_plugins(registry, self.plugins)
         staged_phase = dict(phase)
@@ -1003,7 +1013,8 @@ class WorkflowRunner:
                          ledger=self.ledger.isolated_view(), events=self.events,
                          memory=self.memory,
                          provenance=f"run {self.run_id}, phase {name}",
-                         blast_radius=blast_radius)
+                         blast_radius=blast_radius,
+                         unreadable_paths=self._unreadable_paths)
         register_plugins(registry, self.plugins)
         task = self._render_task(phase, reports)
         outcome = self._execute_standard_phase(
@@ -1130,7 +1141,8 @@ class WorkflowRunner:
                 harness_checks=self._harness_checks(phase),
                 escalate_fn=escalate_fn,
                 blast_radius=registry.blast_radius,
-                readonly_paths=readonly_paths)
+                readonly_paths=readonly_paths,
+                unreadable_paths=registry.unreadable_paths)
         finally:
             registry.approval_handler = prev_handler
         return PhaseOutcome(name, gres.status, gres.final_report)

@@ -310,7 +310,7 @@ def test_run_with_observe_never_puts_narrative_in_any_agent_context(
         tmp_path, monkeypatch):
     from harness.runner import WorkflowRunner
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold(tmp_path)
     runner = WorkflowRunner(project_root=tmp_path, run_id="obs", echo=False,
                             observe=True)

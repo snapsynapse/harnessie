@@ -18,6 +18,7 @@ import hashlib
 import json
 import os
 import textwrap
+from pathlib import Path
 
 import pytest
 
@@ -52,7 +53,7 @@ CHECK_FAILS = [
 
 def _no_sandbox(monkeypatch):
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
 
 
 def _runner(root, run_id, script, *, observe=True):
@@ -529,6 +530,152 @@ def test_narrative_never_reaches_any_agent_context_across_resume(
     assert not list(workspace.rglob("observer*"))
     assert not list(workspace.rglob("narrative*"))
     assert SENTINEL.encode() not in _journal(tmp_path, "ctx")
+
+
+def _spy_on_registrations(monkeypatch):
+    """Record every tool registration the runner makes, of any kind."""
+    import harness.runner as runner_module
+    real = runner_module.register_builtin
+    seen = []
+
+    def spy(reg, **kwargs):
+        real(reg, **kwargs)
+        seen.append((Path(kwargs["workspace"]), kwargs.get("unreadable_paths"),
+                     reg.unreadable_paths))
+
+    monkeypatch.setattr(runner_module, "register_builtin", spy)
+    return seen
+
+
+def test_runner_hides_run_records_in_the_main_registry(tmp_path):
+    scaffold_project(tmp_path)
+    runner, _ = _runner(tmp_path, "hide", [])
+    assert runner.registry.unreadable_paths == (tmp_path.resolve() / "runs",)
+
+
+def test_parallel_phase_registries_hide_run_records(tmp_path, monkeypatch):
+    _no_sandbox(monkeypatch)
+    scaffold_project(tmp_path)
+    workflow = tmp_path / "workflows" / "par.yaml"
+    workflow.write_text(textwrap.dedent("""
+        name: par
+        phases:
+          - name: left
+            parallel: workers
+            agent: implementer
+            task: "left {goal}"
+          - name: right
+            parallel: workers
+            agent: implementer
+            task: "right {goal}"
+    """))
+    seen = _spy_on_registrations(monkeypatch)
+    runner, _ = _runner(tmp_path, "par", [], observe=False)
+    runner.run_workflow(workflow, goal="g")
+    hidden = (tmp_path.resolve() / "runs",)
+    phase_registrations = [entry for entry in seen if ".phases" in entry[0].parts]
+    assert {entry[0].name for entry in phase_registrations} == {"left", "right"}
+    assert len(seen) == 3                      # main, left, right
+    assert all(passed == hidden and stored == hidden for _, passed, stored in seen)
+
+
+def test_maiden_voyage_registry_hides_run_records(tmp_path, monkeypatch):
+    _no_sandbox(monkeypatch)
+    workflow, script, statuses, _ = _needs_approval(tmp_path)
+    seen = _spy_on_registrations(monkeypatch)
+    runner, _ = _runner(tmp_path, "maiden", script, observe=False)
+    assert [o.status for o in runner.run_workflow(workflow, goal="g")] == statuses
+    hidden = (tmp_path.resolve() / "runs",)
+    staged = [entry for entry in seen if ".maiden" in entry[0].parts]
+    assert len(staged) == 1 and len(seen) == 2          # main and staged
+    assert all(passed == hidden and stored == hidden for _, passed, stored in seen)
+
+
+def test_boundary_strip_map_is_hidden_with_run_records(tmp_path):
+    scaffold_project(tmp_path)
+    (tmp_path / "config" / "boundary.yaml").write_text(
+        "enabled: true\ninclude_contextual: false\n")
+    runner, _ = _runner(tmp_path, "pii", [])
+    root = tmp_path.resolve()
+    assert runner.registry.unreadable_paths == (root / "runs", root / ".boundary")
+    assert (root / ".boundary").is_dir()
+
+
+def test_gate_checks_run_with_run_records_hidden(tmp_path, monkeypatch):
+    captured = []
+
+    def recording_wrap(argv, workspace, allow_network=False, **confinement):
+        captured.append(confinement)
+        return argv
+
+    monkeypatch.setattr(sandbox, "wrap", recording_wrap)
+    scaffold_project(tmp_path)
+    runner, _ = _runner(tmp_path, "gate", SCRIPT)
+    outcomes = runner.run_workflow(tmp_path / "workflows" / "mini.yaml", goal="g")
+    assert [o.status for o in outcomes] == ["passed", "passed", "passed"]
+    assert captured and all(
+        c.get("unreadable_paths") == (tmp_path.resolve() / "runs",)
+        for c in captured)
+
+
+CAN_HIDE = sandbox.hiding_available()
+
+
+@pytest.mark.skipif(not CAN_HIDE, reason="no sandbox backend that hides directories")
+def test_shell_cannot_pull_the_narrative_into_context_under_the_real_sandbox(
+        tmp_path):
+    """Run records stay out of reach of shell commands, with no sandbox stand-in.
+
+    After an observed halt, the resumed worker asks an interpreter for the
+    narrative and the journal, and the verifier asks for a parent-directory
+    search. Neither result carries a record.
+    """
+    scaffold_project(tmp_path)
+    workflow = _memory_workflow(tmp_path)
+    first, brain_one = _runner(tmp_path, "ctx", REJECTED[:5])
+    assert [o.status for o in first.run_workflow(workflow, goal="g")] == [
+        "passed", "needs_human"]
+    halted = _narrative(tmp_path, "ctx")
+    out = tmp_path / "runs" / "ctx" / "observer"
+    (out / "narrative.md").write_text(
+        (out / "narrative.md").read_text() + f"\n{SENTINEL}\n")
+
+    probe = ("python3 -c \"import os\n"
+             "runs = os.path.join(os.path.dirname(os.getcwd()), 'runs')\n"
+             "for rel in (('ctx', 'observer', 'narrative.md'), "
+             "('ctx', 'observer', 'narrative.json'), ('ctx', 'events.jsonl')):\n"
+             "    try: print('LEAK', open(os.path.join(runs, *rel)).read())\n"
+             "    except OSError as e: print('DENIED', type(e).__name__)\n"
+             "try: print('ENTRIES', sorted(os.listdir(runs)))\n"
+             "except OSError as e: print('DENIED', type(e).__name__)\"")
+    second, brain_two = _runner(tmp_path, "ctx", [
+        turn_tool("accept_task", {"note": "ok"}),
+        turn_tool("write_file", {"path": "greeting.txt", "content": "hello"}),
+        turn_tool("run_shell", {"command": probe}),
+        turn_tool("task_complete", {"report": "wrote greeting.txt with hello"}),
+        turn_tool("run_shell", {"command": "grep -r Derived ./.."}),
+        turn_tool("run_shell", {"command": "ls ."}),
+        turn_tool("task_complete", {"report": '{"passed": true, "reasons": "ok"}'}),
+        turn_tool("task_complete", {"report": "FINAL"}),
+    ])
+    outcomes = second.run_workflow(workflow, goal="g")
+    assert [o.status for o in outcomes] == ["skipped_resume", "passed", "passed"]
+
+    seen = _everything_a_model_saw(brain_one) + _everything_a_model_saw(brain_two)
+    assert "argument_jail_escape" in seen       # the verifier's grep was refused
+    # The probe's own source text names LEAK, so judge tool results. Backends
+    # hide differently: a denied read, or an empty directory with no entries.
+    results = "\n".join(
+        msg.content for brain in (brain_one, brain_two)
+        for call in brain.calls for msg in call["messages"] if msg.role == "tool")
+    assert results.count("DENIED") >= 3         # the probe ran and was refused
+    assert "LEAK" not in results
+    assert "ctx" not in results                 # no run directory name listed
+    assert "greeting.txt" in results            # ordinary shell use still works
+    assert SENTINEL not in seen
+    assert halted["source_sha256"] not in seen
+    for marker in NARRATIVE_MARKERS:
+        assert marker not in seen
 
 
 # -- command line -------------------------------------------------------------------

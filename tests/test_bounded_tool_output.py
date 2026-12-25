@@ -37,7 +37,7 @@ def _registry(tmp_path, allowlists=None):
 @pytest.fixture
 def no_sandbox(monkeypatch):
     monkeypatch.setattr(builtin, "sandbox_wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
 
 
 # -- read_file -----------------------------------------------------------------

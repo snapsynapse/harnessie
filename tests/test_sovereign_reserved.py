@@ -75,7 +75,7 @@ def working_brain(messages):
 
 def test_sovereign_is_valid_config_and_routes_explicitly(tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold(tmp_path, sovereign=True,
              routing_extra="  sensitive: { tier: sovereign, effort: medium }")
     phase_workflow(tmp_path, "sensitive")
@@ -117,7 +117,7 @@ def test_unknown_tier_still_refused(tmp_path):
 
 def test_reserved_task_class_never_reaches_a_model_sequential(tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold(tmp_path, reserved=("arbitration",),
              routing_extra="  arbitration: { tier: mid, effort: medium }")
     phase_workflow(tmp_path, "arbitration")
@@ -136,7 +136,7 @@ def test_reserved_task_class_never_reaches_a_model_sequential(tmp_path, monkeypa
 
 def test_reserved_task_class_refused_in_parallel_group(tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold(tmp_path, reserved=("arbitration",),
              routing_extra="  arbitration: { tier: mid, effort: medium }")
     (tmp_path / "workflows" / "wf.yaml").write_text(textwrap.dedent("""
@@ -166,7 +166,7 @@ def test_reserved_task_class_refused_in_parallel_group(tmp_path, monkeypatch):
 
 def test_reserved_position_class_halts_adversarial_phase(tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold(tmp_path, reserved=("arbitration",),
              routing_extra="  arbitration: { tier: mid, effort: medium }")
     (tmp_path / "workflows" / "wf.yaml").write_text(textwrap.dedent("""

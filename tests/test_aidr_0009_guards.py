@@ -72,7 +72,7 @@ SCRIPT = [
 def test_workflow_without_opt_in_emits_no_bid_or_observer_artifacts(
         tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold(tmp_path)
     runner = WorkflowRunner(project_root=tmp_path, run_id="plain", echo=False)
     runner._models["mid"] = MockModel(
