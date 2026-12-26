@@ -20,7 +20,7 @@
     "publication_status": "published",
     "describes": "Harnessie 1.6.0 with experimental local comparison",
     "unreleased_changes_since_stable": true,
-    "note": "GitHub and PyPI publish 1.6.0. Updated mock project guidance is unreleased. Homebrew 1.5.1 and Verify Action v0.2.4 use core 1.5.1. See audits/release-1.6.0.md. Engine wrappers release independently."
+    "note": "GitHub and PyPI publish 1.6.0. Updated mock project guidance and opt-in run observation (--observe on run and resume) are unreleased. Homebrew 1.5.1 and Verify Action v0.2.4 use core 1.5.1. See audits/release-1.6.0.md. Engine wrappers release independently."
   },
   "global_options": {
     "--root": "Project root; defaults to the current working directory."
@@ -32,14 +32,14 @@
       "side_effects": "Writes scaffold files below the selected project root; refuses overwrite unless --force is explicit."
     },
     "run": {
-      "synopsis": "harnessie run WORKFLOW [--goal GOAL] [--approval-policy FILE] [--approve-interactive] [--plugin NAME ...]",
+      "synopsis": "harnessie run WORKFLOW [--goal GOAL] [--approval-policy FILE] [--approve-interactive] [--plugin NAME ...] [--observe]",
       "purpose": "Run a governed workflow under declared budgets, ownership, sandbox, and verification policy.",
-      "side_effects": "Side-effecting tools remain consent and policy gated; network is denied unless a phase explicitly allows it. Plugins never auto-load; each selected in-process plugin is operator-trusted code."
+      "side_effects": "Side-effecting tools remain consent and policy gated; network is denied unless a phase explicitly allows it. Plugins never auto-load; each selected in-process plugin is operator-trusted code. Unreleased source: --observe also writes derived observer artifacts when the run completes or halts, with no model calls, no journal events and no change to the run result or exit status."
     },
     "resume": {
-      "synopsis": "harnessie resume RUN_ID WORKFLOW [--goal GOAL] [--approval-policy FILE] [--approve-interactive] [--plugin NAME ...]",
+      "synopsis": "harnessie resume RUN_ID WORKFLOW [--goal GOAL] [--approval-policy FILE] [--approve-interactive] [--plugin NAME ...] [--observe]",
       "purpose": "Resume from the audited journal while skipping already verified phases.",
-      "side_effects": "Uses the same consent, ownership, sandbox, budget, and verification gates as run; the exact recorded plugin receipt is required."
+      "side_effects": "Uses the same consent, ownership, sandbox, budget, and verification gates as run; the exact recorded plugin receipt is required. Unreleased source: --observe applies to this attempt only and is not inherited from the original run."
     },
     "report": {
       "synopsis": "harnessie report RUN_ID [--raw]",

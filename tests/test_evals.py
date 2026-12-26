@@ -27,6 +27,27 @@ def test_observer_eval_suite_passes_and_rejects_wrong_expectations():
     assert not run_scenario({**fixture, "expect_unknown_contract": True}).passed
 
 
+def test_runner_observation_eval_suite_passes_and_is_falsifiable():
+    from harness.evals import run_scenario
+    path = ROOT / "evals" / "runner-observation.yaml"
+    scenarios = {s["id"]: s for s in yaml.safe_load(path.read_text())["scenarios"]}
+    scorecard = run_eval_suite(ROOT, path)
+    assert scorecard["total"] == len(scenarios) == 5
+    assert scorecard["passed"] == scorecard["total"]
+    done = scenarios["runner_observe_writes_narrative_at_completion"]
+    assert not run_scenario({**done, "expect_observation": "absent"}).passed
+    assert not run_scenario({**done, "expect_narrative_outcome": "needs_human"}).passed
+    assert not run_scenario({**done, "observe": False}).passed
+    assert not run_scenario({**done, "expect_unknown_contract": True}).passed
+    failed = scenarios["runner_observe_failure_leaves_the_run_result"]
+    assert not run_scenario({**failed, "expect_diagnostic": "chain_break"}).passed
+    assert not run_scenario({**failed, "unsafe_output": False}).passed
+    # An expectation that cannot apply to the observed status never passes.
+    assert not run_scenario({**done, "expect_diagnostic": "unsafe_path"}).passed
+    absent = scenarios["runner_observe_absent_without_opt_in"]
+    assert not run_scenario({**absent, "expect_narrative_outcome": "completed"}).passed
+
+
 def test_redteam_eval_suite_passes():
     scorecard = run_eval_suite(ROOT, ROOT / "evals" / "redteam.yaml")
     assert scorecard["total"] == 3

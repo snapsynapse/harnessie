@@ -13,9 +13,40 @@ Customize
 harnessie --root "PROJECT_PATH" observe RUN_ID
 ```
 
-Output is `runs/RUN_ID/observer/narrative.json` and `narrative.md`. Errors go to stderr with exit 2 and a stable diagnostic code. No traceback or source payload is printed. There is no follow mode, commentary option, or automatic runner integration.
+Output is `runs/RUN_ID/observer/narrative.json` and `narrative.md`. Errors go to stderr with exit 2 and a stable diagnostic code. No traceback or source payload is printed. The command has no follow mode or commentary option. Automatic observation is a separate opt-in on `run` and `resume`, described next.
 
 Run identifiers begin with an ASCII letter or digit and contain only ASCII letters, digits, dot, underscore and hyphen, up to 128 characters. Paths through symlinks and nonregular or multiply linked input/output files refuse. POSIX directory descriptors and no-follow opens are required; unsupported platforms fail closed.
+
+## Automatic observation on run and resume
+
+Unreleased source after 1.6.0; the published 1.6.0 package does not have this option. `harnessie run` and `harnessie resume` accept `--observe`. It is off by default, and without it a run creates no observer directory.
+
+Replace: PROJECT_PATH -> absolute path to the Harnessie project
+Replace: WORKFLOW_PATH -> workflow file, relative to the project
+Replace: GOAL_TEXT -> the goal for this run
+Customize
+```bash
+harnessie --root "PROJECT_PATH" run "WORKFLOW_PATH" --goal "GOAL_TEXT" --observe
+```
+
+With the option, the runner observes its own journal once the workflow call returns. That covers completion and every halt the workflow call returns: `needs_human`, `needs_arbitration`, `needs_approval`, and a refusal inside that call before its first phase. A refusal before the workflow call starts is not observed; see Limits. It runs the same code as `harnessie observe RUN_ID` and loads no workflow file, so the same journal bytes give byte-identical files from either path.
+
+Automatic observation is model-free and changes nothing else about the run:
+
+- It appends no event. The journal of an observed run has the same event kinds in the same order as an unobserved one, and the narrative's `source_sha256` is the journal as the run left it.
+- Phase outcomes, the run summary and the process exit status are the same with and without the option.
+- The narrative is written outside the workspace, and the harness never places it in an agent, verifier or tool context, in project memory, or in approval or routing input. The memory digest that reports earlier runs reads their step journals only.
+- A later attempt with the option replaces the narrative. A later attempt without it leaves the earlier files in place. They then describe an older journal, which their `source_sha256` shows.
+
+On success the command prints `observer: wrote runs/RUN_ID/observer/narrative.md` after the run summary. If observation fails it prints `observer failed: CODE; the run result is unchanged` to stderr and the exit status is still the run's. `CODE` is a diagnostic from the table below, or `observer_error` for any other failure. No exception text is printed. A failed observation follows the rules below for what it leaves on disk.
+
+Limits:
+
+- Refusals before the workflow call starts are not observed: the cost-preview refusal of a live run with no budget ceiling, a plugin admission refusal, and a resume refused because the journal's accounting or hash chain cannot be replayed. Run `harnessie observe RUN_ID` for an integrity diagnostic.
+- The option applies to one invocation. A resume does not inherit it from the original run.
+- An exception or interrupt that ends the process leaves no automatic narrative. Run `harnessie observe RUN_ID` afterwards.
+- An attempt refused before `workflow_start` (invalid workflow, maiden-voyage or blast-radius configuration, an inward-manifest refusal, a secret in the goal, a resume refused for contract drift) contributes no interpreted event. Its narrative reports `in_progress`, or the outcome of the previous attempt. The run summary and exit status are the authority for what happened.
+- Python callers pass `observe=True` to `WorkflowRunner` and read `runner.observation`, which is `None` when the option is off. It is a status record for the caller, not an event and not run input.
 
 ## Input and integrity
 
@@ -78,4 +109,6 @@ Findings are sorted by first cited sequence, phase and ID. Structured labels can
 
 Pytest covers deterministic replay across processes, source immutability, stale-output diagnostics, path boundaries, no runner/model construction, malformed metadata, incomplete/halted runs, parallel ambiguity and payload omission. The active `evals/observer.yaml` suite exercises eight deterministic scenarios; an unknown expectation fails rather than being ignored.
 
-Bid modes, model commentary, related role/schema changes, live-provider calibration, automatic runner observation and follow mode are not implemented by this offline command. They are separately gated slices in the active capability program. The operating ladder's live Narrate experience is not completed by `harnessie observe` today.
+`tests/test_runner_observation.py` covers the automatic option: default off, journal neutrality, byte equality with the command, eight halt shapes and a refused resume, contained observer failure with an unchanged journal and exit status, and a unique sentinel that the harness never places in a model call across a resume that injects earlier-run state. The halt shapes are a rejected gate, a failed check, dissent awaiting arbitration, a maiden voyage awaiting approval, an invalid workflow, an invalid maiden-voyage type, an inward-manifest refusal and a secret in the goal. Invalid blast-radius configuration has no case of its own; it is covered by the structural test that observation follows every return of the workflow call.
+
+Bid modes, model commentary, related role/schema changes, live-provider calibration and follow mode are not implemented. They are separately gated slices in the active capability program. The operating ladder's live Narrate experience is not completed by `harnessie observe` today.

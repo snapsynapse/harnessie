@@ -18,7 +18,7 @@
     "publication_status": "published",
     "describes": "Harnessie 1.6.0 with experimental local comparison",
     "unreleased_changes_since_stable": true,
-    "note": "GitHub and PyPI publish 1.6.0. Updated mock project guidance is unreleased. Homebrew 1.5.1 and Verify Action v0.2.4 use core 1.5.1. See audits/release-1.6.0.md. Engine wrappers release independently."
+    "note": "GitHub and PyPI publish 1.6.0. Updated mock project guidance and opt-in run observation (--observe on run and resume) are unreleased. Homebrew 1.5.1 and Verify Action v0.2.4 use core 1.5.1. See audits/release-1.6.0.md. Engine wrappers release independently."
   },
   "capabilities": [
     {

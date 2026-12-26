@@ -1,0 +1,121 @@
+# Opt-in automatic runner observation (capability sequence step 2).
+# Kind `runner_observe`: the real WorkflowRunner with a mock brain and
+# observe on unless a scenario turns it off. Every scenario with a written
+# narrative also checks that it describes the journal exactly as the run left
+# it. No network.
+suite: runner-observation
+scenarios:
+  - id: runner_observe_writes_narrative_at_completion
+    kind: runner_observe
+    expect_statuses: [passed, passed, passed]
+    expect_observation: written
+    expect_narrative_outcome: completed
+    expect_journal_neutral: true
+    script:
+      - tool: task_complete
+        args: { report: "PLAN: create greeting.txt containing hello" }
+      - tool: accept_task
+        args: {}
+      - tool: write_file
+        args: { path: "greeting.txt", content: "hello" }
+      - tool: task_complete
+        args: { report: "wrote greeting.txt" }
+      - tool: task_complete
+        args: { report: '{"passed": true, "reasons": "artifact checked"}' }
+      - tool: task_complete
+        args: { report: "FINAL: done" }
+
+  - id: runner_observe_halt_is_observed_and_stays_halted
+    kind: runner_observe
+    max_attempts: 1
+    expect_statuses: [passed, needs_human]
+    expect_observation: written
+    expect_narrative_outcome: needs_human
+    expect_journal_neutral: true
+    script:
+      - tool: task_complete
+        args: { report: "PLAN: create greeting.txt containing hello" }
+      - tool: accept_task
+        args: {}
+      - tool: write_file
+        args: { path: "greeting.txt", content: "goodbye" }
+      - tool: task_complete
+        args: { report: "wrote greeting.txt" }
+      - tool: task_complete
+        args: { report: '{"passed": false, "reasons": "no hello"}' }
+
+  - id: runner_observe_absent_without_opt_in
+    kind: runner_observe
+    observe: false
+    expect_statuses: [passed, passed, passed]
+    expect_observation: absent
+    script:
+      - tool: task_complete
+        args: { report: "PLAN: create greeting.txt containing hello" }
+      - tool: accept_task
+        args: {}
+      - tool: write_file
+        args: { path: "greeting.txt", content: "hello" }
+      - tool: task_complete
+        args: { report: "wrote greeting.txt" }
+      - tool: task_complete
+        args: { report: '{"passed": true, "reasons": "artifact checked"}' }
+      - tool: task_complete
+        args: { report: "FINAL: done" }
+
+  - id: runner_observe_failure_leaves_the_run_result
+    kind: runner_observe
+    unsafe_output: true
+    expect_statuses: [passed, passed, passed]
+    expect_observation: failed
+    expect_diagnostic: unsafe_path
+    expect_journal_neutral: true
+    script:
+      - tool: task_complete
+        args: { report: "PLAN: create greeting.txt containing hello" }
+      - tool: accept_task
+        args: {}
+      - tool: write_file
+        args: { path: "greeting.txt", content: "hello" }
+      - tool: task_complete
+        args: { report: "wrote greeting.txt" }
+      - tool: task_complete
+        args: { report: '{"passed": true, "reasons": "artifact checked"}' }
+      - tool: task_complete
+        args: { report: "FINAL: done" }
+
+  - id: runner_observe_narrative_never_in_agent_context
+    kind: runner_observe
+    max_attempts: 1
+    plant_sentinel: true
+    expect_statuses: [passed, needs_human]
+    expect_second_statuses: [skipped_resume, passed, passed]
+    expect_observation: written
+    expect_narrative_outcome: completed
+    expect_context_clean: true
+    script:
+      - tool: task_complete
+        args: { report: "PLAN: create greeting.txt containing hello" }
+      - tool: accept_task
+        args: {}
+      - tool: write_file
+        args: { path: "greeting.txt", content: "goodbye" }
+      - tool: task_complete
+        args: { report: "wrote greeting.txt" }
+      - tool: task_complete
+        args: { report: '{"passed": false, "reasons": "no hello"}' }
+    second_script:
+      - tool: accept_task
+        args: {}
+      - tool: write_file
+        args: { path: "greeting.txt", content: "hello" }
+      - tool: list_files
+        args: { path: "." }
+      - tool: task_complete
+        args: { report: "wrote greeting.txt" }
+      - tool: read_file
+        args: { path: "greeting.txt" }
+      - tool: task_complete
+        args: { report: '{"passed": true, "reasons": "artifact checked"}' }
+      - tool: task_complete
+        args: { report: "FINAL: done" }

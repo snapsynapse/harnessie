@@ -67,6 +67,9 @@ def main(argv: list[str] | None = None) -> int:
                        help="prompt on TTY for approval-gated tools")
     p_run.add_argument("--plugin", action="append", default=[], metavar="NAME",
                        help="admit an installed harnessie.tools.v1 plugin (repeatable)")
+    p_run.add_argument("--observe", action="store_true",
+                       help="write the offline observer narrative when the run "
+                            "completes or halts; never changes the run result")
 
     p_resume = sub.add_parser("resume", help="resume a run from its journal")
     p_resume.add_argument("run_id")
@@ -77,6 +80,10 @@ def main(argv: list[str] | None = None) -> int:
                           help="prompt on TTY for approval-gated tools")
     p_resume.add_argument("--plugin", action="append", default=[], metavar="NAME",
                           help="readmit the original harnessie.tools.v1 plugin (repeatable)")
+    p_resume.add_argument("--observe", action="store_true",
+                          help="write the offline observer narrative when this "
+                               "attempt completes or halts; not inherited from "
+                               "the original run")
 
     p_report = sub.add_parser(
         "report", help="plain-language summary of a run and its next action")
@@ -499,6 +506,7 @@ def main(argv: list[str] | None = None) -> int:
             interactive_approvals=bool(
                 getattr(args, "approve_interactive", False)),
             plugins=plugins,
+            observe=bool(getattr(args, "observe", False)),
         )
     except PluginError as exc:
         print(f"plugin admission refused: {exc}", file=sys.stderr)
@@ -517,6 +525,15 @@ def main(argv: list[str] | None = None) -> int:
         [(o.phase, o.status) for o in outcomes],
         runner.budget.spent_usd, runner.budget.spent_tokens,
         halt_reason=next((o.halt_reason for o in outcomes if o.status in HALT_STATUSES), None)))
+    observation = runner.observation
+    if observation is not None:
+        # Derived output only: it neither is nor changes the run result.
+        if observation["status"] == "written":
+            print(f"observer: wrote {observation['path']} "
+                  "(derived summary; the result above is the run result)")
+        else:
+            print(f"observer failed: {observation['diagnostic']}; "
+                  "the run result is unchanged", file=sys.stderr)
     return 2 if any(o.status in HALT_STATUSES for o in outcomes) else 0
 
 

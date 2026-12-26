@@ -211,7 +211,7 @@ Dogfooding this repo under Claude Code uses a local `.claude/` (subagent defs, a
 
 ## More capabilities
 
-- Offline run observation: `harnessie observe RUN_ID` writes cited summaries of an existing run without model calls. See [OBSERVER.md](OBSERVER.md).
+- Offline run observation: `harnessie observe RUN_ID` writes cited summaries of an existing run without model calls. In unreleased source after 1.6.0, `--observe` on `run` and `resume` writes the same summary when the run completes or halts. See [OBSERVER.md](OBSERVER.md).
 - Harbor and OpenEnv interoperability: harness identity on every result, tool-contract metrics, ATIF-v1.7 export with `harnessie atif`, and Harnessie on either side of a Harbor trial. See [the user guide](docs/GUIDE.md#harbor-and-openenv-interoperability).
 - Offline AIDR export: `harnessie export-aidr` writes an open contested decision as an AIDR record without model calls. See [AIDR_EXPORT.md](AIDR_EXPORT.md).
 
