@@ -37,7 +37,7 @@ Then read what happened in plain language:
 
 The suggested workflow stops at `plan` because the scaffold uses a mock model. In the project directory, run `harnessie eval evals/baseline.yaml` to inspect the two offline checks. The [quickstart](quickstart.md#step-3-check-the-mock-project) shows both paths. Post-1.6.0 source recommends the offline checks directly. This page continues in a source checkout with a real model.
 
-PyPI distributes [Harnessie 1.6.0](../audits/release-1.6.0.md). For the experimental [pytest comparison](../examples/compare-pytest/README.md), select a trusted project interpreter with pytest installed using `--python`. Homebrew 1.5.1 and Verify Action v0.2.4 passed fresh consumer checks against core 1.5.1; the evidence is in [the release record](../audits/release-1.5.1.md#downstream-acceptance).
+PyPI distributes [Harnessie 1.6.0](../audits/release-1.6.0.md). For the experimental [pytest comparison](../examples/compare-pytest/README.md), select a trusted project interpreter with pytest installed using `--python`. Homebrew and Verify Action v0.2.5 distribute core 1.6.0; the evidence is in [the release record](../audits/release-1.6.0.md#downstream-distribution). An in-place Homebrew upgrade in the default prefix remains untested.
 
 Working on Harnessie itself (or wanting the test suite)? Install from source instead:
 

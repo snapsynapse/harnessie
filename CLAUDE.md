@@ -115,14 +115,16 @@ PyPI promotion and live-provider calls are deliberate operator acts, never headl
   `harbor-agent-acceptance-2026-10-05.md`, `live-scorecard-2026-10-05/`). They are
   plumbing results on one backend and one local model, not brain evidence; token-level
   ATIF agreement needs vLLM or SGLang.
-- Verify Action v0.2.4 and stable `v0` default to core 1.5.1 at
-  `d3fe8ac756cd2d2e968237781d4614cb52c7f55b`. Nine merged-commit offline
-  fixtures and a fresh Ubuntu stable-tag consumer passed. Harnessie's
-  claim-verification workflow pins this commit through merged PR #52.
-  Homebrew 1.5.1 passed a fresh source install and CLI smoke on arm64 macOS
-  in an isolated prefix using the host's installed dependency versions.
-  Engine wrappers remain independently released at 0.1.0.
-  See [downstream acceptance](audits/release-1.5.1.md#downstream-acceptance).
+- Verify Action v0.2.5 and stable `v0` default to core 1.6.0 at
+  `598ce695050967a791937059c955aaff75ef1da1`. Nine offline fixture jobs
+  passed with a mock provider. Harnessie's claim-verification workflow pins
+  this commit. Homebrew distributes 1.6.0 from the PyPI source through
+  homebrew-tap PR #9; formula tests and installed CLI checks passed in an
+  isolated arm64 macOS prefix, and an in-place upgrade in the default prefix
+  remains untested. Engine wrappers remain independently released at 0.1.0.
+  See [downstream distribution](audits/release-1.6.0.md#downstream-distribution).
+  The 1.5.1 downstream evidence stays in
+  [downstream acceptance](audits/release-1.5.1.md#downstream-acceptance).
 - The 8,054-byte 1.5.1 guide earned hosted Level 3 under profile 2.0.0 with
   zero blockers. Independent checks matched the served guide, sidecar, DNS,
   repository pins and signed tag source. The hosted result retains
@@ -145,4 +147,5 @@ PyPI promotion and live-provider calls are deliberate operator acts, never headl
 - Automatic runner observation is implemented in unreleased source after 1.6.0 as
   opt-in `--observe` on `run` and `resume` (2026-12-24). It appends no event and never
   changes a run result. See `audits/runner-observation-implementation-2026-12-24.md`.
-  The assistant guide still lists runner integration as deferred until its next revision.
+  The assistant guide still lists runner integration as deferred. Its bytes are bound to
+  tag `v1.6.0`, so the exact replacement wording waits in `NEXT.md` for the next release.
