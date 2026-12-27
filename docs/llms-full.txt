@@ -1,0 +1,1655 @@
+# Harnessie documentation
+
+---
+
+Generated from the Markdown sources for https://harnessie.com/.
+
+---
+
+Source: https://harnessie.com/tutorial.html
+
+# Tutorial: catch a wrong change before you accept it
+
+An AI agent tells us a change is ready. In this tutorial we check that claim instead of trusting it: we watch a real check fail on a wrong change, fix the change, watch the same check pass, and then see the one thing a passing check doesn't prove.
+
+## 1. What we'll have at the end
+
+Six verification reports from one small example, and the habit of reading a verdict before accepting a change. The runs make no model calls, and the checks get no network access.
+
+Requirements: Python 3.11 or newer, `pipx`, and a usable sandbox: Seatbelt on macOS, or bubblewrap, firejail or docker on Linux. WSL2 follows Linux; bare Windows has no supported shell sandbox. Every command below runs from one new, empty folder, in one terminal.
+
+## 2. Install Harnessie
+
+Installation reaches PyPI and writes only to your user environment.
+
+Literal
+```bash
+pipx install harnessie
+pipx list --short | grep harnessie
+```
+
+The second command prints the installed version. The transcript below used 1.5.1. A fresh install may show 1.6.0 or later and use different wording for checks-only results.
+
+```text
+harnessie 1.5.1
+```
+
+There's no separate sandbox check to run: if no usable sandbox exists, the first verification in step 5 refuses with `CANNOT VERIFY` and exit 2, rather than running the check unconfined.
+
+## 3. Get the example
+
+This downloads the released 1.5.1 example into the current folder: a small `slugify` function, its acceptance criteria, one check, and a fix.
+
+Literal
+```bash
+mkdir harnessie-tutorial && cd harnessie-tutorial
+curl -sL https://github.com/snapsynapse/harnessie/archive/refs/tags/v1.5.1.tar.gz | tar -xz --strip-components=3 harnessie-1.5.1/examples/verify-first-trial
+ls
+```
+
+```text
+claims.md
+fix
+README.md
+workspace
+```
+
+## 4. Read what's claimed, and what the check exercises
+
+Before running anything, we read the two inputs Harnessie will use: the criteria (what the change claims) and the check (what actually gets tested).
+
+Literal
+```bash
+cat claims.md workspace/test_slug.py
+```
+
+```text
+# Acceptance criteria
+
+- `slugify` lowercases the title and joins words with hyphens.
+- `slugify` removes punctuation.
+import unittest
+from slug import slugify
+
+class SlugTest(unittest.TestCase):
+    def test_spaces(self):
+        self.assertEqual(slugify("Hello World"), "hello-world")
+
+    def test_punctuation_removed(self):
+        self.assertEqual(slugify("Ready, set: go!"), "ready-set-go")
+
+if __name__ == "__main__":
+    unittest.main()
+```
+
+Two claims, and one check that runs two tests, one for each. Here, every claim has a test. Step 8 shows what happens when one doesn't.
+
+## 5. Verify the wrong change
+
+`workspace/slug.py` lowercases the title and joins words with hyphens, but it keeps punctuation. We verify it against the criteria, with the test as the check.
+
+Literal
+```bash
+harnessie verify --workspace "$PWD/workspace" --criteria "$PWD/claims.md" \
+  --check "python3 -m unittest -q test_slug" --report-dir "$PWD/reports/1-defect" --no-verifier
+echo "exit=$?"
+```
+
+```text
+FAILED: .../reports/1-defect/report.md
+exit=1
+```
+
+`FAILED`, exit 1: the check ran and failed. The report says exactly what failed, and `proofs/` keeps the check's full output:
+
+Literal
+```bash
+grep AssertionError reports/1-defect/report.md
+ls reports/1-defect reports/1-defect/proofs
+```
+
+```text
+AssertionError: 'ready,-set:-go!' != 'ready-set-go'
+reports/1-defect:
+events.jsonl
+proofs
+report.md
+
+reports/1-defect/proofs:
+check-check-1-attempt1.txt
+trace-metrics.json
+```
+
+The punctuation is still there. That's the wrong change caught, with evidence we can point to rather than a claim we had to believe.
+
+## 6. Fix it and verify again
+
+We replace the function with the corrected version and run the same command against the same criteria and the same check. Only the report folder changes.
+
+Literal
+```bash
+cp fix/slug.py workspace/slug.py
+harnessie verify --workspace "$PWD/workspace" --criteria "$PWD/claims.md" \
+  --check "python3 -m unittest -q test_slug" --report-dir "$PWD/reports/2-corrected" --no-verifier
+echo "exit=$?"
+grep -h criteria_sha256 reports/1-defect/report.md reports/2-corrected/report.md
+```
+
+```text
+VERIFIED: .../reports/2-corrected/report.md
+exit=0
+- criteria_sha256: b0cd649f830fb73ff86bb8a3cc7584992f9ec305fe46283b7a48e4dc4d13618d
+- criteria_sha256: b0cd649f830fb73ff86bb8a3cc7584992f9ec305fe46283b7a48e4dc4d13618d
+```
+
+`VERIFIED`, exit 0. Both reports carry the same `criteria_sha256`, so we know the criteria didn't move between the failure and the pass: the change got better, not the bar lower.
+
+## 7. Verify with no check at all
+
+Literal
+```bash
+harnessie verify --workspace "$PWD/workspace" --criteria "$PWD/claims.md" \
+  --report-dir "$PWD/reports/3-no-check" --no-verifier
+echo "exit=$?"
+```
+
+```text
+CANNOT VERIFY: .../reports/3-no-check/report.md
+exit=2
+```
+
+`CANNOT VERIFY`, exit 2. With nothing run, nothing was verified, and Harnessie says so instead of guessing. This is the fail-closed default: a pipeline that treats exit 2 as anything but a stop would accept work nobody checked.
+
+## 8. A green check beside an untested claim
+
+The README states the limit of checks-only mode: the verdict rests on the checks, so a passing check can sit beside a claim nothing tested. Here we watch that happen.
+
+We add a third claim, that accented letters become plain letters, and verify with the same check as before.
+
+Literal
+```bash
+mkdir -p untested-claim/fix
+cat > untested-claim/claims.md <<'EOF'
+# Acceptance criteria
+
+- `slugify` lowercases the title and joins words with hyphens.
+- `slugify` removes punctuation.
+- `slugify` turns accented letters into plain letters: `Café au lait` becomes `cafe-au-lait`.
+EOF
+harnessie verify --workspace "$PWD/workspace" --criteria "$PWD/untested-claim/claims.md" \
+  --check "python3 -m unittest -q test_slug" --report-dir "$PWD/reports/4-untested-claim" --no-verifier
+echo "exit=$?"
+grep -h criteria_sha256 reports/4-untested-claim/report.md
+```
+
+```text
+VERIFIED: .../reports/4-untested-claim/report.md
+exit=0
+- criteria_sha256: 94125edee619ae63e8b52f0eb5251c22c9c28bd57caa3b05736789e3729c77bd
+```
+
+`VERIFIED`, exit 0, under new criteria (the hash changed). But nothing tested the new claim. The report is honest about this: it says the verdict rests on the checks above. The judgment is ours: a green verdict covers what the checks exercise, and no more.
+
+Now we add a test for the new claim and include it in the check:
+
+Literal
+```bash
+cat > untested-claim/test_accents.py <<'EOF'
+import unittest
+from slug import slugify
+
+class AccentTest(unittest.TestCase):
+    def test_accents_become_plain_letters(self):
+        self.assertEqual(slugify("Café au lait"), "cafe-au-lait")
+
+if __name__ == "__main__":
+    unittest.main()
+EOF
+cp untested-claim/test_accents.py workspace/
+harnessie verify --workspace "$PWD/workspace" --criteria "$PWD/untested-claim/claims.md" \
+  --check "python3 -m unittest -q test_slug test_accents" --report-dir "$PWD/reports/5-tested-claim" --no-verifier
+echo "exit=$?"
+grep AssertionError reports/5-tested-claim/report.md
+```
+
+```text
+FAILED: .../reports/5-tested-claim/report.md
+exit=1
+AssertionError: 'caf-au-lait' != 'cafe-au-lait'
+```
+
+`FAILED`, exit 1. The function we just saw verified drops the accented letter instead of converting it. The earlier green verdict was true about the checks and silent about this.
+
+We fix the function so it converts accented letters first, and verify once more:
+
+Literal
+```bash
+cat > untested-claim/fix/slug.py <<'EOF'
+import re
+import unicodedata
+
+
+def slugify(title):
+    plain = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode("ascii")
+    words = re.findall(r"[a-z0-9]+", plain.lower())
+    return "-".join(words)
+EOF
+cp untested-claim/fix/slug.py workspace/slug.py
+harnessie verify --workspace "$PWD/workspace" --criteria "$PWD/untested-claim/claims.md" \
+  --check "python3 -m unittest -q test_slug test_accents" --report-dir "$PWD/reports/6-fixed" --no-verifier
+echo "exit=$?"
+```
+
+```text
+VERIFIED: .../reports/6-fixed/report.md
+exit=0
+```
+
+`VERIFIED`, exit 0, and this time every claim has a test behind it.
+
+The six runs, in order: 1, 0, 2, 0, 1, 0. The same files ship in the repository under `examples/verify-first-trial/untested-claim/`.
+
+## 9. Your own change
+
+Write a short Markdown criteria file for the change, and pick checks that exercise each claim: the project's test command, a linter or a build.
+
+Replace: WORKSPACE_PATH -> absolute path to the workspace holding the change.
+Replace: CLAIMS_PATH -> absolute path to your reviewed Markdown criteria file.
+Replace: CHECK_COMMAND -> the check command, run from WORKSPACE_PATH, for example `python3 -m pytest -q` or `npm test`.
+Replace: REPORT_PATH -> a new folder for the report, outside WORKSPACE_PATH.
+
+Customize
+```bash
+harnessie verify --workspace "WORKSPACE_PATH" --criteria "CLAIMS_PATH" --check "CHECK_COMMAND" --report-dir "REPORT_PATH" --no-verifier
+```
+
+`--check` is repeatable. Before accepting a `VERIFIED`, read the criteria against the checks, as in step 8: `--no-verifier` reads and fingerprints the criteria but doesn't interpret or verify each written claim.
+
+## 10. Where next
+
+- Gate pull requests: [Harnessie Verify on the GitHub Marketplace](https://github.com/marketplace/actions/harnessie-verify) runs the same verdicts and exit codes in CI.
+- Add a model verifier for claims a check can't reach: drop `--no-verifier` and configure a verifier endpoint, as the [user guide](GUIDE.md) describes. That sends the artifacts to the endpoint you configure.
+- The full harness, with workers, ownership lanes, budgets and an audit log: [getting started](getting-started.md).
+
+---
+
+Source: https://harnessie.com/quickstart.html
+
+# Quickstart for people, not just developers
+
+This is the gentlest path into Harnessie. It assumes you have never cloned a repository, never written YAML, and are not sure what a terminal is for. That is fine. Installing the package reaches the package index and creates local files. After installation, the guided mock run calls no AI provider and spends no model money, and the tool checks your machine before a workflow runs.
+
+If you are already comfortable in a terminal, the faster path is [Getting started](getting-started.md), and the full reference is [the user guide](GUIDE.md).
+
+## What Harnessie is, in one breath
+
+A harness is the structure you put around an AI model so it can do real work while you stay in control. It decides what the AI is allowed to do, checks the work before moving on, and writes down everything that happened so you can read it back. Harnessie is built to be a safe first one: it runs on your own machine, and its first run costs nothing because it uses a pretend "mock" model instead of a paid one. The [threat model](threat-model.md) lists each safety property beside the code and the test that enforce it.
+
+New words (harness, agent, workflow, gate, brain, and so on) are collected in the [Glossary](#glossary) at the end. You do not need to memorize them; glance down when one shows up.
+
+## What you need
+
+- A computer running macOS, Linux, or Windows with WSL2 (see [Running on Windows](#running-on-windows) below).
+- Python 3.11 or newer. To check, open a terminal and run `python3 --version`. If it prints 3.11 or higher, you are set. If not, install Python from python.org first.
+- A terminal. On macOS it is the Terminal app; on Linux it is your shell; on Windows it is the WSL2 (Ubuntu) window.
+
+You do not need an API key, a credit card, or a cloud account to finish this quickstart.
+
+## Step 1: Get Harnessie
+
+One line installs the `harnessie` command from the Python package index:
+
+Literal
+```bash
+pip install harnessie
+```
+
+If `pip` is not found, try `python3 -m pip install harnessie`. `pipx install harnessie` and `uv tool install harnessie` install the current published package without cloning the repository. The Homebrew formula is maintained separately, so check the version it reports before treating it as the same install.
+
+## Step 2: Let the tool check your machine
+
+Create your own project and let Harnessie tell you whether everything is ready:
+
+Literal
+```bash
+harnessie init my-first-project
+```
+
+This scaffolds a small project (a config file, an example workflow, the agent instructions) and then runs a guided first check. Recorded on macOS with Harnessie 1.5.1 (the project name differs, and your Python version and sandbox line may too):
+
+```text
+initialized Harnessie project at .../my-first-project
+wrote 9 file(s)
+
+Guided first run — is this machine ready?
+
+  [ok  ] Python: Python 3.15 meets the 3.11+ requirement.
+  [ok  ] Sandbox: OS sandbox backend detected: seatbelt. Shell work will be confined.
+  [ok  ] API keys: No API key needed: this scaffold uses the mock brain, so your first run costs zero dollars. To use a real brain later, edit config/models.yaml and export its key as an environment variable (never store a key in the file).
+  [ok  ] First run: Zero-dollar mock run: 2/2 eval baseline checks passed. Your harness works end to end and billed nothing.
+
+You are ready. Run your first workflow:
+  harnessie run workflows/build-and-verify.yaml --goal "your goal here"
+Then read what happened in plain language:
+  harnessie report <run_id>
+```
+
+Python and the offline checks determine whether this first check passes. A missing sandbox still blocks shell work. The two passing checks cover the scaffold’s example verdicts. They do not establish that a model can plan or build anything.
+
+## Step 3: Check the mock project
+
+Enter the new project and inspect the results. The published 1.6.0 package suggests a workflow first. Post-1.6.0 source suggests this offline check instead.
+
+Literal
+```bash
+cd my-first-project
+harnessie eval evals/baseline.yaml
+```
+The default project prints the following scorecard.
+```text
+eval scorecard: 2/2 passed
+PASS verdict_json_passes: expected=true observed=true
+PASS prose_pass_fails_closed: expected=false observed=false
+```
+The second check passes because the harness correctly rejects an unsupported claim of success. For a real change you can check without a model, follow the [verification tutorial](tutorial.md).
+
+### Optional workflow demonstration
+
+To see why a workflow can stop even when the checks above pass, stay in the project directory and run the following command with the unchanged mock configuration.
+
+Literal
+```bash
+harnessie run workflows/build-and-verify.yaml --goal "a to-do list saved to a text file"
+```
+
+Before it starts, Harnessie prints a cost preview. Because the scaffold uses the mock model, it says `MOCK (zero-dollar, nothing is billed)`.
+
+The mock model doesn't plan anything: it answers every request with a fixed "done" and asks for no tools. So the first phase, `plan`, ends with no plan, and the run stops there instead of building on nothing. Recorded with Harnessie 1.5.1 (your run id differs):
+
+```text
+Pre-run cost preview
+  provider mode: MOCK (zero-dollar, nothing is billed)
+
+Run 20261124-213431-19JCF1 stopped and is waiting for you at "plan". $0.0000, 0 tokens so far.
+
+  - plan: stopped and is waiting for you
+
+What to do: read the report for "plan" above, fix what blocked it, then resume where it stopped:
+  harnessie resume 20261124-213431-19JCF1 workflows/build-and-verify.yaml
+```
+
+Exit 2 is expected here. The mock returned text twice without calling a tool. The orchestrator could not finish the plan. Repeating the same workflow with the unchanged mock will stop again. Post-1.6.0 source explains this in both the summary and the report for new runs. Review the mock tier in `config/models.yaml` before considering a real workflow.
+
+To use a real, paid AI model later, you edit one file (`config/models.yaml`) and set the model's key as an environment variable in your terminal. You never paste a key into a file. Harnessie refuses to start a paid run that has no spending ceiling ([tested](../tests/test_preflight.py)), and prints a cost preview before every run. The ceiling is computed from the prices in `config/models.yaml`, so check them against your provider's current price sheet: a wrong price makes a wrong cap.
+
+## Step 4: Read what happened
+
+If you ran the optional workflow, inspect its report. The offline scorecard does not create a workflow run.
+
+Replace: RUN_ID -> the identifier printed after Run in the workflow summary
+
+Customize
+```bash
+harnessie report RUN_ID
+```
+The earlier 1.5.1 run printed this report.
+
+```text
+Run 20261124-213431-19JCF1  —  workflow: build-and-verify
+Goal: a CLI todo app with tests
+Harness: harnessie 1.5.1; inward manifest 44907b6c7aa69779dd879c7c0852eb49569ed972c0ec4c2e862046eccca93df1; tool set ff7a60ebaa0db482f4154ea9b2b52d3e8fbfa5139708f6908f76494528778e77
+
+Outcome: stopped and is waiting for you at "plan". $0.0000 spent so far.
+
+Phases:
+  - plan: stopped and is waiting for you
+
+What to do: read the report for "plan" above, fix what blocked it, then resume where it stopped:
+  harnessie resume 20261124-213431-19JCF1 workflows/build-and-verify.yaml
+
+Full audit trail (every action, hash-verified): harnessie audit 20261124-213431-19JCF1
+```
+
+In general, the report tells you, in ordinary sentences, which steps completed, whether the run stopped and is waiting for you, and the single next thing to do. For the complete, hash-verified trail of every action, run `harnessie audit <run_id>`.
+
+## Step 5: When a run stops and waits for you
+
+Silence is never treated as success. A run ends in a named condition, and each one names one action (the full list is the [halt table](GUIDE.md#when-a-run-halts)):
+
+- Completed: the goal was met and every check passed. Nothing to do.
+- Stopped and waiting for you (`needs_human`) means a phase could not finish. Review the reported cause before resuming. A mock model that took no action needs a configuration review.
+- Verified maiden output needs approval (`needs_approval`): inspect the `.maiden/` path named in the report, run the reported `approve-maiden` command, then resume.
+- A contested decision needs your call (`needs_arbitration`): the agents disagreed and did not paper over it. The report names the exact decision file to edit; record your decision there, then resume.
+
+Re-running is safe: a resume only re-does the steps that did not already pass.
+
+## Running on Windows
+
+Harnessie's safety depends on an operating-system sandbox that confines any command the AI runs. macOS and Linux provide one. Bare Windows (the Command Prompt or PowerShell) does not provide one that Harnessie can use, so on bare Windows the harness fails closed: any workflow step that runs a shell command is blocked rather than run without a cage. That is deliberate. An unconfined command is exactly the risk the sandbox exists to remove, so running without one would quietly break the core safety promise.
+
+The supported path on Windows is WSL2 (Windows Subsystem for Linux), which gives you a Linux environment inside Windows:
+
+1. Open PowerShell as Administrator and run `wsl --install`. Restart when asked.
+2. Launch the installed Ubuntu app and finish its first-time setup.
+3. Inside that Ubuntu window, follow this quickstart from [Step 1](#step-1-get-harnessie). It is now a Linux machine, and the Linux sandbox (bubblewrap) applies.
+
+Everything mock and offline works on bare Windows too (the checks, the eval baseline, reading reports), because none of it runs a sandboxed shell command. It is only shell-using workflow steps that require WSL2. If you are only exploring, you can start on bare Windows and move to WSL2 when you want to run a real workflow.
+
+## Glossary
+
+Terms in the order a newcomer meets them, each in one plain sentence. The hard properties below (sandbox, ownership, consent, arbitration, budgets and the audit log) each have a row in the [threat model](threat-model.md) naming the code that enforces it and the test that proves it.
+
+- Harness: the structure around an AI model that decides what it may do, checks its work, and records what happened.
+- Brain / model: the AI itself. Harnessie can use different ones without code changes; you pick in a config file.
+- Mock brain: a pretend model that follows a fixed script, used so your first runs are free and predictable.
+- Tier: a named slot for a model (for example `cheap`, `mid`, `frontier`), so a workflow can ask for "a capable model" without naming a specific vendor.
+- Agent: one AI doing one job within a run. The three kinds below are all agents.
+- Orchestrator: the agent that breaks your goal into small tasks and hands them out. It cannot change files itself.
+- Worker: an agent that does one scoped task inside a walled-off folder and reports what it did.
+- Verifier: an independent agent that checks a worker's result against the rules before the run moves on. It is deliberately not shown the worker's reasoning.
+- Workflow: the ordered list of steps for a job, written in a small YAML file.
+- Phase / step: one entry in a workflow, handled by one agent.
+- Gate: the check at the end of a phase. If it fails, the run stops instead of building on unverified work.
+- Workspace: the walled-off folder agents may write in. They cannot reach outside it.
+- Sandbox: the operating-system cage around any command an agent runs, so it cannot touch your files or the network unless you allow it.
+- Ceiling / budget: the maximum tokens and dollars a run may spend. A paid run refuses to start without one.
+- Consent: a worker must accept a task before it is allowed to change anything; a task is an offer, not an order.
+- Ownership lane: a rule about which agent (or you) owns which files, so agents cannot overwrite each other's work or yours.
+- Arbitration: when agents disagree, a human (you) makes the call. The tool never averages a disagreement into a fake consensus.
+- Refusal: a structured "no" from the harness that always says what was refused, which boundary applied, and why.
+- Audit: the tamper-evident log of every action in a run, which `harnessie audit` re-verifies link by link. It catches edits to earlier events; an edited last event or a cut-off tail needs a separately kept copy of the final entry to notice.
+
+## Where to next
+
+- [Getting started](getting-started.md): the same path, faster, for a terminal-comfortable reader.
+- [User guide](GUIDE.md): the complete guide, from concepts to extending the harness.
+- [GOVERNANCE.md](../GOVERNANCE.md): how consent, ownership, contested decisions, and the audit trail work.
+- [SECURITY.md](../SECURITY.md): the prompt-injection and secret-handling model, and the sandbox backends.
+
+---
+
+Source: https://harnessie.com/getting-started.html
+
+# Getting started with Harnessie
+
+This is the path from install to a first real run: install, prove the harness works offline, point it at a model, run a real job, and read the record it leaves behind. The full reference is [the user guide](GUIDE.md).
+
+New to this? You are welcome here. A harness is the structure you put around an AI model so it can do real work while you stay in control: it sets what the AI may do, checks the work before moving on, and writes down what happened. Harnessie is built to be a safe first one; the [threat model](threat-model.md) lists each safety property beside the code and the test that enforce it. Installation reaches the package index, but the offline verification commands and guided mock run call no AI provider. Provider access begins only when you configure and opt into it. If you have never used a terminal or cloned a repository, start with the gentler [quickstart](quickstart.md), which assumes no git or shell fluency and includes a glossary and a Windows/WSL2 page.
+
+In more technical terms: Harnessie is a brain-agnostic multi-agent harness. An orchestrator decomposes a goal into task packets, cheap workers execute them inside a jailed workspace, and an independent verifier gates every phase before the next one starts. The structure carries the quality floor; the model carries the ceiling. You swap models by editing one YAML file.
+
+## 1. Install
+
+Requires Python 3.11 or newer. PyYAML and jsonschema install automatically; the model adapters are standard-library, so no vendor SDK is needed.
+
+```bash
+pip install harnessie          # or: pipx install / uv tool install
+harnessie init my-project      # scaffold + guided readiness check + zero-dollar mock run
+cd my-project
+```
+
+`harnessie init` prints (recorded on macOS with 1.5.1; your Python version and sandbox line may differ):
+
+```text
+initialized Harnessie project at .../my-project
+wrote 9 file(s)
+
+Guided first run — is this machine ready?
+
+  [ok  ] Python: Python 3.15 meets the 3.11+ requirement.
+  [ok  ] Sandbox: OS sandbox backend detected: seatbelt. Shell work will be confined.
+  [ok  ] API keys: No API key needed: this scaffold uses the mock brain, so your first run costs zero dollars. To use a real brain later, edit config/models.yaml and export its key as an environment variable (never store a key in the file).
+  [ok  ] First run: Zero-dollar mock run: 2/2 eval baseline checks passed. Your harness works end to end and billed nothing.
+
+You are ready. Run your first workflow:
+  harnessie run workflows/build-and-verify.yaml --goal "your goal here"
+Then read what happened in plain language:
+  harnessie report <run_id>
+```
+
+The suggested workflow stops at `plan` because the scaffold uses a mock model. In the project directory, run `harnessie eval evals/baseline.yaml` to inspect the two offline checks. The [quickstart](quickstart.md#step-3-check-the-mock-project) shows both paths. Post-1.6.0 source recommends the offline checks directly. This page continues in a source checkout with a real model.
+
+PyPI distributes [Harnessie 1.6.0](../audits/release-1.6.0.md). For the experimental [pytest comparison](../examples/compare-pytest/README.md), select a trusted project interpreter with pytest installed using `--python`. Homebrew and Verify Action v0.2.5 distribute core 1.6.0; the evidence is in [the release record](../audits/release-1.6.0.md#downstream-distribution).
+
+Working on Harnessie itself (or wanting the test suite)? Install from source instead:
+
+```bash
+git clone https://github.com/snapsynapse/harnessie.git
+cd harnessie
+pip install -e ".[dev]"
+```
+
+## 2. Prove it works offline
+
+The test suite and the eval scorecard both run against a deterministic mock brain with no network. Run them first; if they pass, the harness's own tests and evals pass on your machine before any API key is involved.
+
+```bash
+python3 -m pytest -q            # unit + integration suite, mock brain
+python3 -m harness.cli eval     # deterministic eval scorecard
+python3 -m harness.cli verify-manifest
+```
+
+You should see the suite pass and the eval print one `PASS` line per scenario. On 2026-11-25, at the 1.5.1 source, the summary lines read as below; counts change as tests are added.
+
+```text
+2319 passed, 4 skipped, 28 xfailed
+eval scorecard: 76/76 passed
+trust manifest OK: 21 file(s)
+```
+
+Nothing here calls a provider or touches the network.
+
+## 3. Point it at a brain
+
+Models live in `config/models.yaml` as named tiers. Out of the box the `frontier`, `mid`, and `cheap` tiers are Anthropic models and read their key from an environment variable; the `local` tier is any OpenAI-compatible endpoint (Ollama, vLLM, llama.cpp, and similar).
+
+Pick one. To use the Anthropic tiers, run the command below. After it starts, the shell waits silently: paste the API key, which is not shown, and press Return. Reading it this way keeps the key out of shell history.
+
+Literal
+```bash
+read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY
+```
+
+Or run entirely local by leaving the key unset and routing task classes at the `local` tier in `config/models.yaml` (it already points at `http://localhost:11434/v1`). You never put a key in the file; the file names the environment variable, the harness reads it at run time.
+
+To smoke-test real providers before a workflow, opt in explicitly:
+```bash
+HARNESSIE_LIVE=1 \
+HARNESSIE_OPENAI_COMPAT_BASE_URL=http://localhost:11434/v1 \
+python3 -m harness.cli eval --live
+```
+Without the flag and provider configuration, live rows are shown as skipped.
+
+## 4. Run a workflow
+
+The simplest built-in workflow plans a code change, implements it, and gates it on tests plus an independent verifier.
+
+```bash
+python3 -m harness.cli run workflows/build-and-verify.yaml \
+  --goal "a CLI todo app with tests"
+```
+
+Every run gets an id. The command prints it, and the run's artifacts land under `runs/<run_id>/`. The output depends on the model, so there's no fixed transcript here: it streams one line per event, then ends with a summary naming each phase's status and the one action to take, in the shape the [quickstart](quickstart.md#step-4-read-what-happened) shows.
+
+The built-in worker is a declared `phase_type`, so its first exact contract is a maiden voyage. Harnessie runs and verifies it in the ignored `.maiden/` runtime directory without changing `workspace/`, then reports `needs_approval`. Inspect the staged path named in the report, run `harnessie approve-maiden <run_id> implement`, and resume with the same workflow and goal. Later runs of that unchanged contract write normally.
+
+For a worked, data-backed example (assessing a policy against a list of obligations, with a verifier that catches fabricated citations) see [examples/policy-compliance/README.md](../examples/policy-compliance/README.md).
+
+## 5. Read the evidence
+
+A run never just says "done". It leaves a journal, a hash-chained event log, and proof artifacts. Two commands read them back:
+
+```bash
+python3 -m harness.cli report <run_id>   # phases, results, proofs
+python3 -m harness.cli audit  <run_id>   # verify the hash chain + governance timeline
+```
+
+`report` shows what each phase did and where its proofs are. `audit` re-verifies the event log link by link (exit 0 clean, exit 1 if a linked earlier event was edited, removed, or reordered; an edited final event or a truncated tail still verifies unless you kept the final digest elsewhere) and renders one composite timeline of agent and operator actions: consents, ownership claims and denials, structured refusals, gate verdicts, and any decision records.
+
+## 6. When a run stops
+
+Silence is never success. Every run ends in a named stop condition, and each maps to one operator action. The common ones:
+
+- `complete`: the goal was met and every gate passed. Nothing to do.
+- `needs_human`: a gate failed after the retry ladder was exhausted. Read the proofs under `runs/<id>/proofs/`, fix the task or the acceptance criteria, and re-run.
+- `needs_approval`: a new phase contract produced verified staged output. Inspect the `.maiden/` path named in the report, run the reported `approve-maiden` command, then resume.
+- `needs_arbitration`: a contested decision produced dissent. Open `runs/<id>/decisions/DR-<phase>.md`, record your decision in it, and re-run.
+- `budget` or `max_steps`: the run hit a ceiling. Raise it in `config/models.yaml` or the phase, or narrow the goal.
+
+Resume with `harnessie resume <run_id> <workflow> --goal "..."`. It re-runs only the phases that did not pass. The full table is in [the user guide](GUIDE.md#when-a-run-halts).
+
+## 7. Start your own project
+
+To scaffold a fresh project layout (config, workflows, agents, ownership) rather than working inside this repo:
+
+```bash
+harnessie init my-project
+```
+
+## Where to next
+
+- [User guide](GUIDE.md): the complete guide, concepts to extension.
+- [ARCHITECTURE.md](../ARCHITECTURE.md): why the harness is shaped this way, with the source-to-decision map.
+- [GOVERNANCE.md](../GOVERNANCE.md): consent, ownership, contested decisions, and the audit model.
+- [SECURITY.md](../SECURITY.md): the prompt-injection and secret-handling model, and the sandbox backends.
+
+---
+
+Source: https://harnessie.com/ladder.html
+
+# Modes: the ease and safety ladder
+
+An AI harness is easier to watch than to explain, and easier to trust once you can see exactly how much of it is real. Harnessie runs at five named modes. Each one trades ease of use against a single thing: how much a human has their eyes on the code before it runs.
+
+The point of naming them is choice. Every mode states, in plain language, what is real, what is not, and which risk you are accepting, so you pick the rung on purpose instead of discovering the trade-off after the fact. Start at the bottom and climb at your own pace. Nothing pushes you up a rung.
+
+## The trade-off axis
+
+There is one axis: human eyes on the code. At the bottom, a mock run creates only local scaffold and run records. At the top, an external agent may drive the CLI while a human has not read the resulting code. The lower rungs are safer and slower; the higher rungs are easier and faster and accept more risk. The ladder makes the exchange rate visible.
+
+Inside a Harnessie run, deterministic gates apply to worker phases and child commands require an admitted sandbox. Harness-managed agents cannot write decision records, so contested decisions halt for an operator. An external agent driving the CLI is outside that identity boundary; Harnessie cannot currently prove whether the operator editing an arbitration record was a human or another process.
+
+## The ladder at a glance
+
+| Rung | What is real | Your role | Risk you accept | Status |
+| --- | --- | --- | --- | --- |
+| 0 Watch | Mock brain; local scaffold and run records; no provider call or model spend | Watch a harness work end to end | Local files are created | Shipped |
+| 1 Narrate | Real brains reasoning; side effects disabled | Watch real agents think and verify | None of consequence | Partial |
+| 2 Approve every step | Intended full run with every write and execution mediated | Read each proposed side effect | Not available as a complete mode | Not shipped |
+| 3 Approve on exception | Full run, halts only at named conditions | Review the exceptions, not every line | Code you did not read may run inside the gates | Shipped |
+| 4 Agent-mediated | External agent drives the CLI outside Harnessie's role boundary | Supervise in natural language | Operator identity and arbitration authorship are not authenticated | Experimental |
+
+## Rung 0, Watch
+
+The gentlest entry. A mock brain makes no provider call and spends no model money. `harnessie init` still creates a local project scaffold and local run records, so this is low consequence rather than no side effect. This rung exists to make the concept concrete before you configure a real model.
+
+Mechanism: the zero-dollar mock run scaffolded by `harnessie init`. See [Getting started](getting-started.md).
+
+Risk accepted: none. What you are choosing: understand the idea first.
+
+## Rung 1, Narrate
+
+Real models reason about your goal, but every side effect is disabled and each gate and disagreement is explained inline. You see genuine cognition, real verification, and real contested decisions, while nothing touches your files or system. This is the honest bridge between watching a mock and running the real thing.
+
+Risk accepted: none of consequence, because no side effect executes. What you are choosing: see real thinking without real results. This rung is partly present today and is called out as a gap in the [INTENT](../INTENT.md); it is being built out.
+
+## Rung 2, Approve every step
+
+A complete approve-every-step mode would mediate every write and command before execution and show the proposed effect to the operator. Harnessie does not currently provide that mode. `--approve-interactive` is narrower: it prompts only for tools whose registry declaration sets `requires_approval`. Built-in `write_file` and `run_shell` are governed by consent, role, ownership, sandbox, and workflow policy, but they are not turned into per-call human prompts by this flag.
+
+Current building block: `--approve-interactive` for approval-gated tools. Shipping this rung requires a separate structural mediation mode for every side-effecting tool.
+
+Status: not shipped as described. Do not treat `--approve-interactive` as an every-side-effect guarantee.
+
+## Rung 3, Approve on exception
+
+The run proceeds autonomously and halts only at named conditions: a budget ceiling, a verifier failure, a contested decision, or a prompt-injection quarantine. You review the exceptions the harness raises rather than every line. This is faster, and it is honest about its cost.
+
+Mechanism: ordinary governed execution plus an optional headless policy for tools that are explicitly approval-gated. The policy does not grant or deny every write or command. The controls it composes are documented in the [Threat model](threat-model.md).
+
+Risk accepted: code you did not personally read may execute inside the sandbox and gates before you see it; you are trusting the automatic guards to catch the dangerous cases. What you are choosing: speed, with a human on the exceptions.
+
+## Rung 4, Agent-mediated
+
+An outer agent can edit config, launch runs, operate approval policy, and narrate results through the CLI. That is possible as external automation, but it is not a distinct authenticated Harnessie mode. The outer agent has the operator's filesystem authority and sits outside the in-run role and ownership boundary.
+
+Harnessie does not yet record authenticated operator-of-record and arbiter-of-record identities. An external agent could edit an arbitration record with the same authority as its human operator, so human authorship must be enforced outside Harnessie. Treat this rung as experimental, not as a stronger safety claim.
+
+Risk accepted: no human eyes on the code by default. What you are choosing: maximum ease, maximum delegation.
+
+## The invariant that holds across every rung
+
+Within the run boundary, workers and verifiers cannot reach the decision record, and the harness never writes the Arbitration section. A contested phase halts until the operator-side record changes. This mechanically separates in-run agents from the operator, but it does not authenticate the operator as human. An external delegated agent with operator filesystem authority is not distinguishable from the human in the current audit format.
+
+The intended product invariant remains that arbitration belongs to a human. The current enforcement proves only that Harness-managed agents cannot author it. Authenticated operator and arbiter identities are required before the external agent-mediated rung can claim the stronger invariant. See [GOVERNANCE](../GOVERNANCE.md) for the shipped in-run boundary.
+
+## What exists today, and what does not
+
+The mock run and governed autonomous execution are shipped. Narrate remains partial; approve-every-step is not implemented for ordinary write and execute tools; agent-mediated operation is external automation without authenticated seat identity; and the CLI does not yet print a per-rung trade-off banner. These are product gaps, not alternate names for existing flags.
+
+---
+
+Source: https://harnessie.com/guide.html
+
+# Harnessie user guide
+
+The complete guide to running, configuring, and extending Harnessie. If you are new, read [Getting started](getting-started.md) first; it gets you to a green run in five minutes. This guide is the reference behind it.
+
+## Contents
+
+- [What Harnessie is](#what-harnessie-is)
+- [Core concepts](#core-concepts)
+- [Installation and requirements](#installation-and-requirements)
+- [The CLI](#the-cli)
+- [Offline AIDR export](#offline-aidr-export)
+- [What governs a run](#what-governs-a-run)
+- [Writing a workflow](#writing-a-workflow)
+- [Add a local model verifier](#add-a-local-model-verifier)
+- [Gate pull requests with Harnessie Verify](#gate-pull-requests-with-harnessie-verify)
+- [Configuring brains](#configuring-brains)
+- [Cascade routing and the sovereign tier](#cascade-routing-and-the-sovereign-tier)
+- [The containment boundary](#the-containment-boundary)
+- [Ownership lanes](#ownership-lanes)
+- [Governance: consent, contests, and arbitration](#governance-consent-contests-and-arbitration)
+- [When a run halts](#when-a-run-halts)
+- [Security model](#security-model)
+- [Extending the harness](#extending-the-harness)
+- [Harbor and OpenEnv interoperability](#harbor-and-openenv-interoperability)
+- [Evaluation](#evaluation)
+- [FAQ](#faq)
+
+## What Harnessie is
+
+Harnessie is a brain-agnostic multi-agent harness for getting reliable work out of language models. A goal enters. An orchestrator (a capable model at high effort) decomposes it into task packets with acceptance criteria and out-of-scope fences. Workers (cheaper models) execute those packets inside a jailed workspace with allowlisted tools, owning the files they create. Every worker phase exits through a gate that runs deterministic checks first, then an independent fresh-context verifier that never sees the worker's reasoning and fails closed. Contested decisions fan out to an adversarial panel whose positions and objections land in a decision record only a human may arbitrate. Everything is journaled, budgeted, resumable, and hash-chain audited.
+
+The operating thesis: the harness structure carries the quality floor, the model carries the ceiling. The gates, jails, budgets, ownership rules, and retry ladders keep output honest no matter which model you run underneath them. That is what "brain-agnostic" means here, and it is a testable claim, not a slogan: a model earns its place in a tier by passing a scorecard.
+
+## Core concepts
+
+Roles. There are three role kinds. The orchestrator decomposes and integrates. Workers execute task packets and own their files. Verifiers judge a phase's output in fresh context and can only fail it closed. Each role is a prompt file in `agents/` plus machine-owned boundary text the harness appends so no prompt can opt out of policy.
+
+Phases. A workflow is an ordered list of phases. Each phase runs one role against one task and, for worker phases, exits through a gate. Prior phases' reports are available to later phases through `{phase_name}` placeholders in the task template.
+
+Task packets and consent. A task packet is an offer, not a command. Before any side-effecting tool unlocks, a worker must call `accept_task`, or it can `decline_task` with a reason and an optional counter-proposal. Declining is a first-class, non-punished outcome.
+
+Gates. A gate runs the phase's deterministic checks (shell commands that must exit 0), then an independent verifier in fresh context. The verifier never sees the worker's reasoning, only the task and the artifacts. If either fails, the phase does not pass.
+
+Routing and budget. Task classes map to model tiers and effort levels in config. The orchestrator does not pick its own model; routing is config, not model self-assessment. A run has a token and dollar budget; hitting it stops the run cleanly.
+
+Memory. Project memory is a set of dated, provenance-stamped facts under `memory/`, maintained under approval gates. Nothing is deleted; expired facts move to an archive.
+
+Audit. Every run writes a hash-chained event log. `harnessie audit` re-verifies the chain and renders one composite timeline of agent and operator actions.
+
+Export. `harnessie atif <run_id>` (or a directory holding `events.jsonl`, such as a verify report) writes that same log as an ATIF-v1.7 `trajectory.json`, Harbor's trajectory interchange format, so an independent capture of the run can be reconciled against the harness's own record call for call. It makes no model calls, refuses a broken chain, an unfinished loop or a step gap, and reports what the log does not hold rather than inventing it: messages and tool arguments are absent by design, and tool results are the 300-character excerpts the log keeps.
+
+## Installation and requirements
+
+Python 3.11 or newer. PyYAML and jsonschema install with Harnessie. Install from PyPI:
+
+```bash
+pip install harnessie   # or: pipx install harnessie / uv tool install harnessie
+```
+
+GitHub and PyPI publish [Harnessie 1.6.0](../audits/release-1.6.0.md). Homebrew and Verify Action v0.2.5 distribute core 1.6.0 ([release record](../audits/release-1.6.0.md#downstream-distribution)). `atif` requires version 1.5.0 or newer; `export-aidr` requires 1.4.1 or newer. `NEXT.md` records remaining work.
+
+Developing on the harness itself (or wanting the test suite), install from source:
+
+```bash
+git clone https://github.com/snapsynapse/harnessie.git
+cd harnessie
+pip install -e ".[dev]"
+```
+
+The model adapters are standard-library only and need no vendor SDK. Shell-using workflows require an OS sandbox: macOS uses native `sandbox-exec` (Seatbelt); Linux uses bubblewrap, firejail, or docker in that order of preference. Every backend is admitted only after a startup smoke test proves it can confine on your host. On any platform with no usable backend (Windows, or a host where the smoke test fails), shell-using workflows fail closed rather than run unconfined. See [Security model](#security-model).
+
+## The CLI
+
+All commands are subcommands of `python3 -m harness.cli` (or `harnessie` once installed). The `--root` flag sets the project root; it defaults to the current directory.
+
+| Command | What it does |
+|---|---|
+| `run <workflow> --goal "..."` | Run a workflow from a goal. Prints a pre-run cost preview first (LIVE vs MOCK, ceilings, worst case) and refuses a live run with no budget ceiling; ends with a plain-language summary and the run id. Repeat `--plugin NAME` to admit an installed `harnessie.tools.v1` plugin explicitly. In unreleased source after 1.6.0, `--observe` also writes the observer summary when the run completes or halts, without changing the result or exit status. |
+| `resume <run_id> <workflow> --goal "..."` | Resume a run from its journal. Re-runs only phases that did not pass. Repeat the original `--plugin NAME` set exactly; name, version, entry-point target, or tool drift refuses before model dispatch. In unreleased source after 1.6.0, `--observe` applies to this attempt only. |
+| `report <run_id>` | Plain-language run summary: outcome, per-phase status, and on a halt the one named next action. Since 1.5.0 it names the harness that produced the run (installed version, inward-manifest digest, tool-surface digest) beside the brain. `--raw` appends the raw journal, events, and proof listing. |
+| `observe <run_id>` | In 1.3.0, verify an existing local journal snapshot and write cited JSON/Markdown under its observer directory. No model calls or runner integration. Exit 0 means summary production succeeded, including for halted runs; invalid inputs exit 2. See [the observer contract](https://github.com/snapsynapse/harnessie/blob/main/OBSERVER.md). |
+| `export-aidr RUN_ID PHASE --output decisions/AIDR-NNNN-short-slug.md --arbiter HUMAN_HANDLE` | Added in 1.4.1: write one supported open phase record to an explicitly named, unused AIDR destination. Requires a declared human arbiter; does not author arbitration. Prints JSON: exit 0 exported, exit 2 refused. See [Offline AIDR export](#offline-aidr-export). |
+| `audit <run_id>` | Verify the hash chain and render the governance timeline. Exit 0 clean, 1 broken chain, 2 run not found. |
+| `atif RUN_ID_OR_DIR [--out PATH] [--force]` | Added in 1.5.0: export a run's or verify report's hash-chained event log as an ATIF-v1.7 `trajectory.json`, Harbor's trajectory format, so an independent capture can be reconciled against the harness's own record. No model calls. Refuses a broken chain, a loop without `loop_finished`, a step gap, or an existing output without `--force`; exit 0 written, exit 2 refused. Fields the log does not hold are reported as absent, never invented. See the Export paragraph under [Core concepts](#core-concepts). |
+| `eval [suite]` | Run the deterministic eval scorecards (optionally one suite YAML). |
+| `eval --live` | Run opt-in live provider scorecards; skipped visibly unless `HARNESSIE_LIVE=1` and provider configuration are present. |
+| `validate [paths...]` | Validate the six v1 authoring contracts without model calls, network, sandbox admission, run-state creation, or workspace writes. Use `--kind` when validating one document whose filename does not identify its contract. Exit 0 valid, 2 invalid. |
+| `ownership <path> --agent <name> [--json]` | Explain the exact ownership-ledger decision for one agent and path relative to `workspace/` without claiming or modifying it. JSON output uses schema version 1. Valid allowed and denied decisions exit 0; invalid paths or ownership documents exit 2. |
+| `compare --base REF -- pytest FILE::TEST` | Experimental in 1.6.0. Run one reviewed example against a Git baseline and the working change. Use Seatbelt or bubblewrap with a trusted Python environment. See [supported layouts, guards and receipts](../examples/compare-pytest/README.md). |
+| `compare --before DIR --after DIR --check CMD --report-dir DIR` | Run reviewed commands in two prepared, disposable workspaces and save a comparison. Checks can change each workspace. Keep raw commands and output private. |
+| `verify <flags>` | Standalone verification of any workspace, no project scaffold required. Harnessie 1.2.0 accepts `--workspace <dir>` with either `--criteria <claims.md>` or `--evidence-bundle <bundle.yaml> --evidence-root <dir>`, plus optional checks, model routing, and report flags. Deterministic checks run sandboxed (network-denied unless `--allow-network`; the verifier agent stays denied regardless), then a read-only fresh-context verifier tests claims against artifacts. Exit 0 is verified, 1 is failed, and 2 is could-not-verify. Single pass, no retry ladder. Adopted via `decisions/AIDR-0006`. |
+| `verify-manifest [manifest]` | Verify the trust-bundle manifest. Defaults to `docs/MANIFEST.yaml`. |
+| `verify-inward-manifest [manifest]` | Verify the harness input manifest. Defaults to `INWARD_MANIFEST.yaml`; exit 2 on malformed content, hash drift, or incomplete coverage. |
+| `approve-maiden <run_id> <phase>` | Promote one verified maiden-voyage proposal after checking the audit chain, staged hashes, and unchanged target. Exit 2 on any drift. |
+| `init [path]` | Scaffold a minimal project layout, then run the guided readiness check: Python version, sandbox backend detection, API-key guidance, and a zero-dollar mock run that must be green. `--no-verify` skips the guided check for scripted scaffolding. |
+
+## Offline AIDR export
+
+Use `export-aidr` to export an existing open contested-phase record into the project's existing `decisions/` directory. Supply the run, phase, unused AIDR filename, and human arbiter declaration explicitly. The [export contract](../AIDR_EXPORT.md) provides the command, supported source subset, limits, and refusal details. The [executable example](../examples/aidr-export/README.md), implemented in [demo.py](../examples/aidr-export/demo.py), creates a mock-run record, invokes the installed CLI, checks the output with the pinned AIDR linter, and verifies unchanged source bytes and a still-halted run.
+
+This is an operator-issued file write outside the runner, ownership ledger, and tool registry. An assistant needs authorization for that write; no model calls does not make it read-only. It creates a new destination while leaving source records, event evidence, and workflow state unchanged. It cannot approve a decision or unlock the original run. A declaration of human arbitration responsibility is not identity authentication.
+
+Only a strict subset of generated open records is supported. Arbitration content, decided metadata, ambiguous markup, unresolved evidence, unsafe paths, and destination collisions refuse. The destination retains recorded positions and objections, keeps Arbitration empty, and includes export-time source/evidence hashes. Reported model/provider identities and source independence statements remain reported claims; structural lint does not establish authorship, independent review, or semantic adequacy. Upstream objection truncation remains disclosed and cannot be recovered by export.
+
+The exporter needs supported POSIX file primitives on macOS or Linux and operator-controlled source/destination directories. Unsupported platforms return `unsupported_platform` with exit 2; native Windows export is not implemented. Export itself needs no Node or provider credentials. The example's pinned reference-linter check requires Node separately.
+
+## What governs a run
+
+A run's behavior is not in one file. Each decision has exactly one owner. To predict or change what a run does, edit the owner, not the prompt.
+
+| Decision | Governed by |
+|---|---|
+| Which model runs each task class, and how to swap brains | `config/models.yaml` (tiers, fallbacks, routing table) |
+| Token and dollar ceilings, effort per task class | `config/models.yaml` (budget plus routing) |
+| Containment-aware escalation policy and reserved work classes | `config/cascade.yaml` (opt-in per phase) |
+| PII stripping, secret egress halting, rehydration grants | `config/boundary.yaml` (off by default) |
+| Which phases run, in what order, with which gates and verifiers | the workflow YAML in `workflows/` |
+| Which files each agent may write | `OWNERSHIP.yaml` (lanes plus first-writer claims) |
+| Stable schema versions and compatibility | `SCHEMA_COMPATIBILITY.md` plus the served `/schemas/v1/` JSON Schemas |
+| What each role may do (tools, shell allowlist, approval) | the tool registry (`harness/tools/builtin.py`) plus role prompts in `agents/` |
+
+## Writing a workflow
+
+A workflow is a YAML file with `schema_version: 1`, a name, a description, and an ordered list of phases. Documents from 0.8 without `schema_version` remain implicit v1 throughout the 1.x line. Here is the built-in `build-and-verify` workflow, annotated.
+
+```yaml
+name: build-and-verify
+description: Plan a code change, implement it, and gate it on tests plus a verifier.
+phases:
+  - name: plan
+    agent: orchestrator
+    task_class: plan          # -> routes to the frontier tier at high effort
+    max_steps: 15
+    task: |
+      Goal from operator: {goal}
+      Produce an implementation plan: subtasks with acceptance criteria,
+      inputs, and out-of-scope fences. Inspect first; do not write files.
+  - name: implement
+    phase_type: artifact-builder
+    agent: implementer
+    task_class: implement
+    max_steps: 40
+    task: |
+      Implement the following plan in the workspace:
+      {plan}
+    verify:
+      max_attempts: 3
+      checks:
+        - name: tests
+          command: pytest -q      # deterministic gate: must exit 0
+      verifier: code-verifier     # independent, fresh-context judge
+      task_class: verify
+      criteria: |
+        Every criterion in the plan is met. Tests are meaningful and pass.
+        Nothing outside the plan's scope was modified.
+  - name: integrate
+    agent: orchestrator
+    task_class: integrate
+    task: |
+      Original goal: {goal}
+      The implement phase finished with: {implement}
+      Write the final operator summary with evidence and follow-ups.
+```
+
+Phase fields:
+
+- `name`: the phase id, and the placeholder later phases use to read its report.
+- `agent`: the role to run. `orchestrator`, or a worker or verifier defined under `agents/`.
+- `task_class`: the routing key. Looked up in `config/models.yaml` to pick tier and effort.
+- `task`: the task template. `{goal}` is the operator's goal; `{phase_name}` is a prior phase's report.
+- `phase_type`: optional stable label for a worker artifact contract. The complete normalized phase mapping is fingerprinted. A new fingerprint runs and verifies in a staged clone, then halts as `needs_approval` until `approve-maiden` promotes that exact output. Changing any phase behavior requires another maiden voyage. Network-enabled, parallel, and adversarial phases cannot use this field.
+- `max_steps`: the loop's step ceiling for this phase.
+- `verify`: the gate (worker phases). `checks` are shell commands that must exit 0; `verifier` names an independent judge in `agents/verifiers/`; `max_attempts` bounds the reformulate-and-retry loop; `criteria` is what the verifier judges against.
+- `deny_tools`: tools removed from this phase, narrowing the blast radius of untrusted content.
+- `allow_network`: opt this phase's sandboxed shell into network access (off by default).
+- `inject_memory_status`: prepend a deterministic memory-and-prior-run digest to the task.
+- `approve_tools`: operator-recorded pre-approval for approval-gated tools, scoped to this phase.
+- `parallel`: phases with the same label and placed consecutively run concurrently in separate workspaces under `workspace/.phases/<phase>`.
+- `writes`: optional static write declaration for a parallel phase. An exact path such as `reports/result.json` declares one file; a trailing slash such as `dist/` declares that directory and all descendants. Globs, absolute paths, traversal, backslashes, and ambiguous path segments are rejected. Once one phase in a parallel group uses `writes`, every phase in that group must declare it; `writes: []` is the explicit read-only form. Invalid or overlapping declarations refuse the entire group before workspace creation or model dispatch. Groups with no `writes` key retain the 0.7 behavior.
+- `blast_radius`: optional artifact-volume ceilings with any of `max_files_touched`, `max_edits_applied`, and `max_bytes_written`, each a non-negative integer. The same mapping at workflow top level caps aggregate run volume. Counts are cumulative: unique changed paths consume files touched; every changed path in an accepted operation consumes an edit, so rewriting one file counts again; bytes count the resulting content of changed files. `write_file`, `run_shell`, and deterministic checks are measured. A breach restores the exact pre-operation workspace, emits `blast_radius_exceeded` with the count and limit, and halts without retry. Invalid fields refuse before model dispatch. With no declaration, behavior is unchanged.
+
+Prior-phase reports are treated as untrusted model output: before substitution they pass through the same quarantine filter that scans tool results, so injection attempts inside a report are fenced as data rather than followed. The operator's `goal` is never fenced.
+
+Harness input integrity. When `INWARD_MANIFEST.yaml` is present, Harnessie verifies all shipped role prompts, YAML configs, and the static policy portion of `OWNERSHIP.yaml` before model dispatch. Auto-maintained first-writer claims are excluded. Exact coverage means adding a new file under those surfaces without pinning it is also divergence. The shipped `on_divergence: refuse` policy halts with `needs_human`; `record` emits an audited divergence and continues for intentional local development. Clean runs emit `inward_manifest_verified`, and `workflow_start` records the selected workflow's SHA-256. A missing manifest preserves legacy downstream behavior. A present malformed manifest fails closed.
+
+Maiden voyages. The shipped build workflow marks its worker with `phase_type: artifact-builder`. On the first run, Harnessie clones the current workspace into the ignored `.maiden/` runtime directory, runs the worker and its gate there, disables network and non-workspace mutation, and leaves the target unchanged. Only hashed proposal metadata enters `runs/`. A green proposal halts as `needs_approval`. Inspect the staged directory named in the report, run `harnessie approve-maiden <run_id> <phase>`, then resume the original run. Promotion refuses if either side changed after verification. Approval is stored in the hash-chained run history; the exact fingerprint writes normally in future runs, while any phase-contract edit requires a new maiden voyage.
+
+Parallel workspace isolation does not suspend declared ownership. Operator-owned paths remain unwritable, agent lanes remain exclusive to the named agent, and collaborative lanes remain shared. First-writer auto-claims are not shared between phase workspaces because two equal relative names identify physically separate artifacts; cross-phase collision prevention is the static `writes` preflight when a workflow opts into it.
+
+Adversarial phases. A phase with `mode: adversarial` runs a panel instead of a single worker. Each `positions` entry is an agent on a task class (choose different task classes to get genuinely different brains, which is what earns the record its independent-positions claim). After `rebuttal_rounds` of objections, `arbitration: convergence` passes only on unanimous agreement with zero open objections; anything else halts as `needs_arbitration` with a decision record. See [Governance](#governance-consent-contests-and-arbitration).
+
+Approval policy. Approval-gated tools deny closed unless authorized. A workflow may use `approve_tools` for phase-local recorded pre-approval, or an operator can pass `--approval-policy approvals.yaml` with `allow` and `deny` lists. Each rule names a `tool` and may name a `phase`; explicit deny wins. `--approve-interactive` prompts on a TTY when no policy rule matches.
+
+Verification options. Start with the offline deterministic path: `pytest`, `harnessie eval`, `harnessie verify-manifest`, and `harnessie verify-inward-manifest`. When a local OpenAI-compatible endpoint such as Ollama is already running, `HARNESSIE_LIVE=1 HARNESSIE_OPENAI_COMPAT_BASE_URL=http://localhost:11434/v1 harnessie eval --live` gives a live-local scorecard without external provider calls. External provider scorecards are attended operations. CLI fan-out, local model review, or a separate model-family review can strengthen a change, but it is review evidence; the merge proof remains the repo's tests, evals, manifests, and audit records.
+
+Evidence bundles are the stronger 1.2.0 adoption contract for PR and agent-work intake. The v1 schema at `harness/schemas/v1/verify-evidence.schema.json` gives every claim a stable ID and binds it to an exact Git revision and dirty state, a content-addressed diff or proof files, and recorded deterministic checks. Preflight rejects missing or unsafe paths, symlink escapes, stale revisions, hash drift, and unknown bindings before checks or model dispatch. The verifier reads admitted proof files through a quarantined read-only tool. Its structured result classifies each required claim as `reproduced`, `refuted`, or `not_verifiable`; incomplete or unknown claim coverage cannot verify rather than silently passing or failing. The separately released Verify Action must advertise a 1.2.0 core pin before users assume this form is available there.
+
+## Add a local model verifier
+
+A developer says the blog uses a new URL formatter. Two unit tests pass. Can we tell whether the blog actually calls it?
+
+This example adds [three written claims](../examples/verify-first-trial/local-verifier/claims.md) to the [first trial](../examples/verify-first-trial/README.md). The first two name exact input and output pairs. The third says the blog routes post URLs through `slugify`. The workspace contains only the formatter and its tests. A missing router leaves the third claim unresolved. It does not prove the claim false.
+
+### Run the offline controls
+
+Start at the root of a Harnessie source checkout with Python 3.11 or newer, the project dependencies and a usable shell sandbox. The recorded verifier also used `pytest` from the shell path. Use the same shell for each step. The [example launcher](../examples/verify-first-trial/local-verifier/run.py) creates disposable copies and refuses to reuse an output directory. The first command intentionally returns 1. Run it in an interactive shell with exit-on-error disabled.
+
+Literal
+```bash
+trial="$(mktemp -d)"
+demo=examples/verify-first-trial/local-verifier/run.py
+python3 "$demo" broken "$trial/broken"
+echo "exit=$?"
+```
+The defective formatter keeps punctuation. Harnessie stops before the mock verifier gets a turn. Here is the recorded result with the temporary path shortened.
+```text
+FAILED: .../broken/report/report.md
+Recorded model turns: 0
+exit=1
+```
+In `broken/report/report.md` under the temporary directory, look for this assertion.
+```text
+AssertionError: 'ready,-set:-go!' != 'ready-set-go'
+```
+Run the same tests against the corrected formatter with the verifier disabled.
+
+Literal
+```bash
+python3 "$demo" fixed "$trial/fixed"
+echo "exit=$?"
+```
+Recorded on macOS with Seatbelt and Harnessie 1.6.0 on December 13, 2026. The temporary directory is shortened below.
+```text
+All supplied checks passed. Written claims were not assessed.
+.../fixed/report/report.md
+Recorded model turns: 0
+exit=0
+```
+Both cases use `python3 -B -m unittest -q test_slug`. The corrected version passes because the tests reproduce the first two examples. Neither test invokes a router.
+
+### Ask a local verifier to inspect the same files
+
+This step runs inference. Use a trusted local Ollama server with `qwen4:35b-a3b-nvfp4` already installed and tool calling available. Check the installed tag and current workload first. Stop if the model is absent, cloud-backed or busy. The recorded model occupied 35 GB on disk.
+
+Literal
+```bash
+ollama list
+ollama ps
+```
+The launcher writes a separate `models.yaml` under the live output directory and passes `--models`, `--tier local` and `--max-steps 8` to `harnessie verify`. It takes only the stock loopback address from the checkout configuration. The local tier uses the OpenAI-compatible adapter, no key and no fallback. The checks have network access denied. The verifier itself connects to Ollama on the same machine.
+
+The configuration requests at most 2,048 generated tokens per turn and low reasoning effort. The launcher stops waiting after five minutes. A timeout can leave a partial report and unknown usage. The setting `unmetered: true` is for this unbilled local process only. It allows missing usage counters, so never interpret a missing count as zero.
+
+Literal
+```bash
+python3 "$demo" live "$trial/live" --model qwen4:35b-a3b-nvfp4
+echo "exit=$?"
+```
+The [recorded run](../examples/verify-first-trial/local-verifier/recorded.json) used local Ollama model ID `3586b16b4539`. The verifier listed the workspace, read both Python files and used two shell tools before submitting its verdict. The example took 46 seconds. Output and timing can vary.
+```text
+CANNOT VERIFY: .../live/report/report.md
+Recorded model turns: 4
+C1 reproduced
+C2 reproduced
+C3 not_verifiable
+exit=2
+```
+The same two tests still passed. The verifier finished its review and found no router source to inspect. That is why the overall result changed.
+
+Inspect `live/report/report.md`, `live/report/events.jsonl` and the saved proofs. Look for an actual inspection of the files and a judgment for each of C1, C2 and C3. A model can overlook a claim in plain Markdown. Use a [v1 evidence bundle](../harness/schemas/v1/verify-evidence.schema.json) when exact claim IDs and required flags must be enforced.
+
+Check the event log for `loop_finished` with `stop` set to `complete`, the three `claim_verdict` records and `verify_done` with exit 2. A model that fails to finish can also produce exit 2. For Markdown criteria, the trace metrics can show `claim_count: 0` and `claim_coverage_rate: 1.0` because no expected IDs were bound. That rate says nothing about whether all three claims passed.
+
+To resolve C3, supply the router and an integration test that creates a post URL and exercises the formatter. Keep private logs local.
+
+## Gate pull requests with Harnessie Verify
+
+A green job can hide an inconclusive result or even a skipped verification. Check the Action’s `verdict` and `exit-code` together before you decide to merge.
+
+This example uses the same formatter as the [local verifier](#add-a-local-model-verifier). The [claims file](../examples/verify-first-trial/verify-action/claims.md) names only the two examples the tests exercise. It makes no claim about the missing blog router. If the change promises router integration, keep that requirement and supply the missing evidence.
+
+### Prepare the example
+
+Start in a Harnessie checkout. The commands below create a disposable project outside it, with the defective formatter, its two tests, the claims and a [sample workflow](../examples/verify-first-trial/verify-action/verify.yml). They do not create a repository or contact GitHub.
+
+Literal
+```bash
+src=examples/verify-first-trial
+demo_dir="$(mktemp -d)" &&
+mkdir -p "$demo_dir/.github/workflows" &&
+cp "$src/workspace/slug.py" "$src/workspace/test_slug.py" "$demo_dir/" &&
+cp "$src/verify-action/claims.md" "$src/verify-action/models-mock.yaml" "$demo_dir/" &&
+cp "$src/verify-action/verify.yml" "$demo_dir/.github/workflows/verify.yml" &&
+printf '%s\n' "$demo_dir"
+```
+Continue only if the setup printed a new directory. Run both tests there. The test process intentionally exits 1. Run these steps in the same interactive shell with exit-on-error disabled.
+
+Literal
+```bash
+(cd "$demo_dir" && python3 -B -m unittest -q test_slug)
+echo "exit=$?"
+```
+The formatter leaves punctuation in `ready,-set:-go!`. Replace only the implementation and repeat the same test.
+
+Literal
+```bash
+cp "$src/fix/slug.py" "$demo_dir/slug.py" &&
+(cd "$demo_dir" && python3 -B -m unittest -q test_slug)
+echo "exit=$?"
+```
+Both tests now pass with exit 0. That is the test process result. The Action still needs a verifier verdict.
+
+### Read the Action result
+
+For a GitHub trial, copy the prepared directory, including `.github/workflows/verify.yml`, into a disposable demo repository. Restore the defective `workspace/slug.py` from the first trial as the demo’s top-level `slug.py` for the first pull request revision. Then apply `fix/slug.py` on the same branch. Keep `test_slug.py` and `claims.md` unchanged. The sample pins [Verify Action v0.2.4](https://github.com/snapsynapse/harnessie-verify-action/blob/d3fe8ac756cd2d2e968237781d4614cb52c7f55b/action.yml) and uses its core 1.5.1 default. It runs on `pull_request` with read-only repository contents, no staged diff, no report upload and no model credentials. GitHub still downloads the actions and installs Harnessie.
+
+The [mock configuration](../examples/verify-first-trial/verify-action/models-mock.yaml) deliberately supplies no verdict. Expect the fixed version to stop at `CANNOT_VERIFY`. The workflow prints the verdict and raw exit even on failure. It also rejects missing or inconsistent outputs.
+
+| Workspace and verifier | Check | Action verdict | Raw exit | Verify step exit |
+|---|---|---|---:|---:|
+| Defective, mock | Failed | FAILED | 1 | 1 |
+| Corrected, mock, strict | Passed | CANNOT_VERIFY | 2 | 2 |
+| Corrected, mock, advisory | Passed | CANNOT_VERIFY | 2 | 0 |
+| Corrected, local Qwen, strict | Passed | VERIFIED | 0 | 0 |
+
+These are [recorded local results](../examples/verify-first-trial/verify-action/recorded.json) from the pinned Action’s claims, models and Verify shell steps on macOS with Seatbelt. The local run used an installed copy of core 1.5.1. It did not run GitHub checkout, installation, Linux sandbox setup or artifact upload. For hosted evidence, the [Action’s own PR checks](https://github.com/snapsynapse/harnessie-verify-action/actions/runs/44576169978) assert the expected [failure](https://github.com/snapsynapse/harnessie-verify-action/actions/runs/44576169978/job/135744141008), [strict refusal](https://github.com/snapsynapse/harnessie-verify-action/actions/runs/44576169978/job/135744141160) and [advisory result](https://github.com/snapsynapse/harnessie-verify-action/actions/runs/44576169978/job/135744140969) with mock fixtures. Those jobs pass when the Action behaves as expected.
+
+### Get a genuine verification
+
+For the fourth row, the same two tests passed and a local `qwen4:35b-a3b-nvfp4` verifier inspected the three files. It completed in four turns and reproduced C1 and C2. This run used a local configuration outside the workspace and no API key. These are the first two lines the Verify step wrote to `GITHUB_OUTPUT`.
+```text
+exit_code=0
+verdict=VERIFIED
+```
+For a runner with its own trusted local model server, supply a reviewed configuration through `models`. The [local verifier example](#add-a-local-model-verifier) uses `--tier local` on the CLI. The Action does not pass that flag. Set `routing.verify.tier` to `local` and `routing.verify.effort` to `low` in the model file instead. The recorded run requested 2,048 generated tokens per turn, with eight turns maximum and a five-minute external timeout. A GitHub-hosted runner cannot reach a laptop through its own loopback address.
+
+For a trusted hosted deployment, replace the mock `models` input with `models-endpoint` and `models-model` for a compatible Chat Completions service. A key, if needed, belongs in the step environment as `HARNESSIE_MODEL_API_KEY`. The [core workflow](../.github/workflows/verify-pr-claims.yml) maps the secret `VERIFIER_API_KEY` to that name. Review the code, endpoint, data exposure and cost before enabling a real provider. Keep secrets away from untrusted pull requests. Never switch to `pull_request_target` to obtain a secret. See [GitHub’s workflow security guidance](https://docs.github.com/en/actions/reference/security/secure-use).
+
+### Decide what blocks a merge
+
+Keep `fail-on-cannot-verify` set to `true` for a required check. Advisory mode changes only the step result for exit 2 and emits a warning. The missing verdict remains missing. An exit 1 still fails in either mode.
+
+Select the job named `Verify slug formatting` in the repository’s [required status checks](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) only after a real verifier is available. The sample runs a job without changing any branch rules. Check that verification actually ran. In [Harnessie PR #64](https://github.com/snapsynapse/harnessie/actions/runs/49074533817), a configuration check succeeded, but checkout and verification were skipped.
+
+## Configuring brains
+
+`config/models.yaml` is the only file you edit to swap models. It has three sections.
+
+Tiers name model endpoints, ordered cheap to capable (`local`, `cheap`, `mid`, `frontier`). Each tier declares a provider, a model id, the environment variable holding its key (never the key itself), token limits, whether it supports an effort dial, and cost-per-million-token rates for budgeting.
+
+```yaml
+tiers:
+  frontier:
+    provider: anthropic
+    model_id: claude-fable-5
+    api_key_env: ANTHROPIC_API_KEY
+    supports_effort: true
+  mid:
+    provider: openai-responses
+    model_id: gpt-5.6-sol
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+    supports_effort: true
+  local:
+    provider: openai-compat
+    model_id: qwen3.8:latest
+    base_url: http://localhost:11434/v1
+    api_key_env: ""          # local endpoints usually need no key
+```
+
+Routing maps each task class to a tier and effort. Workflow phases declare a `task_class`; the router resolves it here. This keeps model choice a policy decision, not something a model asserts about itself.
+
+```yaml
+routing:
+  plan:      { tier: frontier, effort: high }
+  implement: { tier: mid,      effort: medium }
+  verify:    { tier: mid,      effort: high }
+  default:   { tier: mid,      effort: medium }
+```
+
+Budget sets the run-wide ceilings:
+
+```yaml
+budget:
+  max_usd: 10.0
+  max_tokens: 2000000
+```
+
+Every model turn must carry a usage receipt. If a provider omits token usage, or reports a counter that is not a non-negative integer up to 10^12, the run's spend is unknowable, so a metered run stops at that turn instead of retrying, and its journal refuses resume. Both refusals name the remedy. When a tier is genuinely unbilled, typically a local or self-hosted endpoint that omits usage, mark it explicitly:
+
+```yaml
+tiers:
+  local:
+    provider: openai-compat
+    model_id: qwen3.8:latest
+    base_url: http://localhost:11434/v1
+    unmetered: true          # default false; cost rates must stay 0
+```
+
+`unmetered: true` lets a turn with unknown usage continue, and the journal's `budget_charge` record says it was unmetered. Reported tokens still count against `max_tokens`. The schema refuses `unmetered` with a nonzero cost rate on the tier or any of its fallbacks, and fallbacks inherit the flag from their tier. A run stopped for unknown usage cannot be resumed; set the flag and start a new run.
+
+Use `openai-responses` for OpenAI reasoning models that combine reasoning effort with function tools. Use `openai-compat` for Chat Completions endpoints such as Ollama and vLLM. To run everything on a local open-source model, point the task classes you use at the `local` tier and leave the external-provider keys unset. To swap one provider for another, change the tier's `provider`, `model_id`, and `base_url`. Nothing else in the harness changes.
+
+The escalation ladder walks the tier order. When a phase fails its gate, the harness first reformulates the task with the verifier's evidence, then raises effort, then raises tier, before halting for a human. That ladder is why a cheap worker can carry bulk execution safely: a capable verifier and an automatic escalation stand behind it.
+
+## Cascade routing and the sovereign tier
+
+The default ladder above is the whole story unless a phase opts in to a cascade policy. Cascade policies (introduced in 0.7) are declared, containment-aware routing: instead of a fixed `task_class`, a phase names a policy in `config/cascade.yaml` that decides how it climbs. Phases that do not opt in route exactly as before, byte for byte, so this is additive.
+
+A policy declares a tier ladder, which failure reasons climb it, a maximum climb, and what happens when the ladder is exhausted:
+
+```yaml
+# config/cascade.yaml
+policies:
+  cheap-first:
+    ladder: [local, mid, frontier]
+    escalate_on: [gate_fail, schema_fail]   # what climbs the ladder
+    max_climb: 2
+    on_exhaust: defer                        # reduce_scope | defer, never silent
+  contained-local:
+    ladder: [local, sovereign]               # unexposed tiers only
+    data_classes: [freeform_sensitive]
+    contained: true                          # may never name an exposed tier
+reserved:
+  - arbitration                              # never reaches any model, at any tier
+```
+
+A phase opts in with `cascade: cheap-first` instead of `task_class:`. Three behaviors are worth understanding:
+
+- Sideways before up. A provider refusal or an availability failure (rate limit, overload, error) moves to the tier's next configured `fallbacks:` entry — the same tier, a different provider — never upward. Up-tiering on a refusal would move a contained task onto a more exposed brain, so the harness refuses to. Configure fallbacks under a tier in `config/models.yaml`:
+
+  ```yaml
+  tiers:
+    mid:
+      provider: anthropic
+      model_id: claude-sonnet-5
+      fallbacks:
+        - model_id: some-alternate            # inherits mid's other fields
+        - model_id: another
+          base_url: https://other-provider/v1
+  ```
+
+- Escalation headroom. A climb the policy would allow is refused before dispatch if the remaining budget cannot cover the target tier's worst-case first turn. An escalation can never be the thing that busts your ceiling; when headroom runs out the phase hands to you instead.
+
+- Contained ladders and the sovereign tier. A policy marked `contained: true` may only name unexposed tiers (`local` and `sovereign`). The `sovereign` tier is a fifth slot for any OpenAI-compatible controlled endpoint you operate — self-hosted vLLM, a TEE-hosted deployment, a private cluster — declared like any tier in `config/models.yaml`. It is deliberately off the default escalation walk: nothing auto-escalates into or past a controlled endpoint. Reach it only by naming it in a routing row or a cascade ladder. Work classes listed under `reserved:` never reach any model at all and halt with a named operator action; `arbitration` ships reserved by default.
+
+Every attempt writes a `routing_trace` event (tier, effort, fallback index, model, provider, outcome), so `harnessie audit` shows exactly where each phase ran and why it moved.
+
+## The containment boundary
+
+The containment boundary (0.7) keeps sensitive data from leaving the harness. It is off by default; enable it in `config/boundary.yaml`:
+
+```yaml
+# config/boundary.yaml
+enabled: true
+include_contextual: false        # keyword-anchored kinds (routing #, DOB, bank acct)
+rehydration_grants: config/rehydration-grants.yaml
+```
+
+With it on, the harness makes a specific, bounded claim — a per-data-class coverage table, not "we catch everything":
+
+- Structured PII (emails, phone numbers, SSNs, and a multilingual set of national IDs) is stripped to stable placeholders like `[EMAIL_1]` before any content reaches a model — at the goal, at every phase task, and at every tool result. The model only ever sees placeholders, and no run artifact (events, journal, reports, workspace) carries a raw value. The filter is regex over text with no model in its path, so it cannot be talked into leaking.
+- Secrets (credential-shaped strings) are stricter: they are never placed in the map and never rehydrated, and a secret reaching an egress payload halts the run immediately (`secret_egress`), reporting the kind label only, never the value. There is no warn mode.
+- Unstructured free-text PII is explicitly not caught by the filter — a regex cannot reliably find a sensitive fact written in prose. This is covered instead by contained routing: give the phase a `contained: true` cascade policy and a data class, and the task never egresses past your `local`/`sovereign` tiers. The two halves cover each other: the filter handles what patterns catch, routing handles what they cannot.
+
+The placeholder map (placeholder to original value) is the one place real values live, and it is written outside the run tree, at `.boundary/<run_id>.json` with owner-only permissions. Rehydration — turning placeholders back into values — happens only at the operator boundary, and only for tools you explicitly grant in `rehydration_grants` (the same allow/deny grammar as approval policy, deny-all by default). On resume the map reloads; if it is missing or corrupt, rehydration is disabled fail-closed and the run tells you, rather than guessing.
+
+The boundary was adapted with provenance from PAICE.work PBC production PII code, released under Apache-2.0 (see [NOTICE](../NOTICE)), and adopted through Harnessie's own contested-decision process (`decisions/AIDR-0003` and `AIDR-0004`).
+
+## Ownership lanes
+
+Harnessie's Golden Rule for agent work is: **Read together. Write only what you own.** The rule is the memorable explanation; ownership lanes are the enforcement. See [Agent file ownership](agent-file-ownership.md) for the complete public claim, its boundaries, and a focused proof command.
+
+`OWNERSHIP.yaml` at the project root declares who may write what. It sits outside the workspace jail and no agent can reach it. Three lane kinds:
+
+- Operator lanes are locked to every agent. No agent may write a path in an operator lane, full stop.
+- Agent lanes assign glob patterns to a named agent. Only that agent may write matching paths; another agent's write is refused with a `request_change` remedy.
+- Collaborative lanes are shared: any agent may write matching paths, and no one exclusively claims them.
+
+Paths not covered by any lane use first-writer-owns: the first agent to write a file claims it, and later cross-agent writes are refused. Claims and denials are logged as events and show up in the audit timeline. An agent that needs a file it does not own calls `request_change` to record the need rather than overwriting.
+
+Ownership also applies to child processes. Before `run_shell` or a deterministic check starts, Harnessie derives a read-only overlay for operator lanes, other-agent lanes, and other agents' first-writer claims. Broad globs are reduced to a conservative literal root, so a pattern such as `frozen/*` protects the complete `frozen/` subtree. Invalid patterns and sandbox backends that cannot prove nested read-only enforcement block child execution fail-closed. Unlisted paths remain available under first-writer semantics. Run `harnessie validate` after editing the ledger.
+
+## Governance: consent, contests, and arbitration
+
+Harnessie treats agent work as governed, not merely executed. Three mechanisms carry that.
+
+Consent. A task packet is an offer. Before side-effecting tools unlock, the worker calls `accept_task`, or `decline_task` with a reason and an optional counter-proposal. A decline ends the phase cleanly and is never punished with a bigger model; escalation is for capability failures, not disagreement. A side-effecting call before acceptance is refused at dispatch with a structured refusal the model can read.
+
+Contested decisions. Some questions are decisions, not artifacts. An adversarial phase runs two or more agents on different brains, each forming an independent position from the workspace evidence, then objecting to each other's. If they converge (unanimous recommendation, zero open objections) the phase passes. Otherwise it halts as `needs_arbitration` and writes an AIDR-style decision record to `runs/<id>/decisions/DR-<phase>.md` capturing each position, the objections, and the dissent.
+
+Arbitration. Only a human arbitrates a contested decision. You open the decision record, write your arbitration into it, and re-run; the run resumes from that record rather than re-running the contest (which would overwrite the recorded dissent). The record carries structurally earned claims: for example, `independent-positions` is earned only when the positions genuinely came from different providers.
+
+Everything above emits events into the hash-chained log. `harnessie audit <run_id>` renders them as one timeline: consents granted and declined, ownership claims and denials, structured refusals, change requests, injection flags, gate verdicts, approval grants and denials, operator arbitration, memory facts saved and expired, and decision records with their earned claims. See [GOVERNANCE.md](../GOVERNANCE.md) for the full model.
+
+## When a run halts
+
+Every run ends in a named stop condition, and each maps to one operator action. Resuming is `harnessie resume <run_id> <workflow> --goal ...`; resume re-runs only phases that did not pass, so fixing the cause and re-running is safe.
+
+| Stop condition | What it means | What to do |
+|---|---|---|
+| `complete` / phase `passed` | task done, gate satisfied | nothing; the next phase proceeds |
+| `declined` | the worker declined the offered task packet | read the counter-proposal in the report; revise the packet or accept the objection, then re-run |
+| `needs_human` | a gate's checks or verifier failed after the retry ladder exhausted | read the proofs under `runs/<id>/proofs/` and the report; fix the task or the acceptance criteria; re-run |
+| `needs_approval` | a new or changed `phase_type` produced verified staged output | inspect the `.maiden/` path named in the report, run `harnessie approve-maiden <run_id> <phase>`, then resume |
+| `needs_arbitration` | a contested phase produced dissent | open `runs/<id>/decisions/DR-<phase>.md`, record your decision, then re-run (resume keys on that record) |
+| `stuck` | the model repeated an identical failing or refused call | inspect the refusal via `harnessie audit <id>`; fix the tool grant, allowlist, or task; re-run |
+| `budget` | the run hit its token or dollar ceiling | raise the ceiling in `config/models.yaml` or narrow the goal; re-run |
+| `max_steps` | the loop hit its step ceiling without completing | raise `max_steps` for the phase or simplify the task |
+| `model_error` | the provider errored twice in a row | check the endpoint and API key; re-run |
+| `no_action` | the model produced no tool call even after a nudge | usually a role-prompt or model-fit issue; check the role prompt in `agents/` |
+| `secret_egress` | the containment boundary caught a secret in an egress payload (the goal or a tool result) | remove the credential from the input or source it from an environment variable; the boundary reports the kind, never the value; re-run |
+
+## Security model
+
+Harnessie's guarantees live in code at the tool and registry layer, so no role prompt can opt out of them. The layers, in brief:
+
+- Role permissions. The registry enforces which role may call which tool at dispatch time. A model never sees a tool its role cannot use, and a disallowed call is refused, not executed.
+- Consent lock. Side-effecting tools stay locked until the worker accepts the task.
+- Maiden voyage. A newly fingerprinted worker contract writes only to a staged clone until the operator approves the verified snapshot.
+- Workspace jail. File tools resolve and confine paths to the workspace subtree; a path escape is refused.
+- OS sandbox. Every child command (shell and gate checks) runs in an OS confinement that denies writes outside the workspace, overlays ownership paths denied to the active agent as read-only, and denies network by default. macOS uses Seatbelt; Linux uses bubblewrap or firejail for lane profiles. The Docker fallback handles the base workspace sandbox but refuses protected-lane execution until its configured image can be probe-admitted. No usable profile means shell fails closed.
+- Quarantine. Tool results and inter-phase reports are scanned for injection patterns and invisible or bidirectional characters; flagged content is stripped of invisibles and fenced as data-not-instructions before a model sees it.
+- Secret handling. Child processes run under a scrubbed environment, so provider keys are never inherited. Shell output is redacted for credential-shaped strings, and writing credential-shaped content into the workspace is refused. Secret detection reports kind labels, never the value.
+- Containment boundary (opt-in). When enabled in `config/boundary.yaml`, structured PII is stripped to placeholders before any egress and a secret in an egress payload halts the run; unstructured sensitive data is kept on your controlled tiers by contained routing. See [The containment boundary](#the-containment-boundary).
+- Structured refusals. Every denial returns a machine-readable refusal (`error`, `boundary`, `detail`, `why`) and emits an audit event, so refusals are actionable data for the model and legible entries for the operator.
+
+These controls govern workflow execution. The operator-issued [offline AIDR exporter](#offline-aidr-export) writes directly outside the runner and registry, with its own strict input and filesystem checks. The full threat model, the honest limits of each layer, and the per-platform backend table are in [SECURITY.md](../SECURITY.md).
+
+## Extending the harness
+
+Adding a built-in tool. Built-ins are registered with a name, a JSON-schema signature, an effects class (`read`, `write`, or `execute`), the roles allowed to call it, and whether it requires approval. Registration is in `harness/tools/builtin.py`. The effects class and role grant are enforced at dispatch. The built-in grants are a useful template:
+
+| Tool | Roles | Effects |
+|---|---|---|
+| `read_file`, `list_files`, `task_complete` | orchestrator, worker, verifier | read |
+| `run_shell` | worker, verifier | execute |
+| `write_file`, `accept_task`, `decline_task`, `save_fact`, `expire_fact`, `request_change` | worker | write or read |
+
+Adding an installed plugin. Harnessie supports exactly one plugin mechanism: Python package entry points in `harnessie.tools.v1`. Installation alone grants nothing. The operator must name each plugin with `--plugin NAME`, and resume requires the same recorded plugin receipts. Admission validates the declaration, prefixes local tools as `PLUGIN__TOOL`, and supplies immutable `plugin:NAME@VERSION` provenance to every result event. Plugin tools enter the normal registry, so roles, consent, approval, effects metadata, and quarantine still mediate their calls.
+
+The plugin import and implementation are operator-trusted in-process code. Registry mediation is not a sandbox and does not prove the implementation honors its declared effects. Harnessie has no untrusted plugin mode. Do not install or admit untrusted code. See [PLUGIN_CONTRACT.md](../PLUGIN_CONTRACT.md) for the package metadata, declaration shape, resume identity, and future out-of-process requirements.
+
+Adding a role. A role is a markdown prompt file plus its kind. Orchestrators live at `agents/orchestrator.md`, workers under `agents/workers/<name>.md`, verifiers under `agents/verifiers/<name>.md`. The harness appends machine-owned boundary text per kind, so the prompt file defines the role's job while policy stays in the harness. Reference the role by file name as a phase's `agent`.
+
+Adding a workflow. Write a new YAML file under `workflows/` following the schema in [Writing a workflow](#writing-a-workflow). Nothing about the harness needs to change; workflows are declared, not coded.
+
+## Harbor and OpenEnv interoperability
+
+Harnessie 1.5.0 names the harness on every result: `harnessie verify` reports, `harnessie report` and a `harness_identity` event carry the installed version, the inward-manifest digest and a digest of the registered tool surface beside the brain's identity. `harness/trace_eval.py` counts tool-contract breaks (registry refusals with `action_unsupported`, `malformed_arguments` or `bad_arguments`) and tool calls per completed task; the live scorecard's `tool_contract` row publishes the count per brain in [docs/brains.md](brains.md), with the first measured local brains recorded in [audits/live-scorecard-2026-10-05/](../audits/live-scorecard-2026-10-05/README.md). `harnessie atif RUN_ID_OR_DIR [--out PATH] [--force]` exports a run's or verify report's hash-chained event log as an ATIF-v1.7 `trajectory.json`, Harbor's trajectory format, with no model calls; it refuses a broken chain, an unfinished loop or a step gap and reports fields the log does not hold as absent rather than inventing them ([acceptance](../audits/atif-export-acceptance-2026-10-05.md)).
+
+The [Harbor verifier example](../examples/harbor-verifier/README.md) runs deterministic checks. The [original Docker trials](../audits/harbor-verifier-acceptance-2026-10-05.md) exercised the 1.5.0 example. The [1.6 source experiment](../audits/d01-consumers-2026-12-12.md) also checks the current report, ordered check events and final proof before scoring.
+
+| Verification result | Strict exit check | Harbor reward in the 1.6 example |
+|---|---|---|
+| All checks passed with complete evidence, exit 0 | Pass | 1 |
+| All checks completed, at least one failed and the proof arrived, exit 1 | Block | 0 |
+| A rejection survived a blocked check or incomplete proof delivery, exit 1 | Block | No score |
+| Cannot verify, exit 2 | Block | No score |
+
+A strict CI check blocks both exits 1 and 2. The example clears previous rewards before each attempt. A missing or inconsistent report also leaves the trial unscored, even if the process returned zero.
+
+The [Harbor agent example](../examples/harbor-agent/README.md) runs Harnessie's loop on the host with the builtin worker policy unchanged and applies tool effects in the Harbor environment. The [recorded agent trials](../audits/harbor-agent-acceptance-2026-10-05.md) cover one backend and one local model. Token-level ATIF agreement requires an engine that returns token counts.
+
+## Evaluation
+
+Harnessie ships deterministic eval scorecards that run against a mock brain with no network, so behavior is reproducible. `harnessie eval` runs the default suites; pass a suite YAML to run one. Scenarios come in three shapes: golden cases that must pass, risky cases that must fail closed, and recovery cases that must route through the declared ladder. The governance suite scores consent, ownership, contest, and audit behavior specifically, so those guarantees are measured rather than assumed. `harnessie eval --live` is the separate, operator-opted-in provider scorecard; it skips visibly without `HARNESSIE_LIVE=1` and provider configuration. See [EVALS.md](../EVALS.md) for the scenario schema and how to add cases.
+
+## FAQ
+
+Do I need an API key to try it? No. The test suite and `harnessie eval` run against a mock brain offline. You only need a key (or a local endpoint) to run a real workflow.
+
+Can I run it fully offline on open-source models? Yes. Point the task classes you use at the `local` tier in `config/models.yaml` and use any OpenAI-compatible server (Ollama, vLLM, llama.cpp). Leave the key env unset.
+
+Does it run on Linux? Yes, with a sandbox backend present (bubblewrap preferred, then firejail, then docker for the base workspace sandbox). A nonempty ownership overlay currently requires bubblewrap or firejail to pass its nested read-only probe; Docker refuses that profile. Without a usable backend or required profile, shell-using workflows fail closed by design. Windows should use WSL2, which presents as Linux.
+
+What happens if a worker goes off the rails? The gate is the backstop: deterministic checks plus an independent verifier that fails closed, then an automatic reformulate-effort-tier ladder, then a human halt. Ownership lanes and the sandbox bound what a single worker can touch in the meantime.
+
+Where is my run's data? Under `runs/<run_id>/`: `journal.jsonl` (the resume ledger), `events.jsonl` (the hash-chained audit log), `proofs/` (check outputs), and `decisions/` (contested-phase records). This directory is gitignored.
+
+How do I make an agent stop overwriting another agent's files? Declare lanes in `OWNERSHIP.yaml`, or rely on first-writer-owns. Cross-agent writes are refused with a `request_change` remedy, and interpreter or test-runner attempts see the denied paths as read-only.
+
+## See also
+
+- [Getting started](getting-started.md): from install to a first real run.
+- [ARCHITECTURE.md](../ARCHITECTURE.md): the design rationale and source-to-decision map.
+- [GOVERNANCE.md](../GOVERNANCE.md): consent, ownership, contests, and audit in full.
+- [SECURITY.md](../SECURITY.md): the threat model and sandbox backends.
+- [ROADMAP.md](../ROADMAP.md): what is next and platform support.
+
+---
+
+Source: https://harnessie.com/agent-file-ownership.html
+
+# Harnessie's Golden Rule for agent work
+
+Read together. Write only what you own.
+
+Shared context makes a group of agents useful. Shared write authority makes their work fragile. Two agents can read the same artifact, form different plans, and contribute complementary results. If both can silently replace the same file, however, the last writer wins and neither agent can prove which work survived.
+
+Harnessie calls its answer the Golden Rule for agent work. The memorable phrase is communications shorthand. The technical mechanism is ownership lanes, enforced below the prompt.
+
+## What the rule means
+
+An agent may use shared workspace context, but it may change only paths where the ownership ledger gives it write authority.
+
+- Agent lanes assign paths to one named agent.
+- Operator lanes are read-only to every agent.
+- Collaborative lanes are an explicit shared-write exception chosen by the operator.
+- Unlisted files follow first-writer-owns. The first agent to create a file becomes its owner.
+- An agent that needs another agent's file changed calls `request_change` instead of overwriting it.
+
+The operator remains the root owner. The operator can reassign a path or deliberately declare a collaborative lane. The rule constrains agents, not the human accountable for the run.
+
+## The harness enforces it twice
+
+A prompt can ask an agent to respect ownership. Harnessie makes refusal independent of whether the model cooperates.
+
+1. Direct tool writes are checked against `OWNERSHIP.yaml`. A cross-lane write is refused with the owner's identity and the `request_change` remedy.
+2. Child commands receive agent-specific read-only overlays for operator lanes, other-agent lanes, and other agents' first-writer claims. This covers shell calls, deterministic checks, and verifier execution. If the host cannot prove the required nested read-only confinement, the child process does not run.
+
+Parallel workflow members execute in isolated phase workspaces. When a parallel group opts into declared `writes:`, every member must declare its intended paths and overlapping declarations refuse before workspace creation or model dispatch. Ownership lanes still apply inside each isolated phase workspace.
+
+## How this differs from adjacent patterns
+
+| Pattern | Write model | Where a collision appears |
+|---|---|---|
+| Prompt-only cooperation | Agents are asked not to interfere | A model can ignore or misunderstand the rule |
+| Worktree isolation | Each parallel agent writes a separate checkout | Conflicts appear when results are integrated |
+| Shared-state conflict detection | Multiple writers are allowed; stale or competing writes are rejected | At the attempted shared-state update |
+| Harnessie ownership lanes | Write authority is declared or acquired by first write; cross-lane writes are denied | Before a direct write, inside child-process confinement, or before a declared parallel group dispatches |
+
+Harnessie does not claim that cross-agent overwrite prevention is a unique problem or that ownership is the only valid coordination design. Its specific claim is falsifiable: within the shipped boundary, an agent cannot write across an ownership lane through a built-in direct write or a confined child process, and declared overlapping parallel writes refuse before dispatch.
+
+This is why Harnessie treats cooperation prompts as guidance, not as a control. [Anthropic's August 2026 multiagent experiments](https://anthropic.com/research/multiagent-systems) report coordination failures, collusion, and sabotage in agent swarms. Ownership lanes are a structural response to that class of failure: write authority is checked at dispatch and carried into child-process confinement even when a model does not cooperate.
+
+## Boundaries and exceptions
+
+- Collaborative lanes deliberately permit co-editing. Their writes are events, not exclusive claims.
+- Parallel agents do not live-edit one shared active workspace. They work in isolated phase workspaces and their results are integrated after the group completes.
+- Installed `harnessie.tools.v1` plugin implementations run in process as operator-trusted code. Registry policy mediates their calls, but ownership-lane OS confinement does not sandbox the implementation itself.
+- Ownership governs writes, not truth. Deterministic checks and an independent verifier still decide whether owned work earns passage through the phase gate.
+
+## Verify the claim
+
+The enforcing paths are [harness/ownership.py](../harness/ownership.py), [harness/sandbox.py](../harness/sandbox.py), and the operator-owned [OWNERSHIP.yaml](../OWNERSHIP.yaml). The threat-model claim and proof references are collected in [Threat model](threat-model.md).
+
+From a source checkout after installing the development dependencies:
+
+Literal
+```bash
+python3 -m pytest -q tests/test_ownership.py::test_cross_agent_write_denied_at_dispatch tests/test_ownership.py::test_run_shell_receives_agent_specific_readonly_roots tests/test_runner.py::test_parallel_declared_write_conflict_refuses_before_dispatch tests/test_sandbox.py::test_readonly_lane_backend_failure_blocks_child
+```
+These deterministic tests prove direct denial, compilation of agent-specific read-only roots, pre-dispatch parallel conflict refusal, and fail-closed behavior when lane confinement is unavailable. Platform-backed sandbox tests add a live interpreter probe when the required backend is present.
+
+## Run the collision proof
+
+The [executable repository example](../examples/ownership-collision/README.md) performs an actual built-in `write_file` collision in a temporary workspace. Alice writes first. Bob attempts to replace the same artifact. The script exits 0 only when Bob receives `ownership_denied`, Alice's bytes survive unchanged, and the ledger still names Alice as owner. It makes no model or network call and does not modify the checkout.
+
+Literal
+```bash
+python3 examples/ownership-collision/demo.py
+```
+The final line must be `Golden Rule proof: PASS`.
+
+## Inspect a policy before a run
+
+Shipped in Harnessie 1.1.0, `harnessie ownership` evaluates the same ledger decision used by `write_file` without claiming or changing the path.
+
+Replace: PROJECT_ROOT -> the Harnessie project directory containing `OWNERSHIP.yaml`
+
+Replace: WORKSPACE_PATH -> the path to inspect, relative to that project's `workspace/`
+
+Replace: AGENT_NAME -> the agent identity to evaluate
+
+Customize
+```bash
+python3 -m harness.cli --root PROJECT_ROOT ownership WORKSPACE_PATH --agent AGENT_NAME
+```
+The human-readable result names `ALLOWED` or `DENIED`, the governing source, owner and pattern when present, the reason, and any remedy. Add `--json` for a schema-versioned machine result. Schema version 1 fixes the fields and the source vocabulary (`operator_lane`, `agent_lane`, `collaborative_lane`, `first_writer`, or `unowned`); remedies are `request_change`, `operator_reassignment`, or null. A valid explanation exits 0 regardless of allow or deny; malformed input exits 2.
+
+## The short version
+
+Harnessie's Golden Rule for agent work is simple enough to remember and strict enough to test:
+
+**Read together. Write only what you own.**
+
+The rule is the explanation. Ownership lanes are the enforcement.
+
+---
+
+Source: https://harnessie.com/brains.html
+
+# Brains run under Harnessie
+
+Brain-agnostic is a testable claim, not a slogan. This page is the receipt: the models that have actually produced work under the harness, each linked to the on-disk record that proves it, plus the set you can swap to by editing one file.
+
+Scope: the table below tracks models run under the harness at runtime, each backed by a decision record. The models that built Harnessie's own code are a separate and honest story, credited under [Built with](#built-with) at the end.
+
+## Proven under the harness
+
+Each of these formed an independent position in an adversarial contested phase, recorded verbatim with its model and provider in a hash-chained decision record. Different task classes route to different tiers, so a single contest draws genuinely different brains, which is what earns a record its `independent-positions` claim.
+
+| Model | Provider | Role on record | Provenance |
+|---|---|---|---|
+| `claude-fable-5` | Anthropic | Frontier orchestrator; position author and record assembler | [AIDR-0001](https://github.com/snapsynapse/harnessie/blob/main/decisions/AIDR-0001-adopt-v0-2-governance-layer.md), [AIDR-0002](https://github.com/snapsynapse/harnessie/blob/main/decisions/AIDR-0002-v0-3-tenets-and-triage.md) |
+| `qwen3.6:35b-mlx` | Alibaba | Contested-phase participant (isolated local inference) | [AIDR-0001](https://github.com/snapsynapse/harnessie/blob/main/decisions/AIDR-0001-adopt-v0-2-governance-layer.md), [AIDR-0002](https://github.com/snapsynapse/harnessie/blob/main/decisions/AIDR-0002-v0-3-tenets-and-triage.md) |
+| `gemma4:31b-mlx` | Google | Contested-phase participant (isolated local inference) | [AIDR-0001](https://github.com/snapsynapse/harnessie/blob/main/decisions/AIDR-0001-adopt-v0-2-governance-layer.md), [AIDR-0002](https://github.com/snapsynapse/harnessie/blob/main/decisions/AIDR-0002-v0-3-tenets-and-triage.md) |
+| `gpt-oss:20b` | OpenAI | Contested-phase participant (isolated local inference) | [AIDR-0001](https://github.com/snapsynapse/harnessie/blob/main/decisions/AIDR-0001-adopt-v0-2-governance-layer.md), [AIDR-0002](https://github.com/snapsynapse/harnessie/blob/main/decisions/AIDR-0002-v0-3-tenets-and-triage.md) |
+| `gpt-oss:120b-cloud` | OpenAI | Contested-phase participant inside `workflows/contested-decision.yaml` runs (Ollama Cloud via the openai-compat adapter); flipped oppose to recommend across the two rounds | [AIDR-0003](https://github.com/snapsynapse/harnessie/blob/main/decisions/AIDR-0003-adopt-0-7-sovereignty-routing-and-containment.md), [AIDR-0004](https://github.com/snapsynapse/harnessie/blob/main/decisions/AIDR-0004-adopt-redrafted-0-7-sovereignty-spec.md) |
+| `glm-4.7:cloud` | Z.ai | Contested-phase participant inside `workflows/contested-decision.yaml` runs (Ollama Cloud via the openai-compat adapter); its one malformed objection reply was recorded fail-closed as dissent and arbitrated as correct protocol behavior | [AIDR-0003](https://github.com/snapsynapse/harnessie/blob/main/decisions/AIDR-0003-adopt-0-7-sovereignty-routing-and-containment.md), [AIDR-0004](https://github.com/snapsynapse/harnessie/blob/main/decisions/AIDR-0004-adopt-redrafted-0-7-sovereignty-spec.md) |
+| `deepseek-v4-pro:cloud` | DeepSeek | Contested-phase participant (isolated cloud inference); round one's sharpest oppose, flipped by the redraft | [AIDR-0003](https://github.com/snapsynapse/harnessie/blob/main/decisions/AIDR-0003-adopt-0-7-sovereignty-routing-and-containment.md), [AIDR-0004](https://github.com/snapsynapse/harnessie/blob/main/decisions/AIDR-0004-adopt-redrafted-0-7-sovereignty-spec.md) |
+| `kimi-k2.5:cloud` | Moonshot | Contested-phase participant (isolated cloud inference) | [AIDR-0003](https://github.com/snapsynapse/harnessie/blob/main/decisions/AIDR-0003-adopt-0-7-sovereignty-routing-and-containment.md), [AIDR-0004](https://github.com/snapsynapse/harnessie/blob/main/decisions/AIDR-0004-adopt-redrafted-0-7-sovereignty-spec.md) |
+| `minimax-m2.1:cloud` | MiniMax | Contested-phase participant (isolated cloud inference) | [AIDR-0003](https://github.com/snapsynapse/harnessie/blob/main/decisions/AIDR-0003-adopt-0-7-sovereignty-routing-and-containment.md), [AIDR-0004](https://github.com/snapsynapse/harnessie/blob/main/decisions/AIDR-0004-adopt-redrafted-0-7-sovereignty-spec.md) |
+| `glm-5:cloud` | Z.ai | Contested-phase participant inside `workflows/contested-decision*.yaml` runs; argued the winning round-one position and authored the round-two objection that caught a peer's fabricated citations | [AIDR-0005](https://github.com/snapsynapse/harnessie/blob/main/decisions/AIDR-0005-escalation-headroom-option-a-plus-invariant.md) |
+| `minimax-m3:cloud` | MiniMax | Contested-phase participant inside the three-brain panel (first position under the harness); named exactly what it could and could not verify read-only | [AIDR-0005](https://github.com/snapsynapse/harnessie/blob/main/decisions/AIDR-0005-escalation-headroom-option-a-plus-invariant.md) |
+
+Eight providers and eleven models across nine families, from frontier closed models through half-trillion-parameter cloud open-weights down to 20B local open-weights, all producing arbitrated positions under the same harness. AIDR-0003 and AIDR-0004 are the richest records so far: a six-model panel split 3-3 on the 0.7 sovereignty design, arbitration sent it back for redraft, and the same panel returned unanimous on the revision. AIDR-0005 repeated the pattern at design-detail scale with a three-brain panel, and its objection round did real adversarial work: one participant's fabricated line-number citations were caught by another and discounted in arbitration. Dissent that changed the spec, preserved verbatim. The decision the operator made in each case was a human's; every position is preserved, including the ones that did not win.
+
+## Configured and swappable
+
+Declared in [config/models.yaml](https://github.com/snapsynapse/harnessie/blob/main/config/models.yaml). Point any task class at any tier; the gates, jails, budgets, and audit stay identical. API keys come from environment variables, never the file.
+
+| Tier | Model | Provider |
+|---|---|---|
+| frontier | `claude-fable-5` | Anthropic |
+| mid | `claude-sonnet-5` | Anthropic |
+| cheap | `claude-haiku-4-5-20251001` | Anthropic |
+| local | `qwen3.8:latest` (also runs `gpt-oss:20b`) | any OpenAI-compatible endpoint |
+
+Any OpenAI-compatible endpoint works with no code change: vLLM, Ollama, llama.cpp, Together, OpenRouter, Fireworks, DeepSeek, Mistral, xAI, and others. Swapping a provider is a `model_id` and `base_url` edit.
+
+## Tool-contract breaks
+
+A brain trained inside another harness often calls that harness's tool by name (`bash`, `read`, `edit`) or sends arguments the schema does not accept, and Harnessie refuses the call at the registry before any tool runs. The live scorecard's `tool_contract` row counts those refusals (`action_unsupported`, `malformed_arguments`, `bad_arguments`) over one short tool-using task, so the cost of Harnessie's own tool vocabulary to a given brain is a number rather than an impression. Policy refusals (consent, role, approval) are not counted; they are the harness working as intended.
+
+Every result also names the harness it came from: `harnessie verify` reports and `harnessie report` print the installed version, the inward-manifest digest and a digest of the tool surface the brain was offered, beside the brain's own identity. A score measured in one harness describes the model in that harness.
+
+Measured 2026-10-05 on local Ollama 0.35.1 (openai-compat adapter, `effort=low`, prompts `e8575ae7d955`, parser v3). Raw scorecard output and per-brain JSON are in [audits/live-scorecard-2026-10-05](https://github.com/snapsynapse/harnessie/tree/main/audits/live-scorecard-2026-10-05). A row is added each time a brain is run under `HARNESSIE_LIVE=1`; the bundle id pins the exact model, endpoint, prompt and parser the number belongs to.
+
+| Model | Provider | Breaks | Task completed | Tool calls | Bundle |
+|---|---|---|---|---|---|
+| `qwen3.8:latest` (27B Q4) | Alibaba | 0 | yes, 2 steps | 2 | `69bb9af24773` |
+| `gpt-oss:20b` | OpenAI | 0 | yes, 3 steps | 2 | `99b1e9f5b57c` |
+| `granite4.1-guardian:8b` | IBM | not measurable | no (`no_action`, 0 tool calls) | 0 | `a4b8c5f6ddaa` |
+
+Two readings from the first run. Both general models spoke Harnessie's tool vocabulary without a single foreign call, so at 20B and above the tool-name mismatch the multi-harness literature warns about did not appear here; the small-model floor below 20B is still unmeasured. `granite4.1-guardian:8b` is a safety classifier, not an agent: it answered every prompt with `<score> no </score>` and never called a tool, so its break count is reported as not measurable rather than zero. The general `granite4.1` tags named under "Coverage we would like to add" remain the right candidates for the small-model floor.
+
+The same run recorded `placeholder_impact` per brain (gate parseability with the containment boundary's placeholder substitution on versus off): `gpt-oss:20b` none, `qwen3.8:latest` regressed (the clean prompt parsed, the placeholder prompt did not), `granite4.1-guardian:8b` none because neither prompt parsed. That is the published per-brain number the 0.7 sovereignty work promised, and the Qwen result is the first measured case of placeholder substitution costing a gate.
+
+## Built with
+
+Development provenance, distinct from the runtime table above: these models built, reviewed, and fact-checked Harnessie during construction rather than running under it, so they are not each backed by a single decision record. The trail is in the git history, [source-verification.json](https://github.com/snapsynapse/harnessie/blob/main/source-verification.json), and the session handoffs.
+
+- Claude Fable 5 (Anthropic): the primary implementation and review model across the 0.1 to 0.4 line, and the frontier orchestrator in config.
+- Claude Opus 4.8 (Anthropic): also a recorded significant development co-author in the git history.
+- Claude Sonnet 5 (Anthropic): was used for several smaller cleanup tasks, especially those leveraging pre-existing skills.
+- GPT-5.5 (OpenAI, via Codex): the secondary implementation and review model, cycling and verifying independently in alternating sessions.
+- Gemini 3.5 Flash (Google): reviewed the 0.4.0 patch, verified the trust-bundle manifest and [live scorecard](https://github.com/snapsynapse/harnessie/blob/main/harness/live_scorecard.py) skip policies, and ran the live scorecard against a local OpenAI-compatible endpoint.
+- Perplexity Sonar Pro (Perplexity): research and independent source verification at the outset; the trail is [source-verification.json](https://github.com/snapsynapse/harnessie/blob/main/source-verification.json), where twenty prior-art sources were checked and several confirmed via sonar-pro.
+
+Four providers building, reviewing, and fact-checking the harness itself is the thesis applied to its own construction.
+
+## Coverage we would like to add
+
+The claim gets stronger as it spans more of the capability curve and more independent providers. The proven table already covers a frontier closed model (`claude-fable-5`) plus three ~20-35B local open-weights families (Qwen, Google, OpenAI). The gaps below are the honest missing coverage, each closable by running the named model through a contested phase so it earns a record. Model names are Ollama pull identifiers as of the 2026-07-06 library scan; verify tags at pull time, and note that any tag reading `cloud` runs on Ollama Cloud rather than fully on-box.
+
+More of the capability curve:
+
+- The small-model floor, where structured tool-calling breaks first and the harness's tool contract is under the most stress. Everything proven so far is 20B or larger; nothing below that has been run. Strong candidates: `granite4.1` (3B, 8B, 30B; IBM, tuned for disciplined function-calling), `functiongemma` (270M; a sub-1B model whose entire job is function-calling), `nemotron-3-nano` (4B; tools + thinking), or `phi4-mini` (3.8B; tools). If the registry's contract survives a 270M brain, it survives anything.
+- A coding-specialist worker, directly relevant to the harnessie-worker role. Candidates: `qwen3-coder` (30B; tools) or `devstral` (24B; Mistral's agentic code-editing model, built for exactly this job).
+
+More independent providers:
+
+- A frontier closed model from another provider with a runtime receipt. GPT-5.5 already built the harness (see Built with) but has not yet run under it; a frontier non-Anthropic brain producing an arbitrated position (a GPT-5-class model, Google Gemini, or Grok) would put a second frontier provider in the proven table, not only in the build.
+- Meta Llama (open weights): the most widely deployed open family, currently unrepresented. Candidates: `llama3.3` (70B; tools) or `llama3.1` (8B/70B; tools).
+- Mistral: a European provider adding architectural and geographic diversity. Candidates: `magistral` (24B; tools + thinking) or `mistral-small3.2` (24B; vision + tools).
+- DeepSeek: a distinct strong-reasoning provider, already namechecked in the config comments. Candidates: `deepseek-r1` (7B-70B local; tools + thinking) or `deepseek-v3.2` (cloud).
+
+## How a brain becomes "proven"
+
+Run it in a contested-decision workflow so it forms an independent position:
+
+```bash
+python3 -m harness.cli run workflows/contested-decision.yaml --goal "<a real decision>"
+```
+
+Route one of the `positions` at a tier pointed at the new model. When the panel resolves, the model and provider are written verbatim into `runs/<id>/decisions/DR-<phase>.md`. Promote that record into `decisions/` and add a row above. Configured is a claim; proven is a record.
+
+---
+
+Source: https://harnessie.com/threat-model.html
+
+# Threat-model comparison: Harnessie versus prevailing harness patterns
+
+Harnessie's headline claim is that it is the safest first agentic harness for people. This document is the artifact that claim points at, and it is written to be falsifiable. Every row below names a failure mode common to prevailing agent harnesses, states what Harnessie does instead, and cites both the code that enforces the difference and the test that proves the code does what the row says. If a citation does not hold, the row is wrong, and the claim is weaker than stated. That is the intended way to read it: as a set of checkable assertions, not a marketing table.
+
+Scope: this compares structural and mechanical properties, the things a role prompt cannot opt out of. Prompt-quality differences are out of scope because they are not falsifiable in code. The honest residual (what none of these layers catch) is stated at the end rather than hidden.
+
+The four patterns the industry defaults to, and where they fail, are the spine: unsandboxed shell, prompt-level-only guardrails, self-verification, and silent dissent-merging. The remaining rows extend the same discipline to cost, secrets, approval, ownership, consent, and audit.
+
+## Comparison
+
+| Prevailing failure mode | What prevailing harnesses do | What Harnessie does instead | Enforcing code | Proving test |
+|---|---|---|---|---|
+| Unsandboxed shell: an allowlisted interpreter writes anywhere or opens a socket by hiding the target inside the code string | Run `python`/`bash` with the parent's privileges and filesystem | Every child command is wrapped in an OS confinement: writes confined to the workspace subtree, network denied by default, fails closed on a host with no usable backend | `harness/sandbox.py` | `tests/test_sandbox.py::test_worker_python_cannot_write_outside_workspace`, `::test_worker_network_denied_by_default`, `::test_run_shell_fails_closed_without_backend` |
+| Run records readable by the agents they describe: journals, decision records and run summaries are left where the agents being recorded can read them | Leave run logs readable to every child process | Unreleased source after 1.6.0: the workflow runner names `runs/` (and `.boundary/` when the boundary is on) as hidden, and wraps each `run_shell` command and gate check so those directories are unreadable. The backend must first prove the hiding on those very directories with a canary, or the command is blocked. Native evidence is macOS Seatbelt. The argument jail separately refuses tokens that name a parent directory | `harness/sandbox.py` (`_unreadable_roots`, `_hiding_proven`, `_sbpl`), `harness/tools/builtin.py` (`_has_parent_component`), `harness/runner.py` | `tests/test_sandbox.py::test_worker_interpreter_cannot_read_run_records`, `::test_records_stay_hidden_whatever_the_project_is_called`, `::test_renaming_a_directory_above_the_records_does_not_expose_them`, `::test_symlink_in_the_workspace_does_not_reach_run_records`, `::test_gate_check_cannot_read_run_records`, `::test_backend_that_cannot_prove_hiding_blocks_the_child`, `tests/test_runner_observation.py::test_shell_cannot_pull_the_narrative_into_context_under_the_real_sandbox`, `::test_parallel_phase_registries_hide_run_records`, `::test_maiden_voyage_registry_hides_run_records` |
+| Prompt-level-only guardrails: limits stated in the system prompt that a clever instruction can talk the model out of | Put all boundaries in the prompt and hope the model holds them | Boundaries are machine-owned text appended after the prompt file (the author cannot remove them) and role permissions are re-checked at dispatch, not just filtered from the schema | `harness/roles.py` (`DEFAULT_BOUNDARIES`, `RoleDef.system_prompt`), `harness/tools/registry.py` (`dispatch` role check) | `tests/test_repo_configs.py::test_role_without_grant_is_denied`, `::test_orchestrator_has_no_side_effecting_tools` |
+| Self-verification: the agent that did the work also grades it, so a plausible-but-wrong result passes | Ask the same model, in the same context, if its answer is good | A separate verifier runs in a fresh context, sees only artifacts and acceptance criteria (never the worker's transcript), and fails closed when evidence is missing | `harness/verify.py` (`VerificationGate.run`), `harness/adversarial.py` (position isolation) | `tests/test_routing_verify.py::test_gate_deterministic_check_failure_blocks_verifier`, `tests/test_adversarial.py::test_position_agents_are_read_only` |
+| Silent dissent-merging: disagreeing agents are averaged into a false consensus with no human in the loop | Blend or majority-vote model outputs into one answer | A contested phase halts to `needs_arbitration` on any dissent; only a human may author the arbitration; agreement is treated as evidence, never authority | `harness/adversarial.py` | `tests/test_adversarial.py::test_dissent_halts_needs_arbitration`, `::test_any_oppose_blocks_convergence`, `::test_human_arbitration_resumes_phase_to_passed` |
+| Prompt injection via ingested content: a scraped page or ticket carries text that hijacks the agent | Feed tool output straight into the model as if it were trusted | Quarantined reads are scanned at dispatch, hidden Unicode stripped, untrusted text fenced as data, and the loop re-asserts the boundary exactly where the flagged content landed | `harness/quarantine.py`, `harness/loop.py` | `tests/test_quarantine.py::test_read_file_quarantine_at_registry`, `::test_loop_tripwire_reasserts_boundary` |
+| Secret exfiltration: an injected command reads an API key and surfaces it into the transcript or deliverable | Inherit the parent environment and return raw output | Child processes run under a scrubbed environment (no inherited keys), shell output is redacted before return, and `write_file` refuses credential-shaped content | `harness/tools/builtin.py` (`scrubbed_env`, `run_shell` redaction, `write_file` guard), `harness/quarantine.py` (`redact_secrets`, `find_secrets`) | `tests/test_quarantine.py::test_run_shell_env_is_scrubbed`, `::test_run_shell_output_redacts_secrets`, `::test_write_file_blocks_credential_shaped_content` |
+| Silent overspend: a runaway loop burns real money with no ceiling and no warning | Run until done, bill whatever it costs | Budgets are hard ceilings, and a live run refuses to start with no ceiling set, after a preview showing the worst-case dollar figure | `harness/routing.py` (`Budget`), `harness/preflight.py` | `tests/test_routing_verify.py::test_budget_accounting`, `tests/test_preflight.py::test_live_run_without_ceiling_refuses` |
+| Approval bypass: a privileged or irreversible action runs silently when approval wiring is missing | Default to allow, or skip approval when unattended | Approval-gated tools fail closed under the default handler, so a misconfigured headless run refuses rather than mutating | `harness/tools/registry.py` (default `approval_handler`), `harness/approval.py` | `tests/test_repo_configs.py::test_approval_gated_tool_fails_closed_under_default_handler`, `::test_default_approval_handler_denies` |
+| Cross-agent file tampering: one agent overwrites another's work or an operator file, including through code hidden inside an interpreter call | Shared mutable workspace, last writer wins, or per-file checks that an interpreter bypasses | Ownership lanes are enforced twice: dispatch refuses direct cross-lane writes, and the OS sandbox overlays denied lane roots read-only for shell calls, checks, and verifier execution; unsupported profiles fail closed | `harness/ownership.py`, `harness/sandbox.py`, `OWNERSHIP.yaml` | `tests/test_ownership.py::test_cross_agent_write_denied_at_dispatch`, `::test_run_shell_receives_agent_specific_readonly_roots`, `tests/test_sandbox.py::test_worker_interpreter_cannot_modify_operator_lane`, `::test_readonly_lane_backend_failure_blocks_child` |
+| Extension auto-loading: installing or dropping a package silently grants new executable behavior | Scan local tool files or import every installed extension automatically | Exactly one versioned entry-point group exists; installation grants nothing, the operator names every admitted plugin, declarations fail closed before dispatch, tools are namespaced and attributed, and resume pins the exact receipt | `harness/plugins.py`, `harness/cli.py`, `harness/runner.py` | `tests/test_plugins.py::test_only_explicitly_selected_entry_point_loads`, `::test_malformed_declaration_fails_closed`, `::test_resume_requires_exact_recorded_plugin_receipt`, `::test_plugin_invocation_audits_loader_supplied_provenance` |
+| Consent bypass: a task packet is treated as a command and mutation happens before the work is accepted | Dispatch side effects as soon as the model asks | Consent lock: registry dispatch refuses write/execute tools until the worker calls `accept_task`; read tools stay available so consent is informed | `harness/tools/registry.py` (`dispatch`, `side_effects_locked`) | `tests/test_consent.py::test_side_effects_locked_until_accept`, `::test_read_tools_available_before_accept` |
+| First-contact automation writes directly to the target before anyone has seen its behavior | Trust a newly added workflow phase on its first execution | An opt-in `phase_type` fingerprints the exact contract; a new fingerprint writes and verifies only in a staged clone, then requires an explicit operator command that refuses target or proposal drift before promotion | `harness/maiden.py`, `harness/runner.py` (`_run_maiden_phase`) | `tests/test_maiden_voyage.py::test_new_phase_type_stages_verified_output_without_applying`, `::test_workspace_drift_refuses_promotion_without_partial_apply`, `::test_tampered_staged_output_refuses_promotion` |
+| Audit tampering: an agent hides what it did by editing the log after the fact | Append-only text log, trusted as written | Every event carries `seq` and `prev` (SHA-256 of the previous line); an edit, deletion, or reorder of a linked interior line breaks the chain and `harnessie audit` exits non-zero. An edited final event or a truncated suffix is not detected by the chain alone (see the limits below) | `harness/events.py`, `harness/audit.py` | `tests/test_audit.py::test_edited_line_breaks_chain`, `::test_deleted_line_breaks_chain`, `::test_interior_edit_is_detected_at_the_next_link`; limits pinned by `::test_edited_final_event_is_not_detected_by_the_chain_alone`, `::test_suffix_truncation_is_not_detected_by_the_chain_alone` |
+
+## Honest residual
+
+The rows above describe controls with specific preconditions, not complete confinement of every tool-call or exfiltration path. A well-crafted injection written as ordinary-looking advice can pass mechanical scans and corrupt a deliverable while satisfying its acceptance criteria. That class needs independent verification and human review of the diff before a run touches real credentials. See [SECURITY.md](../SECURITY.md) for the current source repairs' process-lifetime, proof-output, resume, transport and Linux-backend limits.
+
+Two further limits stated plainly: the hash chain is tamper-evident, not tamper-proof (it is unanchored, so an edited final event or a truncated suffix still verifies and a whole-file rewrite is out of scope; detecting those needs a terminal digest and event count held outside the log's trust boundary, and recording one is an operator decision), and lane confinement applies to child processes, not admitted in-process plugin code. Plugins are operator-trusted and their declarations do not prove implementation behavior. Untrusted plugins are unsupported and require a future out-of-process design.
+
+## How to check this artifact
+
+Run the suite and confirm the cited tests exist and pass:
+
+```bash
+python3 -m pytest -q
+```
+
+Every `file::test_name` above is a real node in that suite. A citation that no longer resolves is a defect in this document; fix the document or the code, never leave the claim standing without its test. This artifact is also a standing invitation to contest the claim: the disclosure path and the eval scenarios published as red-team targets are in [SECURITY.md](../SECURITY.md).
+
+---
+
+Source: https://harnessie.com/compare.html
+
+# How Harnessie compares
+
+Harnessie is often mistaken for yet another agent framework. It isn't one, and the difference is the whole point.
+
+Agent frameworks answer one question well: how do several agents work together? Guardrail tools answer a different one: how do I filter a single model's output? Harnessie answers a third that neither of the others owns: how do I trust what a group of agents produced, and contain what they were allowed to touch, on models I choose to run?
+
+You can use Harnessie's ideas next to an orchestrator, or use Harnessie as the harness. This page is about where it fits, and where it honestly does not.
+
+For one concrete pairing, see how [Harnessie and Ringer](ringer.md) combine Ringer's parallel execution with Harnessie's governance and independent verification.
+
+## Three categories, not one race
+
+- Orchestration frameworks (LangGraph, CrewAI, AutoGen / AG2, the OpenAI and Claude Agent SDKs). Best at composing multi-agent workflows: handoffs, group chat, hierarchical managers, optional critic and reflection agents. Their collaboration is cooperative by design. Agents help each other converge.
+- Guardrail and safety tools (Guardrails AI, NeMo Guardrails, Lakera). Best at wrapping a model with input and output controls: validators, policy rails, prompt-injection defense. They sit around one model, not across a multi-agent result.
+- Harnessie. A harness that treats agent work as governed, not merely executed: an independent verifier that fails closed, decisions that preserve dissent for a human to arbitrate, an opt-in containment boundary plus contained routing, and a hash-chained audit of all of it. Brain-agnostic evidence is separate from configuration: runtime records and scorecard bundles earn a public “proven” label.
+
+The categories are complementary. The comparison below is not a scoreboard; it is a map of what each category ships natively versus what it leaves you to build.
+
+## What is native, and what you build yourself
+
+As of mid-2026. Frameworks move quickly; verify current capabilities before relying on this.
+
+| Capability | Orchestration frameworks | Guardrail tools | Harnessie |
+|---|---|---|---|
+| Multi-agent orchestration (handoffs, roles, group chat) | Native, and their core strength | Not their job | Native, deliberately minimal (orchestrator / workers / verifier) |
+| Independent verifier that can only fail-closed, with no access to the worker's reasoning, blocking progress until it passes | You build it (critics are cooperative and share state) | Output validators, but not a phase gate across a multi-agent run | Native |
+| Contested decisions that preserve dissent verbatim and let only a human arbitrate | You build it (frameworks assume machine consensus) | Not their job | Native (AIDR-shaped decision records) |
+| Structured PII stripped before egress; secrets halt the run; free-text-sensitive work stays on controlled tiers | You build it | Partial: PII and injection validators exist (for example Guardrails AI, Lakera), but as filters on one model, not never-egress routing across the run | Native but opt-in (boundary plus contained routing) |
+| Brain-agnostic evidence tied to model, provider, endpoint, prompt, parser, and sampling identity | Model-agnostic by config; evidence varies | Not their job | Native scorecard bundles and runtime records; configuration does not enforce prior passage |
+| Hash-chained, tamper-evident audit of every agent and operator action | You build it | Logging, not a verifiable chain | Native |
+| Fails closed when a control cannot be enforced (no sandbox backend, no budget ceiling) | Varies; usually best-effort | Varies | Native, by policy |
+
+The pattern: orchestration frameworks are excellent at the middle row and leave the rest to you; guardrail tools own a slice of one row; Harnessie ships the whole column and keeps it identical underneath any brain.
+
+## When to reach for something else
+
+A comparison page that only argues for itself is not worth reading. Harnessie is the wrong tool in real cases:
+
+- You need fast multi-agent prototyping and do not need verification, containment, or an audit trail. Reach for CrewAI or LangGraph; they are lighter and have far more examples.
+- You only need to validate one model's output (schema, toxicity, PII on a single call). Guardrails AI or a provider guardrail is simpler than a whole harness.
+- You are all-in on one provider and want that vendor's managed tracing and handoffs. The OpenAI or Claude Agent SDK will have less friction.
+- You want a large ecosystem, plugins, and a big community today. Harnessie is new and small on purpose; it competes on the mechanisms, not the mindshare.
+
+Harnessie earns its place only when you need the integrated, verifiable, contained whole, on models you control, and want the guarantees to live in code rather than in a prompt.
+
+## The honest alternative: assemble it yourself
+
+Nothing here is magic. You could build most of it: take LangGraph for orchestration, hand-roll a fresh-context verifier that fails closed, bolt on Guardrails AI for PII, write your own placeholder-based egress boundary, add a hash-chained event log, and maintain a scorecard for every model you swap in.
+
+Harnessie is that assembly, already built and tested, with runtime decision records spanning eight providers and eleven models. Core registry, sandbox, gate, and audit controls live below prompts; optional containment must be enabled, and admitted plugin code remains operator-trusted in process. If the assembly is worth your weeks, build it. If it is worth a `pip install`, that is what this is.
+
+Open source, Apache-2.0. Read every line, self-host it, owe no one.
+
+---
+
+Source: https://harnessie.com/ringer.html
+
+# Harnessie and Ringer
+
+If you found Harnessie through Ringer, you are in the right place. The two are built to fit together.
+
+## The same conviction
+
+Ringer and Harnessie start from the same belief, reached independently: a frontier model earns its tokens on orchestration and judgment, most execution does not, and the only result worth trusting is one that has been checked by running it, never one an agent claims is done. Ringer says it plainly: the check is the contract, and exit code zero is the only thing it believes. Harnessie holds the identical line at its gate.
+
+When two tools arrive at the same core conviction on their own, it is usually because the conviction is right. So this is not a rivalry. It is two tools on one foundation, leaning in different directions.
+
+## Different emphasis
+
+Ringer optimizes the swarm. Parallel execution across a set of engines (Codex CLI, Grok Build, OpenCode, or your own), local by default, a live dashboard, throughput. It is the fastest way to get a lot of mechanical, verifiable work done cheaply and in parallel on your own machine.
+
+Harnessie optimizes governance. An independent verifier agent sits on top of deterministic checks, decisions preserve dissent for an operator to arbitrate, and agent and operator events enter a hash-chained audit. Its optional containment boundary and contained routing can keep declared sensitive work from exposed providers when explicitly configured. It is the harness for when the work itself must be governed, not just executed.
+
+Same foundation, opposite leans. Ringer goes wide and fast. Harnessie goes careful and accountable.
+
+This division is not only our framing. Declining to ship an official sandbox and credential policy, Ringer's maintainer [drew the same line](https://github.com/NateBJones-Projects/ringer/pull/20#issuecomment-4938695178): "the operator owns the security policy of the runtime they attach." Harnessie is built for the operator's side of that line.
+
+## How they compose
+
+- A shared standard. Both speak AIDR, the one-file decision-record format: independent positions, preserved dissent, human arbitration. A decision recorded alongside Ringer reads the same as one Harnessie writes, and AIDR's recipes include a [worked example running a position sweep as a Ringer swarm](https://github.com/snapsynapse/aidr/blob/main/RECIPES.md).
+- Independence, then governance. Ringer's whole model is running a task across independent engines, which is exactly the raw material a governed decision needs: several genuinely independent takes. Harnessie's contested-decision mode turns independent outputs into a decision record with dissent preserved and a human arbitrating. Ringer produces the independence; Harnessie governs it into a call you can defend.
+- Divide the run. Use Ringer for mechanical throughput, and Harnessie for the steps that need a contained boundary, an independent model-verifier, or an audit you can hand to someone else.
+- A verifier in Ringer's own language. `harnessie verify` is a standalone command with Ringer's native contract: exit code zero is the only pass. Point it at a workspace and a claims file; it runs your deterministic checks sandboxed, then a fresh-context model tests each claim against the artifacts. Because it is just an exit code, it drops into a Ringer manifest as a task's `check`:
+
+```json
+{
+  "key": "governed-step",
+  "spec": "...task for the worker engine...",
+  "check": "harnessie verify --workspace {taskdir} --criteria acceptance.md --models models.yaml"
+}
+```
+
+The worker's own claims stop being the evidence; a model that never saw the worker's reasoning has to reproduce them. Fail-closed: 0 verified, 1 failed, 2 cannot-verify (nothing was observed, so nothing is asserted). For GitHub-hosted repos the same contract ships packaged as a one-file-install Action: [harnessie-verify-action](https://github.com/snapsynapse/harnessie-verify-action).
+
+Harnessie 1.2.0 accepts the raw criteria form above and a stronger Ringer intake contract: a v1 evidence bundle. The bundle assigns stable IDs to the claims being graded and binds them to the exact Git revision and dirty state, content-addressed diffs and logs, and the deterministic commands that produced those logs. Harnessie rejects a stale or incomplete bundle before spending model tokens. Proof files stay outside the checkout and are exposed to the verifier through a quarantined read-only evidence tool. Verify the separately released Action's core pin before assuming it supports the bundle form.
+
+## Verifying an agent-produced pull request
+
+The same command reviews PR-shaped work anywhere. The recipe: check out the PR head, stage its diff alongside it (`git diff <base>..HEAD > PR.diff`, so the verifier can judge change-surface claims without git), distill the PR body's claims into a criteria file, then:
+
+```
+harnessie verify --workspace <checkout> --criteria claims.md \
+  --check "python3 -m pytest tests/ -q" --models models.yaml
+```
+
+Harnessie 1.2.0 reports claim by claim: reproduced, refuted, or not verifiable in this environment, with the evidence named. The overall exit is derived rather than improvised: every required claim reproduced is 0; any required claim refuted is 1; no refutation but at least one required claim not verifiable is 2. Raw criteria remain compatible with the earlier boolean verifier result and the same fail-closed 0/1/2 process contract. The first public run of this recipe [refuted a claim in its own author's pull request](https://github.com/NateBJones-Projects/ringer/pull/4), which was the point: a verifier that has never failed its own author is a rubber stamp. The decision record behind the feature (four providers' independent positions, preserved dissent, human arbitration) is public: [AIDR-0006](https://github.com/snapsynapse/harnessie/blob/main/decisions/AIDR-0006-standalone-verifier-surface-for-agent-produced-prs.md).
+
+## If you came from Ringer
+
+You already have parallel execution and verification-by-check. Harnessie adds four things, for when you need them:
+
+- An independent verifier agent, not only a shell check: a fresh-context model that judges the artifact against your acceptance criteria and can only pass or fail it, never wave it through. Available inside a governed run, or standalone as `harnessie verify`.
+- An opt-in containment boundary: when enabled, structured PII is stripped to placeholders, a secret in an outbound payload halts the run, and declared free-text-sensitive work stays on controlled tiers. The default is off, and the coverage is deliberately per data class rather than total.
+- Decisions, not only tasks: when a step is a judgment call rather than an implementation, run it as a contested decision with preserved dissent and human arbitration.
+- A tamper-evident audit: a hash-chained log of every action, agent and human, that you can verify and hand to a reviewer.
+
+If you never need those, Ringer alone is the lighter tool, and that is the honest recommendation.
+
+## See also
+
+- [How Harnessie compares](compare.md) to agent frameworks and guardrail tools, for the wider landscape.
+- [Ringer](https://github.com/NateBJones-Projects/ringer), by Nate Jones.

@@ -1,6 +1,6 @@
 # Release checklist
 
-[Harnessie 1.6.0](audits/release-1.6.0.md) is the current published core release. Its signed tag, original assets, PyPI attestations, fresh install and hosted Level 3 guide check are recorded together. Verify Action v0.2.4 and stable `v0` pin core 1.5.1. Homebrew 1.5.1 passed a fresh consumer check. See [downstream acceptance](audits/release-1.5.1.md#downstream-acceptance). Engine wrappers remain independently released at 0.1.0. The [1.5.0 release record](audits/release-1.5.0.md) and [downstream closeout](audits/release-1.5.0/downstream-closeout-2026-10-11.json) remain historical receipts for their own versions.
+[Harnessie 1.6.0](audits/release-1.6.0.md) is the current published core release. Its signed tag, original assets, PyPI attestations, fresh install and hosted Level 3 guide check are recorded together. Verify Action v0.2.5 and stable `v0` default to core 1.6.0. Homebrew distributes core 1.6.0. See the [downstream distribution record](audits/release-1.6.0.md#downstream-distribution). Engine wrappers remain independently released at 0.1.0. The [1.5.0 release record](audits/release-1.5.0.md) and [downstream closeout](audits/release-1.5.0/downstream-closeout-2026-10-11.json) remain historical receipts for their own versions.
 
 The final 1.5.0 guide earned [hosted Level 4 under profile 2.0.0](audits/release-1.5.0/guidecheck-prepublication.json) on 2026-10-06 with zero blocking findings and a qualifying DNS anchor before the GitHub Release was published. Its frozen bytes remain unchanged. Sam retained the accessibility deferral for this release sequence; no fresh accessibility pass is claimed.
 
@@ -56,6 +56,9 @@ Keep the nine existing release notes for 1.0.0 through 1.6.0 at the repository r
 
 ## 3. GuideCheck resync (if the guide changed)
 
+- [ ] Apply every pending guide revision recorded in `NEXT.md`, then remove
+      that entry. A guide that still describes shipped behavior as deferred
+      is a guide change for this release.
 - [ ] `assistant-guide.txt`: bump `guide-version`, `applies-to`,
       `registry-url`, `last-reviewed`; update the verification language in the
       acceptance checklist to require actual results and tested revision, not

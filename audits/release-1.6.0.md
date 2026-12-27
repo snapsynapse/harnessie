@@ -11,7 +11,7 @@
 ## Downstream distribution
 
 - Verify Action v0.2.5 was published December 24, 2026 UTC. Both v0.2.5 and stable `v0` resolve to `598ce695050967a791937059c955aaff75ef1da1`, with a default core version of 1.6.0. All nine offline fixture jobs passed with a mock provider. [Action release](https://github.com/snapsynapse/harnessie-verify-action/releases/tag/v0.2.5) · [Fixture jobs](https://github.com/snapsynapse/harnessie-verify-action/actions/runs/51496753345)
-- Homebrew PR #9 merged December 24, 2026 UTC at `c9d0646d6d23a0f07c5b718227d99c9fb4ae789d`. The formula change at `e7a3e076df217619ecb116f0d7b32782895a1109` uses the 1.6.0 PyPI source and isolates Python dependencies. The PR records passing style, strict audit, formula tests, dependency checks, and installed CLI checks in an isolated arm64 macOS prefix. An in-place upgrade in the default prefix remains untested. [Homebrew PR #9](https://github.com/snapsynapse/homebrew-tap/pull/9)
+- Homebrew PR #9 merged December 24, 2026 UTC at `c9d0646d6d23a0f07c5b718227d99c9fb4ae789d`. The formula change at `e7a3e076df217619ecb116f0d7b32782895a1109` uses the 1.6.0 PyPI source and isolates Python dependencies. The PR records passing style, strict audit, formula tests, dependency checks, and installed CLI checks in an isolated arm64 macOS prefix. A separate in-place upgrade from 1.5.1 to 1.6.0 ran in the default arm64 macOS prefix on December 24 UTC. Formula testing, strict audit, linkage, dependency consistency, and CLI smoke checks passed. A December 27 readback matched the installed 1.6.0 receipt to tap merge `c9d0646d6d23a0f07c5b718227d99c9fb4ae789d` and confirmed that the installed CLI uses the 1.6.0 keg. [Homebrew PR #9](https://github.com/snapsynapse/homebrew-tap/pull/9)
 
 ## Remaining limits
 
