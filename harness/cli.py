@@ -19,10 +19,12 @@ from pathlib import Path
 def _print_raw_report(run_dir: Path) -> None:
     """Developer view: the raw journal, selected events, and proof filenames.
     Kept behind `report --raw`; the default report is the plain-language one."""
+    from .events import journal_lines
+
     journal = run_dir / "journal.jsonl"
     if journal.exists():
         print("\njournal (phase results, resume ledger):")
-        for line in journal.read_text(encoding="utf-8").splitlines():
+        for line in journal_lines(journal.read_text(encoding="utf-8")):
             rec = json.loads(line)
             print(f"{rec.get('kind'):>14}  "
                   f"{json.dumps({k: v for k, v in rec.items() if k not in ('ts', 'kind')}, default=str)[:200]}")
@@ -30,7 +32,7 @@ def _print_raw_report(run_dir: Path) -> None:
     if events.exists():
         print("\nevents (routes, gate verdicts, costs):")
         wanted = {"role_start", "gate_verdict", "check", "phase_done", "workflow_done"}
-        for line in events.read_text(encoding="utf-8").splitlines():
+        for line in journal_lines(events.read_text(encoding="utf-8")):
             rec = json.loads(line)
             if rec.get("kind") in wanted:
                 print(f"{rec.get('kind'):>14}  "

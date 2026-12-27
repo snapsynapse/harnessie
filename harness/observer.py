@@ -18,6 +18,7 @@ import uuid
 from typing import Any
 
 from .audit import verify_chain_lines
+from .events import journal_lines
 
 MAX_INPUT_BYTES = 64 * 1024 * 1024
 TIER_ORDER = ("local", "cheap", "mid", "frontier")
@@ -370,7 +371,7 @@ def observe_run(run_dir: Path, *, workflow: dict | None = None) -> dict:
                 if not data.endswith(b"\n"):
                     raise ObserverError("partial_record")
                 try:
-                    lines = [line for line in data.decode("utf-8").splitlines() if line.strip()]
+                    lines = [line for line in journal_lines(data.decode("utf-8")) if line.strip()]
                     events = [json.loads(line, parse_constant=_reject_constant,
                                          object_pairs_hook=_strict_object) for line in lines]
                 except (UnicodeError, ValueError, RecursionError):

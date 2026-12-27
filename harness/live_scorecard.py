@@ -15,7 +15,7 @@ from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Mapping, Sequence
 
-from .events import EventLog
+from .events import EventLog, journal_lines
 from .loop import AgentLoop
 from .models import build_model
 from .models.base import Message, ModelSpec
@@ -566,7 +566,7 @@ def _event_kinds(run_dir: Path) -> list[str]:
     if not events.exists():
         return []
     kinds = []
-    for line in events.read_text(encoding="utf-8").splitlines():
+    for line in journal_lines(events.read_text(encoding="utf-8")):
         if '"kind":' in line:
             import json
 

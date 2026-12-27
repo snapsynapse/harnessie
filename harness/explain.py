@@ -16,6 +16,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from .events import journal_lines
+
 HALT_STATUSES = ("needs_human", "needs_arbitration", "needs_approval")
 
 STATUS_PLAIN = {
@@ -110,7 +112,7 @@ def _load_events(run_dir: Path) -> list[dict]:
     if not events.exists():
         return []
     out = []
-    for line in events.read_text(encoding="utf-8").splitlines():
+    for line in journal_lines(events.read_text(encoding="utf-8")):
         line = line.strip()
         if line:
             out.append(json.loads(line))

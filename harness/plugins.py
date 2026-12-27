@@ -17,6 +17,7 @@ from typing import Iterable
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
 
+from .events import journal_lines
 from .tools.registry import ToolRegistry, ToolSpec
 
 ENTRY_POINT_GROUP = "harnessie.tools.v1"
@@ -208,7 +209,7 @@ def verify_resume_plugins(events_path, plugins: Iterable[AdmittedPlugin]) -> Non
     if not events_path.exists():
         return
     recorded = None
-    for line in events_path.read_text(encoding="utf-8").splitlines():
+    for line in journal_lines(events_path.read_text(encoding="utf-8")):
         if not line.strip():
             continue
         event = json.loads(line)

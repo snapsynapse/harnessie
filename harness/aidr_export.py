@@ -19,6 +19,8 @@ import tempfile
 
 import yaml
 
+from .events import journal_lines
+
 try:
     import fcntl
 except ImportError:  # Native Windows has no POSIX advisory directory locking.
@@ -259,7 +261,7 @@ def _journal(data: bytes) -> None:
                 _fail('invalid_evidence')
             result[key] = value
         return result
-    for seq, line in enumerate(text.splitlines(), 1):
+    for seq, line in enumerate(journal_lines(text), 1):
         try:
             event = json.loads(line, object_pairs_hook=pairs,
                                parse_constant=lambda _: _fail('invalid_evidence'))

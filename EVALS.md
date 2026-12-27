@@ -5,6 +5,8 @@ Harnessie evals are YAML scorecards under `evals/`. They are deliberately small,
 - Run one suite: `python3 -m harness.cli eval evals/baseline.yaml`
 - Run opt-in live provider scorecards: `HARNESSIE_LIVE=1 python3 -m harness.cli eval --live`
 - Test the eval runner: `python3 -m pytest tests/test_evals.py -q`
+## Parser and journal properties
+`tests/test_parser_properties.py` runs with pytest in CI. Hypothesis generates up to 200 deterministic examples per property with bounded inputs. The tests cover workflow limits, evidence bundles, structured verdicts, offline event journals, and resume-state replay. They use synthetic data and make no provider calls. Keep deterministic regressions for confirmed failures under `tests/fixtures/parser-regressions/` or as explicit test cases.
 ## Scenario contract
 Every scenario has:
 - `id`: stable snake-case identifier, unique within the suite.

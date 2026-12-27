@@ -20,7 +20,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .events import GENESIS, line_hash
+from .events import GENESIS, journal_lines, line_hash
 
 GOVERNANCE_KINDS = frozenset({
     "consent_granted", "consent_declined",
@@ -54,7 +54,7 @@ def verify_chain(run_dir: Path) -> dict[str, Any]:
     path = Path(run_dir) / "events.jsonl"
     if not path.exists():
         return {"ok": False, "length": 0, "breaks": [], "error": "no events log"}
-    lines = [l for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    lines = [l for l in journal_lines(path.read_text(encoding="utf-8")) if l.strip()]
     return verify_chain_lines(lines)
 
 
@@ -86,7 +86,7 @@ def governance_timeline(run_dir: Path) -> list[dict[str, Any]]:
     if not path.exists():
         return []
     out = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in journal_lines(path.read_text(encoding="utf-8")):
         if not line.strip():
             continue
         try:

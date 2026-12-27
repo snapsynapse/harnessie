@@ -1,4 +1,4 @@
-"""Bounded, deterministic properties for evidence intake and structured verdicts."""
+"""Bounded properties for authoring, evidence intake, and offline replay."""
 import hashlib
 import json
 from pathlib import Path
@@ -7,12 +7,19 @@ from unittest.mock import patch
 
 from hypothesis import example, given, settings, strategies as st
 
+from harness.audit import verify_chain
+from harness.events import EventLog
+from harness.observer import observe_run
+from harness.schema import validate_data
+from harness.state import RunState
 from harness.verify import parse_verdict
 from harness.verify_evidence import EvidenceValidationError, load_evidence_bundle
 
 PILOT = settings(max_examples=200, derandomize=True, database=None, deadline=500)
 TEXT = st.text(max_size=80)
 SCALAR = st.none() | st.booleans() | st.integers(-10000, 10000) | TEXT
+
+
 def json_values(depth):
     if depth == 0:
         return SCALAR
@@ -123,3 +130,78 @@ def test_nonobject_bundle_refuses(value):
             assert all(p.code.startswith("schema.") for p in exc.problems)
         else:
             raise AssertionError("non-object bundle accepted")
+
+
+@PILOT
+@given(JSON_VALUE)
+@example(True)
+def test_workflow_phase_limit_accepts_only_positive_integers(limit):
+    workflow = {
+        "name": "example",
+        "phases": [{"name": "draft", "task": "Draft a summary.", "max_steps": limit}],
+    }
+
+    problems = validate_data(workflow, "workflow")
+
+    if type(limit) is int and limit > 0:
+        assert problems == []
+    else:
+        code = "schema.minimum" if type(limit) is int else "schema.type"
+        assert [(problem.path, problem.code) for problem in problems] == [
+            ("$.phases[0].max_steps", code),
+        ]
+
+
+@PILOT
+@given(JSON_VALUE)
+@example(1)
+@example("\u0085")
+def test_observer_requires_boolean_check_results(value):
+    with tempfile.TemporaryDirectory(prefix="harnessie-property-") as directory:
+        run_dir = Path(directory) / "runs" / "sample"
+        events = EventLog(run_dir, echo=False)
+        try:
+            events.emit("phase_start", phase="draft")
+            events.emit("check", phase="draft", name="format", passed=value)
+        finally:
+            events.close()
+
+        narrative = observe_run(run_dir)
+        if type(value) is bool:
+            assert narrative["chain"]["ok"]
+            attempts = narrative["phases"][0]["validation"]["attempts"]
+            assert attempts[0]["checks"] == [{"name": "format", "passed": value}]
+        else:
+            assert narrative["outcome"] == "integrity_error"
+            assert narrative["chain"]["diagnostic"] == "invalid_event"
+            assert narrative["phases"] == []
+
+
+@PILOT
+@given(IDS, JSON_VALUE, JSON_VALUE)
+@example("draft", {"report": "First\u2028second"}, "done")
+def test_resume_journal_replays_latest_result_and_keeps_history(step, first, latest):
+    with tempfile.TemporaryDirectory(prefix="harnessie-property-") as directory:
+        state = RunState.open(Path(directory))
+        state.record(step, first)
+        state.note("checkpoint")
+        state.record(step, latest)
+
+        replayed = RunState.open(state.run_dir)
+        assert replayed.completed == {step: latest}
+        assert replayed.history == [(step, first), (step, latest)]
+
+
+def test_event_journal_keeps_unicode_line_separators_in_text(tmp_path):
+    run_dir = tmp_path / "runs" / "sample"
+    note = "First\u0085second\u2028third\u2029last"
+    events = EventLog(run_dir, echo=False)
+    events.emit("workflow_start", run_id="sample", goal=note)
+    events.close()
+
+    reopened = EventLog(run_dir, echo=False)
+    reopened.emit("workflow_done", statuses={})
+    reopened.close()
+
+    assert verify_chain(run_dir) == {"ok": True, "length": 2, "breaks": []}
+    assert observe_run(run_dir)["chain"]["ok"]
