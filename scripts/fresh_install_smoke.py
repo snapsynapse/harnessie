@@ -50,6 +50,8 @@ def compare_smoke(python: Path, temp: Path) -> None:
     if backend.stdout.strip() not in ("seatbelt", "bwrap"):
         print("SKIP installed comparison: no admitted Seatbelt or bubblewrap backend")
         return
+    producer = run([str(python), "-I", "-c",
+                    'from importlib.metadata import version; print(version("harnessie"))'], temp)
     for label, expected, options in (
         ("without-pytest", 2, []),
         ("with-project-python", 0, ["--python", sys.executable]),
@@ -75,7 +77,7 @@ def compare_smoke(python: Path, temp: Path) -> None:
         else:
             subprocess.run(
                 [python, "-I", "-S", example / "read_cafe.py", str(process.returncode),
-                 nonce, report / "receipt.json"],
+                 nonce, report / "receipt.json", producer.stdout.strip()],
                 input=process.stdout, cwd=temp, check=True,
             )
     print("installed comparison OK: missing pytest refused, project Python passed")

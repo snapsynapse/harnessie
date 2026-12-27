@@ -5,16 +5,23 @@
   "unreleased": {
     "status": "active",
     "source": "https://github.com/snapsynapse/harnessie/blob/main/CHANGELOG.md#unreleased",
-    "summary": "Guide mock projects to the offline baseline and explain a mock orchestrator stop in the run summary and report."
+    "summary": "No changes recorded."
   },
   "current": {
-    "version": "1.6.0",
-    "released": "2026-12-13",
-    "status": "published",
-    "summary": "Compare prepared workspaces or a selected pytest example across Git revisions. Pair readable and machine receipts. Leave incomplete Harbor trials unscored.",
-    "release": "https://github.com/snapsynapse/harnessie/releases/tag/v1.6.0"
+    "version": "1.7.0",
+    "released": null,
+    "status": "pending-publication",
+    "summary": "Opt-in workflow observation, run-record confinement, and reliable replay of JSONL journals containing Unicode line separators.",
+    "release": null
   },
   "history": [
+    {
+      "version": "1.7.0",
+      "released": null,
+      "status": "pending-publication",
+      "summary": "Opt-in workflow observation, run-record confinement, and reliable replay of JSONL journals containing Unicode line separators.",
+      "release": null
+    },
     {
       "version": "1.6.0",
       "released": "2026-12-13",

@@ -19,7 +19,7 @@ Run identifiers begin with an ASCII letter or digit and contain only ASCII lette
 
 ## Automatic observation on run and resume
 
-Unreleased source after 1.6.0; the published 1.6.0 package does not have this option. `harnessie run` and `harnessie resume` accept `--observe`. It is off by default, and without it a run creates no observer directory.
+The 1.7.0 candidate adds this option. `harnessie run` and `harnessie resume` accept `--observe`. It is off by default, and without it a run creates no observer directory.
 
 Replace: PROJECT_PATH -> absolute path to the Harnessie project
 Replace: WORKFLOW_PATH -> workflow file, relative to the project

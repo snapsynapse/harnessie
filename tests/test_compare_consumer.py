@@ -8,6 +8,7 @@ import secrets
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,7 @@ from harness import sandbox
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / "examples/compare-pytest"
+PRODUCER_VERSION = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
 NODE = shutil.which("node")
 pytestmark = pytest.mark.skipif(not NODE, reason="requires Node for the independent consumer")
 
@@ -56,7 +58,7 @@ def reviewed(candidate, nonce):
         "stream_bytes": 50000,
     }
     return {
-        "producer": "1.6.0",
+        "producer": PRODUCER_VERSION,
         "nonce": nonce,
         "request": {
             "base": digest({SOURCE: sha(ORIGINAL)}),

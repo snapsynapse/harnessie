@@ -119,11 +119,11 @@ needs_runner = pytest.mark.skipif(
 
 
 def test_recorded_receipt_matches_public_result():
-    from harness import __version__
     from harness.pytest_compare import readable
 
     result = json.loads((EXAMPLE / "valid.json").read_text())
-    assert result["producer"] == __version__
+    # This public receipt records the original 1.6.0 run.
+    assert result["producer"] == "1.6.0"
     invalid = json.loads((EXAMPLE / "invalid.json").read_text())
     assert invalid == {**result, "receipt_persisted": False}
     md = readable(result)
@@ -1122,10 +1122,11 @@ def test_isolated_cafe_reader(tmp_path):
     good = (tmp_path / "valid.json").read_bytes()
     receipt = tmp_path / "receipt.json"
 
-    def accepts(stdout, status="0", nonce="cafe-example-v1", delivered=good):
+    def accepts(stdout, status="0", nonce="cafe-example-v1", delivered=good, producer=None):
+        producer_arg = [] if producer is None else [producer]
         receipt.write_bytes(delivered)
         result = subprocess.run(
-            [sys.executable, "-I", "-S", "read_cafe.py", status, nonce, receipt],
+            [sys.executable, "-I", "-S", "read_cafe.py", status, nonce, receipt, *producer_arg],
             cwd=tmp_path,
             input=stdout,
             capture_output=True,
@@ -1135,6 +1136,11 @@ def test_isolated_cafe_reader(tmp_path):
         return result.returncode == 0
 
     assert accepts(good)
+    candidate = json.dumps({**json.loads(good), "producer": "1.7.0"}).encode()
+    assert accepts(candidate, delivered=candidate, producer="1.7.0")
+    assert not accepts(candidate, delivered=candidate)
+    assert not accepts(candidate, delivered=candidate, producer="1.7.1")
+    assert not accepts(good, producer="")
     assert not accepts(good, status="1")
     assert not accepts(good, status="2")
     assert not accepts(good, nonce="other")
