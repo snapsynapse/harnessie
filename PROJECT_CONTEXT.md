@@ -52,7 +52,7 @@ trademark and PAICE.work PBC spec/code carveouts recorded in NOTICE.
 
 ## Current status (2026-12-12)
 
-[Core 1.6.0](audits/release-1.6.0.md) is published on GitHub and PyPI with experimental comparison and paired receipts. Its hosted guide earned Level 3. Homebrew 1.5.1 and Verify Action v0.2.4 use core 1.5.1. Engine wrappers release independently.
+[Core 1.6.0](audits/release-1.6.0.md) is published on GitHub and PyPI with experimental comparison and paired receipts. Its hosted guide earned Level 3. Homebrew and Verify Action v0.2.5 distribute core 1.6.0. See the [downstream distribution record](audits/release-1.6.0.md#downstream-distribution). Engine wrappers release independently.
 
 The docs site is live; the dated 2026-09-08 Siteline scan scored it A, 97/100 (not
 refreshed for 1.5.0). Public-facing doc pages under `docs/` are generated from markdown

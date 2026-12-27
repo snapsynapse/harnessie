@@ -419,8 +419,13 @@ _CONTENTS_RE = re.compile(
 
 def render_pages() -> dict[Path, str]:
     rendered = {}
+    documentation = [
+        "# Harnessie documentation",
+        f"Generated from the Markdown sources for {SITE}/.",
+    ]
     for src, (out_name, label, description) in PAGES.items():
         md = (DOCS / src).read_text(encoding="utf-8")
+        documentation.append(f"Source: {SITE}/{out_name}\n\n{md.strip()}")
         body, h1, headings = convert(md)
         toc = build_toc(headings)
         if toc:
@@ -489,6 +494,7 @@ def render_pages() -> dict[Path, str]:
         )
         target = DOCS / out_name
         rendered[target] = page
+    rendered[DOCS / "llms-full.txt"] = "\n\n---\n\n".join(documentation) + "\n"
     for source in sorted(SCHEMAS.glob("*.json")):
         rendered[DOCS / "schemas" / "v1" / source.name] = source.read_text(
             encoding="utf-8")
@@ -519,7 +525,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--check", action="store_true",
-        help="fail if generated HTML differs without writing files")
+        help="fail if generated documentation or schemas differ without writing files")
     args = parser.parse_args()
     if args.check:
         stale = check()
@@ -527,7 +533,7 @@ if __name__ == "__main__":
             for path in stale:
                 print(f"stale {path.relative_to(ROOT)}")
             raise SystemExit(1)
-        print(f"generated docs OK: {len(PAGES)} page(s)")
+        print(f"generated docs OK: {len(PAGES)} page(s), llms-full.txt, and schema mirrors")
     else:
         for path in build():
             print(f"wrote {path.relative_to(ROOT)}")

@@ -40,6 +40,16 @@
       ]
     },
     {
+      "path": "llms-full.txt",
+      "contentTypes": [
+        "text/plain"
+      ],
+      "contains": [
+        "# Harnessie documentation",
+        "Source: https://harnessie.com/guide.html"
+      ]
+    },
+    {
       "path": "llm.txt",
       "contentTypes": [
         "text/plain"

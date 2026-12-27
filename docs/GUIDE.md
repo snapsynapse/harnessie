@@ -57,7 +57,7 @@ Python 3.11 or newer. PyYAML and jsonschema install with Harnessie. Install from
 pip install harnessie   # or: pipx install harnessie / uv tool install harnessie
 ```
 
-GitHub and PyPI publish [Harnessie 1.6.0](../audits/release-1.6.0.md). Homebrew and Verify Action v0.2.5 distribute core 1.6.0 ([release record](../audits/release-1.6.0.md#downstream-distribution)). An in-place Homebrew upgrade in the default prefix remains untested. `atif` requires version 1.5.0 or newer; `export-aidr` requires 1.4.1 or newer. `NEXT.md` records remaining work.
+GitHub and PyPI publish [Harnessie 1.6.0](../audits/release-1.6.0.md). Homebrew and Verify Action v0.2.5 distribute core 1.6.0 ([release record](../audits/release-1.6.0.md#downstream-distribution)). `atif` requires version 1.5.0 or newer; `export-aidr` requires 1.4.1 or newer. `NEXT.md` records remaining work.
 
 Developing on the harness itself (or wanting the test suite), install from source:
 

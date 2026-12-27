@@ -37,6 +37,8 @@ Installing harnessie with pip, pipx or uv uses the published package. The guided
 
 ## Key files
 
+- [Full documentation](https://harnessie.com/llms-full.txt) concatenates the Markdown sources for the published documentation pages.
+
 - Landing page: https://harnessie.com/
 - Repository: https://github.com/snapsynapse/harnessie
 - Tutorial (catch a wrong change before you accept it; recorded run, no model calls): https://harnessie.com/tutorial.html

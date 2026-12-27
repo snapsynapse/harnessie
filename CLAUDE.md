@@ -49,8 +49,8 @@ harness structure carries the quality floor, the model carries the ceiling.
   (Harnessie as a Harbor external agent).
 - `tests/` — the done-tests for every subsystem, including evidence-bundle, structured-verdict, trace-metric, and synthetic Ringer intake coverage.
 - `docs/` — the live served tree (harnessie.com via GitHub Pages): markdown sources plus
-  generated HTML (built by `scripts/build_docs_html.py`) and the `.well-known/`
-  GuideCheck trust pair. `docs/MANIFEST.yaml` pins the machine-readable public artifacts.
+  generated HTML and `llms-full.txt` (built by `scripts/build_docs_html.py`). The served
+  GuideCheck trust pair lives under `.well-known/`. `docs/MANIFEST.yaml` pins selected public artifacts.
 - Root `*.md` — ARCHITECTURE, GOVERNANCE, SECURITY, ROADMAP, IMPLEMENTATION_PLAN,
   PROMPTS, EVALS, INTENT (9-section standard), CHANGELOG, NEXT (current state).
 
@@ -120,8 +120,7 @@ PyPI promotion and live-provider calls are deliberate operator acts, never headl
   passed with a mock provider. Harnessie's claim-verification workflow pins
   this commit. Homebrew distributes 1.6.0 from the PyPI source through
   homebrew-tap PR #9; formula tests and installed CLI checks passed in an
-  isolated arm64 macOS prefix, and an in-place upgrade in the default prefix
-  remains untested. Engine wrappers remain independently released at 0.1.0.
+  isolated arm64 macOS prefix. Engine wrappers remain independently released at 0.1.0.
   See [downstream distribution](audits/release-1.6.0.md#downstream-distribution).
   The 1.5.1 downstream evidence stays in
   [downstream acceptance](audits/release-1.5.1.md#downstream-acceptance).
