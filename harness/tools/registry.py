@@ -99,6 +99,10 @@ class ToolRegistry:
     # agent-specific kernel profile as run_shell instead of bypassing lanes.
     readonly_paths_for: Callable[[str], tuple[Path, ...]] = field(
         default=lambda agent: ())
+    # Directories outside the workspace that no child command may read. The
+    # runner names its run records, so shell tools and gate checks cannot pull
+    # journals, decisions or observer narratives into an agent's context.
+    unreadable_paths: tuple[Path, ...] = ()
     # approval_handler decides interactive approvals. Default denies, so a
     # misconfigured headless run fails closed instead of mutating silently.
     approval_handler: Callable[[str, dict], bool] = field(

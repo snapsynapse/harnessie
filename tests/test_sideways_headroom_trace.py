@@ -114,7 +114,7 @@ def test_fallbacks_parse_and_route_by_alt(tmp_path):
 
 def test_refusal_moves_sideways_and_fallback_completes(tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold(tmp_path, local_fallback="mock-b", cascade_yaml=textwrap.dedent("""
         policies:
           contained-local:
@@ -147,7 +147,7 @@ def test_refusal_moves_sideways_and_fallback_completes(tmp_path, monkeypatch):
 
 def test_availability_holds_when_no_fallback_left(tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold(tmp_path, cascade_yaml=textwrap.dedent("""
         policies:
           local-only:
@@ -173,7 +173,7 @@ def test_availability_holds_when_no_fallback_left(tmp_path, monkeypatch):
 
 def test_climb_without_headroom_is_refused_before_dispatch(tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     # mid worst-case turn: 8192 * (300 + 1500) / 1e6 = $14.75 > $5.00 budget
     scaffold(tmp_path, default_effort="max", mid_cost=(300.0, 1500.0),
              budget_usd=5.0, cascade_yaml=textwrap.dedent("""
@@ -216,7 +216,7 @@ def test_escalated_run_never_exceeds_ceiling_plus_one_turn(tmp_path, monkeypatch
     rates; a prompt larger than max_tokens could exceed the proxy, which is
     the estimate's stated limit, not a hole in enforcement."""
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     # mid worst-case turn: 8192 * (3 + 15) / 1e6 = $0.1475; budget $0.50 —
     # the climb is admitted (0.1475 <= 0.50 remaining) and the escalated
     # attempts then burn real dollars per turn until enforcement stops them
@@ -256,7 +256,7 @@ def test_escalated_run_never_exceeds_ceiling_plus_one_turn(tmp_path, monkeypatch
 
 def test_routing_trace_covers_every_attempt(tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold(tmp_path)
     workflow(tmp_path, max_attempts=2, checks=True)
 

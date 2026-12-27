@@ -88,3 +88,34 @@ scenarios:
       - { kind: future_unknown_kind, payload: opaque }
     expect_phase_statuses: { implement: in_progress }
     expect_outcome: in_progress
+
+  - id: observer_refused_attempt_is_a_halt
+    kind: observer
+    events:
+      - { kind: plugin_set_admitted, plugins: [] }
+      - { kind: workflow_config_invalid, detail: "REFUSAL-DETAIL-CANARY" }
+    expect_outcome: needs_human
+    expect_observations: [attempt_refused]
+    expect_phase_count: 0
+    expect_markdown_absent: ["REFUSAL-DETAIL-CANARY"]
+
+  - id: observer_refused_resume_overrides_earlier_completion
+    kind: observer
+    events:
+      - { kind: workflow_start, name: wf, run_id: R, goal: g }
+      - { kind: phase_start, phase: plan }
+      - { kind: phase_done, phase: plan, status: passed }
+      - { kind: workflow_done, run_id: R }
+      - { kind: resume_refused, run_id: R, phase: plan, reason: goal_changed, remedy: new_run }
+    expect_outcome: needs_human
+    expect_phase_statuses: { plan: passed }
+    expect_observations: [attempt_refused]
+
+  - id: observer_phase_secret_halt_is_not_a_refused_attempt
+    kind: observer
+    events:
+      - { kind: workflow_start, name: wf, run_id: R, goal: g }
+      - { kind: phase_start, phase: implement }
+      - { kind: secret_egress_halt, run_id: R, phase: implement, kinds: [github_token] }
+    expect_outcome: in_progress
+    expect_observations: []

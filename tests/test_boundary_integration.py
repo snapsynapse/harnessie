@@ -64,7 +64,7 @@ def events_blob(root):
 
 
 def test_boundary_off_is_byte_identical(tmp_path, monkeypatch):
-    monkeypatch.setattr(sandbox, "wrap", lambda a, w, allow_network=False: a)
+    monkeypatch.setattr(sandbox, "wrap", lambda a, w, allow_network=False, **_: a)
     scaffold(tmp_path, boundary=False)
     runner, outcomes = run(tmp_path, "contact casey@example.com now")
     assert [o.status for o in outcomes] == ["passed", "passed"]
@@ -74,7 +74,7 @@ def test_boundary_off_is_byte_identical(tmp_path, monkeypatch):
 
 
 def test_boundary_on_strips_pii_from_everything_the_model_sees(tmp_path, monkeypatch):
-    monkeypatch.setattr(sandbox, "wrap", lambda a, w, allow_network=False: a)
+    monkeypatch.setattr(sandbox, "wrap", lambda a, w, allow_network=False, **_: a)
     scaffold(tmp_path, boundary=True)
     seen: list[str] = []
     runner, outcomes = run(tmp_path, "contact casey@example.com and 415-555-0187",
@@ -91,7 +91,7 @@ def test_boundary_on_strips_pii_from_everything_the_model_sees(tmp_path, monkeyp
 
 
 def test_strip_map_persists_outside_run_and_rehydrates(tmp_path, monkeypatch):
-    monkeypatch.setattr(sandbox, "wrap", lambda a, w, allow_network=False: a)
+    monkeypatch.setattr(sandbox, "wrap", lambda a, w, allow_network=False, **_: a)
     scaffold(tmp_path, boundary=True)
     run(tmp_path, "reach casey@example.com")
     # the map is at the operator boundary, not in the run tree
@@ -106,7 +106,7 @@ def test_strip_map_persists_outside_run_and_rehydrates(tmp_path, monkeypatch):
 
 
 def test_secret_in_goal_halts_before_workflow_start(tmp_path, monkeypatch):
-    monkeypatch.setattr(sandbox, "wrap", lambda a, w, allow_network=False: a)
+    monkeypatch.setattr(sandbox, "wrap", lambda a, w, allow_network=False, **_: a)
     scaffold(tmp_path, boundary=True)
     seen: list[str] = []
     runner, outcomes = run(tmp_path, "use key AKIACANARY0INTEGT000 to deploy",
@@ -120,7 +120,7 @@ def test_secret_in_goal_halts_before_workflow_start(tmp_path, monkeypatch):
 
 
 def test_resume_with_missing_map_fails_closed(tmp_path, monkeypatch):
-    monkeypatch.setattr(sandbox, "wrap", lambda a, w, allow_network=False: a)
+    monkeypatch.setattr(sandbox, "wrap", lambda a, w, allow_network=False, **_: a)
     scaffold(tmp_path, boundary=True)
     run(tmp_path, "reach casey@example.com")
     # simulate a resume whose map has been lost: journal present, map deleted

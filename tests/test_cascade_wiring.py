@@ -89,7 +89,7 @@ def test_no_opt_in_routes_byte_identical_to_default_ladder(tmp_path, monkeypatch
     """0.7 acceptance: cascade config present, phase does not opt in — the
     exact pre-cascade escalation sequence, and zero cascade decisions."""
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold(tmp_path, cascade_yaml=textwrap.dedent("""
         policies:
           cheap-first:
@@ -114,7 +114,7 @@ def test_no_opt_in_routes_byte_identical_to_default_ladder(tmp_path, monkeypatch
 
 def test_cascade_phase_climbs_policy_ladder_after_effort(tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold(tmp_path, default_effort="max", cascade_yaml=textwrap.dedent("""
         policies:
           climb-once:
@@ -145,7 +145,7 @@ def test_cascade_phase_climbs_policy_ladder_after_effort(tmp_path, monkeypatch):
 
 def test_cascade_exhaust_is_evented_and_hands_to_operator(tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold(tmp_path, default_effort="max", cascade_yaml=textwrap.dedent("""
         policies:
           floor-only:
@@ -165,7 +165,7 @@ def test_cascade_exhaust_is_evented_and_hands_to_operator(tmp_path, monkeypatch)
 
 def test_unknown_cascade_policy_fails_closed_with_named_action(tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold(tmp_path, cascade_yaml="policies: {}\n")
     failing_workflow(tmp_path, extra="cascade: nope", max_attempts=1)
 
@@ -199,7 +199,7 @@ def test_contained_policy_never_egresses_an_exposed_tier(tmp_path, monkeypatch):
     tiers (local, sovereign) — never an exposed provider. Never-egress is the
     mechanism, so whatever rode the payload never left operator control."""
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     # local + sovereign only; a contained ladder may name no exposed tier
     (tmp_path / "agents" / "workers").mkdir(parents=True)
     (tmp_path / "agents" / "verifiers").mkdir(parents=True)

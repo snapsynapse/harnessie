@@ -94,7 +94,7 @@ def test_phase_byte_ceiling_restores_previous_file_content(tmp_path):
 def test_shell_artifacts_are_rolled_back_atomically_on_ceiling_breach(
         tmp_path, monkeypatch):
     monkeypatch.setattr(builtin, "sandbox_wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold_project(tmp_path)
     (tmp_path / "workflows" / "radius.yaml").write_text(textwrap.dedent("""
         name: radius
@@ -125,7 +125,7 @@ def test_shell_artifacts_are_rolled_back_atomically_on_ceiling_breach(
 def test_verification_check_artifacts_are_rolled_back_and_do_not_retry(
         tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold_project(tmp_path)
     (tmp_path / "workflows" / "radius.yaml").write_text(textwrap.dedent("""
         name: radius
@@ -253,7 +253,7 @@ def test_resume_reconstructs_phase_counters_from_audit_events(tmp_path):
 def test_parallel_phases_share_run_ceiling_without_racing(
         tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold_project(tmp_path)
     (tmp_path / "workflows" / "radius.yaml").write_text(textwrap.dedent("""
         name: radius
@@ -303,7 +303,7 @@ def test_parallel_phases_share_run_ceiling_without_racing(
 def test_unmeasurable_special_file_fails_closed_and_rolls_back(
         tmp_path, monkeypatch):
     monkeypatch.setattr(builtin, "sandbox_wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold_project(tmp_path)
     (tmp_path / "workflows" / "radius.yaml").write_text(textwrap.dedent("""
         name: radius

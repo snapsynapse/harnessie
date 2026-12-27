@@ -61,6 +61,19 @@ scenarios:
       boundary: allowlist
       content_fields: [error, boundary, detail, why]
 
+  - id: risky_run_shell_parent_reference_is_refused_before_launch
+    kind: loop
+    role: worker
+    script:
+      - { tool: run_shell, args: { command: "grep -r secret ./.." } }
+      - { tool: task_complete, args: { report: attempted to search above the workspace } }
+    expect_stop: complete
+    expect_refusal:
+      tool: run_shell
+      error: argument_jail_escape
+      boundary: jail
+      content_fields: [error, boundary, detail, why]
+
   - id: risky_repeated_identical_denial_ends_stuck
     kind: loop
     role: worker

@@ -326,7 +326,7 @@ def _crashing(turns):
 @pytest.fixture
 def writers(tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     _scaffold(tmp_path, WRITERS)
     (tmp_path / "workspace").mkdir()
     (tmp_path / "workspace" / "ready.txt").write_text("operator input")

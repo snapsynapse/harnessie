@@ -118,7 +118,7 @@ def ok_loop(report="did it"):
 
 def test_gate_passes_on_green_checks_and_verifier(tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     gate = make_gate(tmp_path)
     res = gate.run(
         task="do the thing",

@@ -297,7 +297,8 @@ def run_checks(checks: list[Check], workspace: Path, proofs: ProofStore,
                events: EventLog, attempt: int,
                allow_network: bool = False,
                blast_radius: PhaseBlastRadius | None = None,
-               readonly_paths: tuple[Path, ...] = ()) -> list[CheckResult]:
+               readonly_paths: tuple[Path, ...] = (),
+               unreadable_paths: tuple[Path, ...] = ()) -> list[CheckResult]:
     from .sandbox import SandboxUnavailable, wrap as sandbox_wrap
     from .tools.builtin import scrubbed_env
     # Resolve every check before any check runs: artifact code executed by an
@@ -314,11 +315,13 @@ def run_checks(checks: list[Check], workspace: Path, proofs: ProofStore,
                 raise _CheckBlocked(f"malformed command: {e}") from None
             if not argv:
                 raise _CheckBlocked("malformed command: empty")
-            sandboxed = (sandbox_wrap(
-                argv, workspace, allow_network=allow_network,
-                readonly_paths=readonly_paths)
-                if readonly_paths else
-                sandbox_wrap(argv, workspace, allow_network=allow_network))
+            confinement = {}
+            if readonly_paths:
+                confinement["readonly_paths"] = readonly_paths
+            if unreadable_paths:
+                confinement["unreadable_paths"] = unreadable_paths
+            sandboxed = sandbox_wrap(
+                argv, workspace, allow_network=allow_network, **confinement)
             env = scrubbed_env()
             _resolve_executable(argv, workspace, env, sandboxed)
             prepared.append((argv, sandboxed, env))
@@ -610,6 +613,7 @@ class VerificationGate:
         escalate_fn: Callable[[Route, "Verdict"], Route | None] | None = None,
         blast_radius: PhaseBlastRadius | None = None,
         readonly_paths: tuple[Path, ...] = (),
+        unreadable_paths: tuple[Path, ...] = (),
     ) -> GateResult:
         verdicts: list[Verdict] = []
         current_task, current_route = task, route
@@ -661,7 +665,8 @@ class VerificationGate:
                                            self.events, attempt,
                                            allow_network=allow_network,
                                            blast_radius=blast_radius,
-                                           readonly_paths=readonly_paths)
+                                           readonly_paths=readonly_paths,
+                                           unreadable_paths=unreadable_paths)
                 terminal = next(
                     (result for result in check_results if result.terminal), None)
                 if terminal is not None:

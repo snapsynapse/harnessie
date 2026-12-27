@@ -310,7 +310,7 @@ def test_run_with_observe_never_puts_narrative_in_any_agent_context(
         tmp_path, monkeypatch):
     from harness.runner import WorkflowRunner
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold(tmp_path)
     runner = WorkflowRunner(project_root=tmp_path, run_id="obs", echo=False,
                             observe=True)
@@ -336,3 +336,91 @@ def test_run_with_observe_never_puts_narrative_in_any_agent_context(
             assert "narrative" not in msg.content
             assert "observation" not in msg.content
     assert not list((tmp_path / "workspace").rglob("observer*"))
+
+
+# -- attempts refused before any phase ---------------------------------------
+
+REFUSAL_CANARY = "REFUSAL-PAYLOAD-CANARY-71c3"
+REFUSALS = [
+    {"kind": "workflow_config_invalid", "detail": REFUSAL_CANARY},
+    {"kind": "maiden_config_invalid", "detail": REFUSAL_CANARY},
+    {"kind": "blast_radius_config_invalid", "detail": REFUSAL_CANARY},
+    {"kind": "inward_manifest_refused", "manifest": "INWARD_MANIFEST.yaml",
+     "policy": "refuse", "problems": [REFUSAL_CANARY]},
+    {"kind": "secret_egress_halt", "run_id": "R", "phase": "(goal)",
+     "kinds": ["github_token"]},
+    {"kind": "resume_refused", "run_id": "R", "phase": "plan",
+     "reason": "goal_changed", "remedy": "new_run", "path": REFUSAL_CANARY},
+]
+
+
+@pytest.mark.parametrize("refusal", REFUSALS, ids=lambda e: e["kind"])
+def test_refused_attempt_is_a_halt_not_in_progress(tmp_path, refusal):
+    o = _observer()
+    events = _chain(tmp_path, [
+        {"kind": "plugin_set_admitted", "plugins": []}, dict(refusal)])
+    narr = o.build_narrative(events)
+    assert narr["outcome"] == "needs_human"
+    assert narr["outcome_seq"] == [2]
+    assert narr["phases"] == []
+    assert [(f["id"], f["severity"], f["seq"]) for f in narr["observations"]] == [
+        ("attempt_refused", "warning", [2])]
+    assert refusal["kind"] in narr["observations"][0]["detail"]
+    rendered = o.render_narrative(narr) + json.dumps(narr)
+    assert REFUSAL_CANARY not in rendered      # only the event kind is copied
+    assert "github_token" not in rendered
+
+
+def test_refused_resume_overrides_an_interrupted_earlier_attempt(tmp_path):
+    o = _observer()
+    events = _chain(tmp_path, [dict(e) for e in GOLDEN[:7]] + [
+        {"kind": "resume_refused", "run_id": "R", "phase": "plan",
+         "reason": "phase_contract_changed", "remedy": "new_run"}])
+    narr = o.build_narrative(events)
+    # The crashed attempt left `implement` in progress; the latest attempt halted.
+    assert narr["phases"][-1]["validation"]["status"] == "in_progress"
+    assert narr["outcome"] == "needs_human"
+    assert narr["outcome_seq"] == [8]
+
+
+def test_refused_resume_overrides_an_earlier_completion(tmp_path):
+    o = _observer()
+    events = _chain(tmp_path, [dict(e) for e in GOLDEN] + [
+        {"kind": "resume_refused", "run_id": "R", "phase": "plan",
+         "reason": "goal_changed", "remedy": "new_run"}])
+    narr = o.build_narrative(events)
+    assert narr["outcome"] == "needs_human"
+    assert narr["outcome_seq"] == [len(GOLDEN) + 1]
+
+
+def test_a_later_attempt_clears_an_earlier_refusal(tmp_path):
+    o = _observer()
+    events = _chain(tmp_path, [
+        {"kind": "workflow_config_invalid", "detail": "x"}] + [
+        dict(e) for e in GOLDEN])
+    narr = o.build_narrative(events)
+    assert narr["outcome"] == "completed"
+    assert narr["outcome_seq"] == [len(GOLDEN) + 1]
+    # The refusal stays visible as a cited finding of the journal's history.
+    assert [f["id"] for f in narr["observations"]] == ["attempt_refused"]
+
+
+def test_secret_halt_inside_a_phase_is_not_a_refused_attempt(tmp_path):
+    o = _observer()
+    events = _chain(tmp_path, [dict(e) for e in GOLDEN[:5]] + [
+        {"kind": "secret_egress_halt", "run_id": "R", "phase": "implement",
+         "kinds": ["github_token"]}])
+    narr = o.build_narrative(events)
+    assert narr["outcome"] == "in_progress"
+    assert narr["observations"] == []
+
+
+@pytest.mark.parametrize("bad", [
+    {"kind": "resume_refused", "phase": 7, "reason": "goal_changed"},
+    {"kind": "secret_egress_halt", "phase": ["(goal)"]},
+])
+def test_malformed_refusal_metadata_is_invalid(tmp_path, bad):
+    o = _observer()
+    events = _chain(tmp_path, [dict(bad)])
+    with pytest.raises(o.ObserverError, match="invalid_event"):
+        o.build_narrative(events)

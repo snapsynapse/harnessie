@@ -81,7 +81,8 @@ The verifier did not reproduce the unsandboxed full-suite count or the eval tota
 
 ## Limits
 
-- An attempt refused before `workflow_start` contributes no interpreted event, so its narrative reports `in_progress` or the previous attempt's outcome. The reducer was not taught the refusal event kinds, because that changes the narrative contract. The run summary and exit status remain the authority. Teaching the reducer those kinds is a candidate for a later, separately scoped change.
+- Run records are also hidden from the child commands the runner launches; see [run-record read confinement](run-record-read-confinement-2026-12-24.md).
+- As first merged, an attempt refused before `workflow_start` contributed no interpreted event, so its narrative reported `in_progress` or the previous attempt's outcome. A follow-up change the same day taught the reducer the refusal event kinds: such an attempt now reads `needs_human` with an `attempt_refused` finding. See the interpreted-event table in [OBSERVER.md](../OBSERVER.md).
 - Invalid blast-radius configuration has no test case of its own. It is covered only by the structural test.
 - A crash or interrupt leaves no automatic narrative.
 - A resume does not inherit the option.

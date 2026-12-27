@@ -390,7 +390,7 @@ def test_record_mode_bids_every_candidate_and_dispatches_the_table_route(
         tmp_path, monkeypatch):
     from harness.runner import WorkflowRunner
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold(tmp_path, "bid:\n  mode: record\n  candidates: [local, mid]\n")
     runner = WorkflowRunner(project_root=tmp_path, run_id="bidrun", echo=False)
     local = MockModel(ModelSpec(name="local", provider="mock", model_id="mock-local"),
@@ -429,7 +429,7 @@ def test_record_mode_bids_every_candidate_and_dispatches_the_table_route(
 def test_bidders_receive_anchors_and_no_side_effect_tools(tmp_path, monkeypatch):
     from harness.runner import WorkflowRunner
     monkeypatch.setattr(sandbox, "wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     scaffold(tmp_path, "bid:\n  mode: record\n  candidates: [local]\n")
     runner = WorkflowRunner(project_root=tmp_path, run_id="bidrun2", echo=False)
     local = MockModel(ModelSpec(name="local", provider="mock", model_id="mock-local"),

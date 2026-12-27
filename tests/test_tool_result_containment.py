@@ -129,7 +129,7 @@ def test_pii_result_is_stripped_before_events_and_model(tmp_path, source, offset
 @pytest.mark.parametrize("offset", OFFSETS)
 def test_shell_output_secret_and_pii_never_logged(tmp_path, monkeypatch, offset):
     monkeypatch.setattr(builtin, "sandbox_wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     reg = _workspace_registry(tmp_path, _payload(SECRET + " " + PII, offset))
     result, artifacts, model_inputs, _ = _run(
         tmp_path, reg, "run_shell", {"command": "cat fixture.txt"})

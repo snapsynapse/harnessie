@@ -81,7 +81,7 @@ def test_write_file_blocks_credential_shaped_content(tmp_path):
 
 def test_run_shell_env_is_scrubbed(tmp_path, monkeypatch):
     monkeypatch.setattr(builtin, "sandbox_wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     reg, ws = make_env(tmp_path)
     os.environ["HARNESSIE_FAKE_SECRET"] = "topsecret-value"
     try:
@@ -95,7 +95,7 @@ def test_run_shell_env_is_scrubbed(tmp_path, monkeypatch):
 
 def test_run_shell_output_redacts_secrets(tmp_path, monkeypatch):
     monkeypatch.setattr(builtin, "sandbox_wrap",
-                        lambda argv, workspace, allow_network=False: argv)
+                        lambda argv, workspace, allow_network=False, **_: argv)
     reg, ws = make_env(tmp_path)
     res = reg.dispatch("worker", "run_shell",
                        {"command": "python3 -c \"print('pplx-' + 'b' * 40)\""})

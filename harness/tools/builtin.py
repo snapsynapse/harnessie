@@ -381,15 +381,35 @@ def _jail(root: Path, rel: str) -> Path:
     return p
 
 
+_PARENT_REFERENCE = re.compile(r"(?<!\.)\.\.(?:/|$)")
+
+
+def _has_parent_component(token: str) -> bool:
+    """True when a shell argument could name a parent directory.
+
+    A token is refused when it holds `..` that is not part of a longer run
+    of dots and is followed by `/` or the end of the token. That covers `..`,
+    `../x`, `x/../y`, `./..`, `x/..`, `--option=../x`, and options that take a
+    glued path such as `-f../x`, `-c../x` and `@../x`. Names that merely
+    contain dots (`a..b`, `...`, `notes..txt`) pass. It is deliberately
+    broad: a name that ends in two dots is refused too.
+
+    This is a narrowing, not a boundary; the OS sandbox is the control.
+    """
+    return _PARENT_REFERENCE.search(token) is not None
+
+
 def register_builtin(reg: ToolRegistry, workspace: Path,
                      shell_allowlists: dict[str, tuple[str, ...]] | None = None,
                      ledger: OwnershipLedger | IsolatedOwnershipView | None = None,
                      events: EventLog | None = None,
                      memory: ProjectMemory | None = None,
                      provenance: str = "",
-                     blast_radius: PhaseBlastRadius | None = None) -> None:
+                     blast_radius: PhaseBlastRadius | None = None,
+                     unreadable_paths: tuple[Path, ...] = ()) -> None:
     ws = workspace.resolve()
     allowlists = shell_allowlists or DEFAULT_SHELL_ALLOWLISTS
+    reg.unreadable_paths = tuple(Path(p) for p in unreadable_paths)
     if ledger is not None:
         reg.readonly_paths_for = lambda agent: ledger.confinement_roots(agent, ws)
 
@@ -470,18 +490,20 @@ def register_builtin(reg: ToolRegistry, workspace: Path,
                 f"for role {_role!r}: {sorted(allow)}.",
                 "Shell access is allowlist-first so prompts cannot expand execution authority.")
         for tok in argv[1:]:
-            if tok.startswith("/") or tok == ".." or tok.startswith("../") or "/../" in tok:
+            if tok.startswith("/") or _has_parent_component(tok):
                 return Refusal(
                     "argument_jail_escape", "jail",
                     f"Argument {tok!r} was rejected. Paths must stay inside the workspace.",
                     "The argument jail blocks simple path escapes before process launch.")
         try:
             readonly_paths = reg.readonly_paths_for(_agent or _role)
-            sandboxed = (sandbox_wrap(
-                argv, ws, allow_network=_allow_network,
-                readonly_paths=readonly_paths)
-                if readonly_paths else
-                sandbox_wrap(argv, ws, allow_network=_allow_network))
+            confinement = {}
+            if readonly_paths:
+                confinement["readonly_paths"] = readonly_paths
+            if reg.unreadable_paths:
+                confinement["unreadable_paths"] = reg.unreadable_paths
+            sandboxed = sandbox_wrap(
+                argv, ws, allow_network=_allow_network, **confinement)
         except (SandboxUnavailable, ValueError) as e:
             _emit("lane_confinement_refused", agent=_agent or _role,
                   detail=str(e)[:500])
