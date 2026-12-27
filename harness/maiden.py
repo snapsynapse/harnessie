@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from .audit import verify_chain
-from .events import EventLog
+from .events import EventLog, journal_lines
 from .ownership import OwnershipLedger
 from .state import RunState
 from .trust_manifest import sha256_file
@@ -66,7 +66,7 @@ def approved_fingerprints(root: Path) -> set[str]:
         events_path = run_dir / "events.jsonl"
         if not events_path.exists() or not verify_chain(run_dir)["ok"]:
             continue
-        for line in events_path.read_text(encoding="utf-8").splitlines():
+        for line in journal_lines(events_path.read_text(encoding="utf-8")):
             if not line.strip():
                 continue
             event = json.loads(line)
@@ -402,8 +402,7 @@ def approve_maiden(
 
     existing_events = [
         json.loads(line)
-        for line in (run_dir / "events.jsonl").read_text(
-            encoding="utf-8").splitlines()
+        for line in journal_lines((run_dir / "events.jsonl").read_text(encoding="utf-8"))
         if line.strip()
     ]
     if any(

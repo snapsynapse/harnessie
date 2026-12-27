@@ -28,6 +28,7 @@ from typing import Any
 
 from . import __version__
 from .audit import verify_chain_lines
+from .events import journal_lines
 
 ATIF_SCHEMA_VERSION = "ATIF-v1.7"
 ATIF_SPEC = ("https://github.com/harbor-framework/harbor/blob/main/rfcs/"
@@ -281,7 +282,7 @@ def export_dir(directory: Path) -> dict[str, Any]:
     path = directory / "events.jsonl"
     if not path.is_file():
         raise AtifExportError("no_events_log", str(path))
-    lines = path.read_text(encoding="utf-8").splitlines()
+    lines = journal_lines(path.read_text(encoding="utf-8"))
     session_id = directory.name
     for line in lines:
         if '"workflow_start"' in line:

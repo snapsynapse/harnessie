@@ -32,6 +32,14 @@ from typing import Any
 GENESIS = "genesis"
 
 
+def journal_lines(text: str) -> list[str]:
+    """Split JSONL on physical newlines, preserving Unicode in field values."""
+    if not text:
+        return []
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    return normalized.removesuffix("\n").split("\n")
+
+
 def line_hash(line: str) -> str:
     return hashlib.sha256(line.encode("utf-8")).hexdigest()
 
@@ -50,7 +58,7 @@ class EventLog:
         path = self.run_dir / "events.jsonl"
         if path.exists():
             # Resume: continue the chain from the existing tail.
-            for line in path.read_text(encoding="utf-8").splitlines():
+            for line in journal_lines(path.read_text(encoding="utf-8")):
                 if line.strip():
                     self._seq += 1
                     self._prev = line_hash(line)

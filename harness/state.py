@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from .ids import generate
+from .events import journal_lines
 
 
 def new_run_id() -> str:
@@ -49,7 +50,7 @@ class RunState:
         state = cls(run_dir=run_dir)
         run_dir.mkdir(parents=True, exist_ok=True)
         if state.journal_path.exists():
-            for line in state.journal_path.read_text(encoding="utf-8").splitlines():
+            for line in journal_lines(state.journal_path.read_text(encoding="utf-8")):
                 if not line.strip():
                     continue
                 rec = json.loads(line)

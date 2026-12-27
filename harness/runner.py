@@ -36,7 +36,7 @@ from .blast_radius import (
 from .boundary import Boundary, RehydrationGrants, SecretEgressHalt, StripMap
 from .cascade import (CascadePolicy, SIDEWAYS_REASONS, load_cascade_config,
                       validate_against_tiers)
-from .events import EventLog
+from .events import EventLog, journal_lines
 from .identity import harness_identity
 from .inward_manifest import verify_inward_manifest
 from .loop import AgentLoop, LoopResult
@@ -213,8 +213,8 @@ class WorkflowRunner:
             verify_resume_plugins(self.run_dir / "events.jsonl", self.plugins)
             # Cumulative spend carries across resumes; only the ceilings come
             # from current config, and the replay records which ones applied.
-            journal = [line for line in (self.run_dir / "events.jsonl").read_text(
-                encoding="utf-8").splitlines() if line.strip()]
+            journal_text = (self.run_dir / "events.jsonl").read_text(encoding="utf-8")
+            journal = [line for line in journal_lines(journal_text) if line.strip()]
             replayed_usd, replayed_tokens = replay_accounting(journal)
             self.budget.add_spend(replayed_usd, replayed_tokens)
         self.events = EventLog(self.run_dir, echo=echo)
@@ -868,7 +868,7 @@ class WorkflowRunner:
         if not path.exists():
             return []
         history = []
-        for line in path.read_text(encoding="utf-8").splitlines():
+        for line in journal_lines(path.read_text(encoding="utf-8")):
             if not line.strip():
                 continue
             try:
@@ -1355,7 +1355,7 @@ class WorkflowRunner:
                 if not journal.exists():
                     continue
                 phases = []
-                for line in journal.read_text(encoding="utf-8").splitlines():
+                for line in journal_lines(journal.read_text(encoding="utf-8")):
                     try:
                         rec = json.loads(line)
                     except json.JSONDecodeError:

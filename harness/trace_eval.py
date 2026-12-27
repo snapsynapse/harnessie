@@ -11,6 +11,8 @@ import json
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
+from .events import journal_lines
+
 
 CLAIM_EVIDENCE_KINDS = frozenset({"claim_evidence", "claim_finding", "claim_verdict"})
 
@@ -25,7 +27,7 @@ TOOL_CONTRACT_ERRORS = frozenset({"action_unsupported", "malformed_arguments",
 def load_events(path: Path) -> list[dict[str, Any]]:
     """Load non-empty JSONL records, rejecting non-object event values."""
     events: list[dict[str, Any]] = []
-    for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+    for line_number, line in enumerate(journal_lines(path.read_text(encoding="utf-8")), 1):
         if not line.strip():
             continue
         event = json.loads(line)
