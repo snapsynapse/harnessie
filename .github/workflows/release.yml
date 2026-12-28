@@ -52,8 +52,7 @@ jobs:
           python -m pip check
       - name: Assert confinement and run exact-tag release gate
         run: |
-          python -c "from harness import sandbox; backend = sandbox.backend_name(); assert backend == 'bwrap', backend"
-          python scripts/release_gate.py --locked-build
+          python scripts/release_gate.py --locked-build --require-native-confinement bwrap
           node scripts/check-search.mjs
       - name: Build final distributions once
         run: |

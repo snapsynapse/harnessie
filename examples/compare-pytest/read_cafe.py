@@ -23,7 +23,7 @@ def canonical(record):
     return json.dumps(record, sort_keys=True, allow_nan=False)
 
 
-def accepted(stdout, status, nonce, receipt):
+def accepted(stdout, status, nonce, receipt, producer_version=None):
     if status != "0" or not re.fullmatch(r"[A-Za-z0-9_-]{1,96}", nonce):
         return False
     try:
@@ -37,6 +37,10 @@ def accepted(stdout, status, nonce, receipt):
             return False
         datetime.fromisoformat(finished)
         expected = load(Path(__file__).with_name("valid.json").read_bytes())
+        if producer_version is not None:
+            if not producer_version:
+                return False
+            expected["producer"] = producer_version
         expected.update(nonce=nonce, invocation_id=record["invocation_id"], finished=finished)
         return canonical(record) == canonical(expected) == canonical(load(receipt.read_bytes()))
     except (ValueError, KeyError, TypeError, OSError, RecursionError):
@@ -44,8 +48,8 @@ def accepted(stdout, status, nonce, receipt):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4 or not accepted(
-        sys.stdin.buffer.read(), sys.argv[1], sys.argv[2], Path(sys.argv[3])
+    if len(sys.argv) not in (4, 5) or not accepted(
+        sys.stdin.buffer.read(), sys.argv[1], sys.argv[2], Path(sys.argv[3]), *sys.argv[4:]
     ):
         sys.exit("Café evidence incomplete or inconsistent")
     print("Café comparison and delivered receipt agree")

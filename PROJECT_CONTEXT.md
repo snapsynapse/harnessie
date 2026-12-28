@@ -14,7 +14,7 @@ means the operator does not need to be a developer (declared token/dollar ceilin
 named halt conditions each with one plain operator action, disagreement surfaced as a
 human decision rather than a silent merge).
 
-Shipped as the `harnessie` Python package (Apache-2.0, published stable 1.6.0). The verifier also
+Shipped as the `harnessie` Python package (Apache-2.0, published stable 1.6.0, with a 1.7.0 source candidate). The verifier also
 ships standalone as a separately versioned GitHub Action (Harnessie Verify) for gating
 PRs. Core 1.2.0 includes evidence-bound intake and structured required-claim verdicts.
 

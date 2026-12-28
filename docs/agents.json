@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "product": {
     "name": "Harnessie",
-    "version": "1.6.0",
+    "version": "1.7.0",
     "type": "local Python library and CLI",
     "description": "A brain-agnostic multi-agent harness whose Golden Rule, read together and write only what you own, is enforced through consent, per-agent file ownership, workspace confinement, independent verification, human-only arbitration, and tamper-evident audit records.",
     "url": "https://harnessie.com/",
@@ -13,12 +13,12 @@
     }
   },
   "release_context": {
-    "source_version": "1.6.0",
+    "source_version": "1.7.0",
     "stable_release": "1.6.0",
-    "publication_status": "published",
-    "describes": "Harnessie 1.6.0 with experimental local comparison",
+    "publication_status": "pending",
+    "describes": "Harnessie 1.7.0 candidate with opt-in workflow observation",
     "unreleased_changes_since_stable": true,
-    "note": "GitHub and PyPI publish 1.6.0. Updated mock project guidance and opt-in run observation (--observe on run and resume) are unreleased. Homebrew and Verify Action v0.2.5 distribute core 1.6.0. See audits/release-1.6.0.md. Engine wrappers release independently."
+    "note": "GitHub and PyPI publish 1.6.0. The 1.7.0 source candidate adds opt-in workflow observation, run-record confinement, and Unicode journal handling. Homebrew and Verify Action v0.2.5 distribute core 1.6.0. Engine wrappers release independently."
   },
   "capabilities": [
     {
@@ -31,14 +31,15 @@
       "human_approval_required": true,
       "side_effects": "The guide authorizes read-only inspection only. Installation, code execution, and mutation require a separate human-approved task.",
       "integrity_status": {
-        "served_copy": "Released guide and sidecar are pinned in docs/MANIFEST.yaml. Verify the served bytes independently before use.",
-        "external_anchor": "The DNS and repository hashes matched at publication. The hosted verifier found no qualifying independent anchor.",
-        "current_end_to_end_level": "Level 3 under profile 2.0.0 for the 1.6.0 guide.",
-        "current_receipt": "https://github.com/snapsynapse/harnessie/blob/main/audits/release-1.6.0/guidecheck-postpublication.json",
+        "served_copy": "The candidate guide and sidecar are pinned in docs/MANIFEST.yaml. Hosted verification is pending.",
+        "external_anchor": "The candidate DNS and repository anchors are pending. The 1.6.0 receipt covers the published guide.",
+        "current_end_to_end_level": "Pending hosted verification for the 1.7.0 guide under profile 2.0.0.",
+        "current_receipt": null,
         "historical_receipt_1_5_0": "https://github.com/snapsynapse/harnessie/blob/main/audits/release-1.5.0/guidecheck-prepublication.json",
         "historical_receipt": "https://github.com/snapsynapse/harnessie/blob/main/audits/release-1.3.1/guidecheck-prepublication.json",
         "historical_receipt_1_4_1": "https://github.com/snapsynapse/harnessie/blob/main/audits/release-1.4.1/guidecheck-prepublication.json",
-        "historical_receipt_1_5_1": "https://github.com/snapsynapse/harnessie/blob/main/audits/release-1.5.1/guidecheck-prepublication.json"
+        "historical_receipt_1_5_1": "https://github.com/snapsynapse/harnessie/blob/main/audits/release-1.5.1/guidecheck-prepublication.json",
+        "historical_receipt_1_6_0": "https://github.com/snapsynapse/harnessie/blob/main/audits/release-1.6.0/guidecheck-postpublication.json"
       }
     },
     {
@@ -107,7 +108,7 @@
       "command": "harnessie observe RUN_ID",
       "description": "Verifies a local journal snapshot and produces cited JSON and Markdown summaries. Exit 0 means observation succeeded, not that the run passed.",
       "network_default": "not used",
-      "side_effects": "Writes derived observer artifacts; leaves the source journal unchanged. No model calls, runner integration, approval, or routing changes."
+      "side_effects": "Writes derived observer artifacts and leaves the source journal unchanged. Opt-in --observe on run and resume writes the same artifacts without model calls or changes to run results, approvals, or routing."
     },
     {
       "id": "export-open-aidr",

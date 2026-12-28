@@ -29,8 +29,8 @@ jobs:
           python -m pip install --require-hashes --only-binary=:all: -r requirements/dev.txt
           python -m pip install --no-deps --no-build-isolation -e .
           python -m pip check
-      - name: Assert the bwrap backend is admitted (not silently skipped)
-        run: python -c "from harness import sandbox; b = sandbox.backend_name(); assert b == 'bwrap', b"
+      - name: Require native bubblewrap run-record confinement
+        run: python scripts/check_native_confinement.py bwrap
       - run: python -m pytest -q
       - run: python -m harness.cli eval
 

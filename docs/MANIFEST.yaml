@@ -2,23 +2,23 @@ kind: harnessie-trust-bundle
 version: 1
 files:
   - path: assistant-guide.txt
-    sha256: f8722b4ac27fbce627056af6aeea03bc879defbf2e8844e2a1ea401adf0a035a
+    sha256: b00fc72fdc01d47b582e0cb0cc6ea4fba7eaf1c67f520efc84c049abd06e6e95
   - path: docs/.well-known/assistant-guide.txt
-    sha256: f8722b4ac27fbce627056af6aeea03bc879defbf2e8844e2a1ea401adf0a035a
+    sha256: b00fc72fdc01d47b582e0cb0cc6ea4fba7eaf1c67f520efc84c049abd06e6e95
   - path: docs/.well-known/assistant-guide-manifest.txt
-    sha256: 57a5619d12e2379254761a28d2b82542092a33aa5eb9e67d77a9f924e43ef8f0
+    sha256: b3ce42d9d7f67f68d9f6dd68383714f76404335340d01058e2ce57d85e014c81
   - path: docs/.well-known/security.txt
     sha256: 8987609c662c5b80d92843e8cb00489c281470a091e808bd7a1cee5aa0fe1387
   - path: docs/agents.json
-    sha256: 3d9f6297b9cc98d1f2a036bafebd81a8a4807a866d1e6fce7d6b123a35153150
+    sha256: 7362304700a9a56c30353f6d4fea8e84a418b0504de3631ea73fb06b4a681e9a
   - path: docs/api/v1/index.json
-    sha256: 568fb863cedc6423d7f1a0229c22dc9100e5654103b6ded1e90fe8c9058b117f
+    sha256: 504fc6a8f816db43e0038512568b5e08fc3823f6ce49c2677c9672d6c37a10c5
   - path: docs/changelog.json
-    sha256: b57580ae843e220da71c673f72428a504a0b9e4b1d5a5b1e52a6e76579f370ef
+    sha256: c2381a35d07289350ac6d4f9b4960aa9dabb1b6b67592f7907e3a9df63edd6ff
   - path: docs/llms.txt
-    sha256: 1ea3549208084fc10e0e12964f583dd3cc7ec45ecbae26a0566eab7d5ccf4299
+    sha256: 9fcc11e9b32b0903d507b9e6b9dfc8b4b75a4d65e8e498c1b1dad8230d1e5b7f
   - path: docs/llm.txt
-    sha256: 1ea3549208084fc10e0e12964f583dd3cc7ec45ecbae26a0566eab7d5ccf4299
+    sha256: 9fcc11e9b32b0903d507b9e6b9dfc8b4b75a4d65e8e498c1b1dad8230d1e5b7f
   - path: docs/robots.txt
     sha256: 88588b10d194d3d62ad9a4463f05a80f645ed1e7b23c59b10087cb28dd5a57f6
   - path: docs/schemas/v1/approval-policy.schema.json
