@@ -45,7 +45,7 @@ The [pre-candidate receipt](audits/security-repair-local-verification-2026-11-18
 
 ### Additional assurance work (from the audit, not yet started)
 
-- Require a native sandbox coverage receipt so security jobs fail if every required native case skips; add controlled Linux bwrap/firejail filesystem Unix-socket tests.
+- Add controlled Linux bwrap/firejail filesystem Unix-socket tests. The release checklist separately requires a native run-record confinement receipt from Seatbelt and bubblewrap, covering worker, gate-check, and observed-resume cases.
 - Process-lifetime tests proving no child mutates a workspace after a transaction returns.
 - Define blast-radius accounting for directory creation, deletion and mode changes, and bound snapshot cost on large trees, special files and rollback failures.
 - Actual parallel-run ATIF acceptance for interleaved role and step attribution.

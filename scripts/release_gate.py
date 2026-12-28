@@ -37,10 +37,16 @@ def main() -> int:
     parser.add_argument(
         "--locked-build", action="store_true",
         help="use the preinstalled hash-locked build backend without build isolation")
+    parser.add_argument(
+        "--require-native-confinement", choices=("bwrap", "seatbelt"),
+        help="require the named native backend and all run-record confinement cases")
     args = parser.parse_args()
     try:
         if args.locked_build:
             run([sys.executable, "scripts/dependency_locks.py", "--installed", "release"])
+        if args.require_native_confinement:
+            run([sys.executable, "scripts/check_native_confinement.py",
+                 args.require_native_confinement])
         if not args.skip_core:
             for command in (
                 [sys.executable, "-m", "pytest", "-q"],

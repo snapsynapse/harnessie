@@ -22,6 +22,10 @@ are marked OPERATOR. Everything else is a working-tree change committed on
       checks below with generated-doc verification, an isolated wheel/sdist
       build, metadata and private-surface inspection, and a fresh-venv CLI
       smoke test.
+- [ ] On the native macOS release host, run
+      `python3 scripts/release_gate.py --locked-build --require-native-confinement seatbelt`.
+      Retain its backend and case results. Linux CI and the tagged release
+      workflow require the same run-record checks on bubblewrap.
 - [ ] All milestone acceptance criteria green (`ROADMAP.md` for the version).
 - [ ] Any earlier roadmap follow-up still marked open is green or has an
       arbitrated replacement. The current Siteline 90+ gate requires a dated

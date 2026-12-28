@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import secrets
@@ -83,6 +84,72 @@ def compare_smoke(python: Path, temp: Path) -> None:
     print("installed comparison OK: missing pytest refused, project Python passed")
 
 
+def workflow_journal(run_dir: Path) -> tuple[list[str], dict]:
+    data = (run_dir / "events.jsonl").read_bytes()
+    events = [json.loads(line) for line in data.splitlines() if line.strip()]
+    kinds = [event["kind"] for event in events]
+    if not kinds or kinds[-1] != "workflow_done":
+        raise RuntimeError("installed mock workflow did not record its outcome")
+    return kinds, events[-1]["statuses"]
+
+
+def observed_files(run_dir: Path) -> tuple[bytes, bytes]:
+    directory = run_dir / "observer"
+    json_bytes = (directory / "narrative.json").read_bytes()
+    markdown = (directory / "narrative.md").read_bytes()
+    narrative = json.loads(json_bytes)
+    journal_hash = hashlib.sha256((run_dir / "events.jsonl").read_bytes()).hexdigest()
+    if (narrative["outcome"] != "needs_human" or not narrative["chain"]["ok"]
+            or narrative["source_sha256"] != journal_hash
+            or b"needs_human" not in markdown):
+        raise RuntimeError("installed workflow observation does not match its journal")
+    return json_bytes, markdown
+
+
+def observation_smoke(cli: Path, temp: Path) -> None:
+    workflow = "workflows/build-and-verify.yaml"
+    goal = ["--goal", "Summarize the synthetic project."]
+    projects = {}
+    journals = {}
+    for label, option in (("plain", []), ("observed", ["--observe"])):
+        project = temp / label
+        run([str(cli), "init", str(project), "--no-verify"], temp)
+        command = [str(cli), "--root", str(project)]
+        run([*command, "run", workflow, *goal, *option], temp, expected=2)
+        [run_dir] = (project / "runs").iterdir()
+        projects[label] = command, run_dir, option
+        journals[label] = workflow_journal(run_dir)
+
+    _, plain, _ = projects["plain"]
+    command, observed, _ = projects["observed"]
+    if journals["plain"] != journals["observed"] or journals["observed"][1] != {"plan": "needs_human"}:
+        raise RuntimeError("installed --observe changed the mock run's events or outcome")
+    if (plain / "observer").exists():
+        raise RuntimeError("installed run wrote observer artifacts without opting in")
+    observed_files(observed)
+
+    for label, (resume_command, run_dir, option) in projects.items():
+        run([*resume_command, "resume", run_dir.name, workflow, *goal, *option], temp, expected=2)
+        after_resume = workflow_journal(run_dir)
+        if len(after_resume[0]) <= len(journals[label][0]):
+            raise RuntimeError("installed resume did not append a new attempt")
+        journals[label] = after_resume
+    if journals["plain"] != journals["observed"] or journals["observed"][1] != {"plan": "needs_human"}:
+        raise RuntimeError("installed --observe changed the mock resume's events or outcome")
+    if (plain / "observer").exists():
+        raise RuntimeError("installed resume wrote observer artifacts without opting in")
+    previous = observed_files(observed)
+
+    run([*command, "resume", observed.name, workflow, *goal], temp, expected=2)
+    if len(workflow_journal(observed)[0]) <= len(journals["observed"][0]):
+        raise RuntimeError("installed resume without observation did not append a new attempt")
+    directory = observed / "observer"
+    if ((directory / "narrative.json").read_bytes(),
+            (directory / "narrative.md").read_bytes()) != previous:
+        raise RuntimeError("installed resume without observation rewrote the previous narrative")
+    print("installed run and resume observation OK")
+
+
 def smoke(wheel: Path) -> None:
     # Bubblewrap replaces /tmp. Its supervisor needs the wheel's Python to be visible.
     parent = Path.home() if sys.platform == "linux" else None
@@ -114,6 +181,7 @@ def smoke(wheel: Path) -> None:
                 raise RuntimeError(f"installed CLI help omits {command}")
 
         compare_smoke(python, temp)
+        observation_smoke(cli, temp)
         run(
             [str(cli), "eval"],
             temp,
