@@ -1,0 +1,10 @@
+seatbelt
+PASS failing-check-fails-job  FAILED
+PASS cannot-verify-fails-closed  CANNOT_VERIFY
+PASS cannot-verify-advisory-passes  CANNOT_VERIFY
+PASS evidence-bundle-reaches-verifier  CANNOT_VERIFY
+PASS evidence-bundle-fresh-check-still-gates  FAILED
+PASS stale-evidence-bundle-refuses-before-checks  CANNOT_VERIFY
+PASS refuses-pull-request-target  trigger policy
+PASS missing-check-cannot-verify default CANNOT_VERIFY
+PASS missing-check-cannot-verify advisory CANNOT_VERIFY
