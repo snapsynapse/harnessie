@@ -1,0 +1,28 @@
+{
+  "tap_commit": "2c84f7b573ed458c4caaf40a7a116a444c7648b6",
+  "source_sha256": "eef346c46747f1f0be8c8351b1b43a3ded1af5a2356835c3d763dc9a3d7da732",
+  "installed_cli": "/opt/homebrew/bin/harnessie",
+  "keg": "/opt/homebrew/Cellar/harnessie/1.7.0",
+  "installed_distributions": {
+    "jsonschema-specifications": "2025.9.1",
+    "jsonschema": "4.26.0",
+    "harnessie": "1.7.0",
+    "pyyaml": "6.0.3",
+    "referencing": "0.37.0",
+    "rpds-py": "2026.9.1",
+    "attrs": "26.1.0"
+  },
+  "formula_test": true,
+  "strict_audit": true,
+  "linkage": true,
+  "pip_check": true,
+  "offline_evals": "2/2",
+  "previous_keg_retained": true,
+  "checked_at": "2026-12-29T05:26:12.679081+00:00",
+  "tap_pr": "https://github.com/snapsynapse/homebrew-tap/pull/11",
+  "upgraded_dependencies": {
+    "lz4": "1.12.0",
+    "llvm": "23.1.8",
+    "rust": "1.101.0"
+  }
+}

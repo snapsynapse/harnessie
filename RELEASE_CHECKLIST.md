@@ -1,6 +1,6 @@
 # Release checklist
 
-[Harnessie 1.7.0](audits/release-1.7.0.md) is the current published core release. The [1.6.0 release record](audits/release-1.6.0.md) preserves its signed tag, original assets, PyPI attestations, fresh install and hosted Level 3 guide check. Verify Action v0.2.5 and stable `v0` default to core 1.6.0. Homebrew distributes core 1.6.0. See the [downstream distribution record](audits/release-1.6.0.md#downstream-distribution). Engine wrappers remain independently released at 0.1.0. The [1.5.0 release record](audits/release-1.5.0.md) and [downstream closeout](audits/release-1.5.0/downstream-closeout-2026-10-11.json) remain historical receipts for their own versions.
+[Harnessie 1.7.0](audits/release-1.7.0.md) is the current published core release. The [1.6.0 release record](audits/release-1.6.0.md) preserves its signed tag, original assets, PyPI attestations, fresh install and hosted Level 3 guide check. Verify Action v0.2.6 and stable `v0` default to core 1.7.0. Homebrew distributes core 1.7.0. See the [downstream verification record](audits/release-1.7.0.md#downstream-distribution) for the hosted Action smoke and installed Homebrew keg. Engine wrappers remain independently released at 0.1.0. The [1.5.0 release record](audits/release-1.5.0.md) and [downstream closeout](audits/release-1.5.0/downstream-closeout-2026-10-11.json) remain historical receipts for their own versions.
 
 The final 1.5.0 guide earned [hosted Level 4 under profile 2.0.0](audits/release-1.5.0/guidecheck-prepublication.json) on 2026-10-06 with zero blocking findings and a qualifying DNS anchor before the GitHub Release was published. Its frozen bytes remain unchanged. Sam retained the accessibility deferral for this release sequence; no fresh accessibility pass is claimed.
 
@@ -29,7 +29,8 @@ are marked OPERATOR. Everything else is a working-tree change committed on
 - [ ] All milestone acceptance criteria green (`ROADMAP.md` for the version).
 - [ ] Any earlier roadmap follow-up still marked open is green or has an
       arbitrated replacement. The current Siteline 90+ gate requires a dated
-      live result, not a local scoring prediction.
+      result against the live deployment. The public Siteline scanner has retired.
+      Record the date, score, and rubric version from the private local CLI.
 - [ ] `python3 -m pytest -q` clean; note the exact `N passed / M skipped`.
 - [ ] `python3 -m harness.cli eval` clean; note `K/K`.
 - [ ] `python3 -m harness.cli verify-manifest` passes.
