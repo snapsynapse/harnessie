@@ -1,0 +1,22 @@
+{
+  "version": "0.2.6",
+  "core_version": "1.7.0",
+  "source_commit": "b93f37e61a28934f10a174517cceb4e245e22148",
+  "signed_tag_oid": "a289d4d5b52df2b8bfd13acc66b2995561923c1b",
+  "signed_tag_verified": true,
+  "release": "https://github.com/snapsynapse/harnessie-verify-action/releases/tag/v0.2.6",
+  "published_at": "2026-12-29T05:22:27Z",
+  "main_ci": {
+    "url": "https://github.com/snapsynapse/harnessie-verify-action/actions/runs/52454229218",
+    "passed_jobs": 9
+  },
+  "stable_smoke": {
+    "url": "https://github.com/snapsynapse/harnessie-verify-action/actions/runs/52455908003",
+    "ref": "v0",
+    "resolved_commit": "b93f37e61a28934f10a174517cceb4e245e22148",
+    "provider": "mock",
+    "installed_core": "1.7.0",
+    "expected_verdict": "FAILED",
+    "exit_code": 1
+  }
+}
