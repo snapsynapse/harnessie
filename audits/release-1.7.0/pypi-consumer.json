@@ -1,0 +1,10 @@
+{
+  "version": "1.7.0",
+  "python": "3.12.16",
+  "installed_wheel_sha256": "a679e1c42343df3f5fbc02e1b221aa94a007fdd15aa07db96b245bd05739af63",
+  "public_index": true,
+  "isolated_import": true,
+  "pip_check": true,
+  "evals_passed": 2,
+  "checked_at": "2026-12-29T04:54:23.698691+00:00"
+}

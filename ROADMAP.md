@@ -6,7 +6,7 @@ Roadmap items are intent, not commitments. Dates are omitted deliberately; miles
 
 ## Released so far
 
-The current source version is 1.7.0, pending publication. The [published core release](audits/release-1.6.0.md) includes [experimental comparison](RELEASE_NOTES-1.6.0.md). Version 1.5.0 added harness identity on every result, measured tool-contract breaks per brain, ATIF-v1.7 trajectory export and Harnessie as a Harbor verifier and external agent, while retaining the stable 1.x authoring and plugin contracts, evidence-bound verification as the smallest adoption surface, and offline open-record AIDR export. Earlier milestones below are historical; the 1.3 scope shipped in corrective 1.3.1 after the preserved 1.3.0 build stopped before publication. This file records release themes, acceptance bars, and remaining work. [CHANGELOG.md](CHANGELOG.md) records what landed, and the dated release executions record delivery evidence.
+The [published core release is 1.7.0](audits/release-1.7.0.md). The [comparison interface](RELEASE_NOTES-1.6.0.md) remains experimental. Version 1.5.0 added harness identity on every result, measured tool-contract breaks per brain, ATIF-v1.7 trajectory export and Harnessie as a Harbor verifier and external agent, while retaining the stable 1.x authoring and plugin contracts, evidence-bound verification as the smallest adoption surface, and offline open-record AIDR export. Earlier milestones below are historical; the 1.3 scope shipped in corrective 1.3.1 after the preserved 1.3.0 build stopped before publication. This file records release themes, acceptance bars, and remaining work. [CHANGELOG.md](CHANGELOG.md) records what landed, and the dated release executions record delivery evidence.
 
 ## Guiding priorities
 

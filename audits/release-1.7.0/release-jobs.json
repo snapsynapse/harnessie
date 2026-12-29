@@ -1,0 +1,47 @@
+{
+  "conclusion": "success",
+  "headSha": "881720eb5c7a99dff1021e1cd947dfe78d403301",
+  "jobs": [
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/snapsynapse/harnessie/actions/runs/52450937067/job/162256603011",
+      "startedAt": "2026-12-29T04:44:07Z",
+      "completedAt": "2026-12-29T04:50:46Z"
+    },
+    {
+      "name": "recover-release-assets",
+      "status": "completed",
+      "conclusion": "skipped",
+      "url": "https://github.com/snapsynapse/harnessie/actions/runs/52450937067/job/162256605266",
+      "startedAt": "2026-12-29T04:44:00Z",
+      "completedAt": "2026-12-29T04:43:59Z"
+    },
+    {
+      "name": "publish-pypi-recovery",
+      "status": "completed",
+      "conclusion": "skipped",
+      "url": "https://github.com/snapsynapse/harnessie/actions/runs/52450937067/job/162256605801",
+      "startedAt": "2026-12-29T04:44:00Z",
+      "completedAt": "2026-12-29T04:43:59Z"
+    },
+    {
+      "name": "attach-release-assets",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/snapsynapse/harnessie/actions/runs/52450937067/job/162259432650",
+      "startedAt": "2026-12-29T04:50:55Z",
+      "completedAt": "2026-12-29T04:51:17Z"
+    },
+    {
+      "name": "publish-pypi",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/snapsynapse/harnessie/actions/runs/52450937067/job/162259639912",
+      "startedAt": "2026-12-29T04:52:59Z",
+      "completedAt": "2026-12-29T04:53:29Z"
+    }
+  ],
+  "url": "https://github.com/snapsynapse/harnessie/actions/runs/52450937067"
+}

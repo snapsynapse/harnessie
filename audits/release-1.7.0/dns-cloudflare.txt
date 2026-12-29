@@ -1,0 +1,1 @@
+"v=1; sha256=b00fc72fdc01d47b582e0cb0cc6ea4fba7eaf1c67f520efc84c049abd06e6e95; url=https://harnessie.com/.well-known/assistant-guide.txt"

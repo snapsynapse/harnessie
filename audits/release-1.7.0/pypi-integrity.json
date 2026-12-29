@@ -1,0 +1,34 @@
+{
+  "version": "1.7.0",
+  "files": [
+    {
+      "filename": "harnessie-1.7.0-py3-none-any.whl",
+      "sha256": "a679e1c42343df3f5fbc02e1b221aa94a007fdd15aa07db96b245bd05739af63",
+      "url": "https://files.pythonhosted.org/packages/b5/c3/89be5e6bc420abdc96a14e4bcb0441d2720799cc45d914db99cd3c7a4a64/harnessie-1.7.0-py3-none-any.whl",
+      "publisher": {
+        "environment": "pypi",
+        "kind": "GitHub",
+        "repository": "snapsynapse/harnessie",
+        "workflow": "release.yml"
+      },
+      "attestation_verified": true,
+      "matches_github_asset": true,
+      "upload_time": "2026-12-29T04:53:25.308853Z"
+    },
+    {
+      "filename": "harnessie-1.7.0.tar.gz",
+      "sha256": "eef346c46747f1f0be8c8351b1b43a3ded1af5a2356835c3d763dc9a3d7da732",
+      "url": "https://files.pythonhosted.org/packages/99/bc/31a81a43f97a0d390d200d970b1fb62d55253f1ebc92324c30b1f3a0bd86/harnessie-1.7.0.tar.gz",
+      "publisher": {
+        "environment": "pypi",
+        "kind": "GitHub",
+        "repository": "snapsynapse/harnessie",
+        "workflow": "release.yml"
+      },
+      "attestation_verified": true,
+      "matches_github_asset": true,
+      "upload_time": "2026-12-29T04:53:26.717938Z"
+    }
+  ],
+  "checked_at": "2026-12-29T04:54:23.698691+00:00"
+}

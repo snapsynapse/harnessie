@@ -1,0 +1,9 @@
+{
+  "url": "https://harnessie.com/",
+  "scored_at": "2026-12-29T04:43:32.502Z",
+  "grade": "A",
+  "score": 100,
+  "rubric_version": "2.4.0",
+  "scanner_version": "2.1.2",
+  "method": "local CLI against the public deployment"
+}
